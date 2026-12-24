@@ -1,0 +1,39 @@
+0x2000427a _IO('B', 122, 0)	dhclient
+0x2000741c _IO('t', 28, 0)	script sshd-session
+0x20007461 _IO('t', 97, 0)	getty init script sshd-session
+0x40044266 _IOR('B', 102, 4)	dhclient
+0x40044271 _IOR('B', 113, 4)	dhclient
+0x4004667a _IOR('f', 122, 4)	dd
+0x4004741a _IOR('t', 26, 4)	stty
+0x40047477 _IOR('t', 119, 4)	sh su
+0x40087468 _IOR('t', 104, 8)	ps resizewin sh ssh stty w
+0x402c7413 _IOR('t', 19, 44)	date fsck_ufs getty ifconfig login mount resizewin rm route script sh ssh ssh-keygen sshd-session stty syslogd tty w
+0x80044270 _IOW('B', 112, 4)	dhclient
+0x8004667d _IOW('f', 125, 4)	getty
+0x8004667e _IOW('f', 126, 4)	getty
+0x80047410 _IOW('t', 16, 4)	getty
+0x80047476 _IOW('t', 118, 4)	sh su
+0x80087467 _IOW('t', 103, 8)	sshd-session
+0x80104267 _IOW('B', 103, 16)	dhclient
+0x8010427b _IOW('B', 123, 16)	dhclient
+0x80106678 _IOW('f', 120, 16)	login script sshd-session tty
+0x8020426c _IOW('B', 108, 32)	dhclient
+0x80206910 _IOW('i', 16, 32)	ifconfig
+0x802c7414 _IOW('t', 20, 44)	getty resizewin sshd-session stty
+0x802c7415 _IOW('t', 21, 44)	sh ssh
+0x802c7416 _IOW('t', 22, 44)	resizewin
+0x80404702 _IOW('G', 2, 64)	geom
+0x8048756c _IOW('u', 108, 72)	ip6addrctl
+0x8098440b _IOW('D', 11, 152)	devctl
+0x8098440c _IOW('D', 12, 152)	devctl
+0xc0186956 _IOWR('i', 86, 24)	ifconfig
+0xc0206911 _IOWR('i', 17, 32)	ifconfig
+0xc0206917 _IOWR('i', 23, 32)	ifconfig
+0xc0206920 _IOWR('i', 32, 32)	ifconfig
+0xc020695c _IOWR('i', 92, 32)	ifconfig
+0xc0206998 _IOWR('i', 152, 32)	ifconfig
+0xc0286988 _IOWR('i', 136, 40)	ifconfig
+0xc0306938 _IOWR('i', 56, 48)	devd dhclient ifconfig
+0xc030700a _IOWR('p', 10, 48)	pciconf
+0xc048696c _IOWR('i', 108, 72)	ifconfig
+0xc0ec4400 _IOWR('D', 0, 236)	devfs

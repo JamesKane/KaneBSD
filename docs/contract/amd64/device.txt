@@ -1,0 +1,24 @@
+bpf	dhclient
+console	init sshd syslogd
+ctty	resizewin sshd sshd-session vi
+devctl	devd
+devctl2	devctl
+fd/0	ip6addrctl
+geom.ctl	geom
+gpt/root	fsck_ufs
+klog	syslogd
+null	cp cron daemon devd dhclient fetch logger pgrep ping pkg pkg-static pkill ps script sh sockstat ssh ssh-keygen sshd sshd-auth sshd-session syslogd top w xargs
+pci	pciconf
+pts/0	resizewin script sh
+pts/1	sshd-session
+pvclock	bsdtar cron crontab date dd devd dhclient fetch find grep host init logger login ls netstat newsyslog pkg pkg-static ps pw resizewin script sh ssh ssh-keygen sshd sshd-auth sshd-session su top utx vi vmstat w
+random	dd
+ttyu0	getty init
+ttyv0	getty init
+ttyv1	getty init
+ttyv2	getty init
+ttyv3	getty init
+ttyv4	getty init
+ttyv5	getty init
+ttyv6	getty init
+ttyv7	getty init

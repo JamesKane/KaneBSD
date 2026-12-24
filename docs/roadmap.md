@@ -2,7 +2,7 @@
 
 *Draft of 2026-12-24.* What is built, in what order, and where a low-level design (LLD) is worth writing before the code. This is the only place milestones are listed.
 
-**Now: M0. Steps 1 to 3 are done, and step 4, measuring the contract, is next.**
+**Now: M0. Steps 1 to 4 are done, and step 5, the ABI module, is next.**
 
 ## How to read this
 
@@ -93,7 +93,7 @@ D1, D2 and D13 are settled. The charter's other decisions are proposed, and each
 | 1 | **Toolchain and build.** *Done, 2026-12-24.* The pinned Swift, CMake and Ninja trees for three ISAs, the front-door command, the compile probes of the idiom guide re-run with our flags, and a check that refuses typed-throws closures passed to `rethrows` functions ([01](design/01-types.md)) | — |
 | 2 | ⚗ **Loader experiment.** *Done, 2026-12-24: `loader.efi` starts our image on all three ISAs in QEMU, so D2 stands.* The smallest image it accepts, printing one line. The load address, ELF form, CPU state and registers at entry are in [02](design/02-arch-boot.md#what-the-loader-accepts) | — The experiment was the answer |
 | 3 | **Oracle and harness.** *Done, 2026-12-24: `./kb oracle` and `./kb compare`. Stock runs `/rescue/sh` on all three ISAs.* Build stock FreeBSD for three ISAs. Boot either kernel with the same firmware, disks and script, and compare transcripts | — [14](design/14-verification.md) is enough |
-| 4 | **Measure the contract.** Trace the oracle from boot to installing a package: system calls, `sysctl` names, `ioctl` numbers, device nodes. Check the lists in | — A tool and its output. They correct M2 to M5 below |
+| 4 | **Measure the contract.** *Done, 2026-12-24: `./kb measure`, and the lists in [`contract/`](contract/README.md).* Trace the oracle from boot to installing a package: system calls, `sysctl` names, `ioctl` numbers, device nodes. Check the lists in | — A tool and its output. They corrected M4 and M5 below |
 | 5 | **ABI module and generators.** FreeBSD's headers imported unchanged, layouts pinned, `ioctl` constants and the syscall table generated | ✎ **`abi-import`** (I). ⚗ first: which headers the C importer accepts, and what unions, bit-fields and trailing arrays turn into |
 | 6 | **Foundation types.** Locks that own their value through a pointer, context tokens, counted references, method tables, `Errno`, text output, addresses, flags | ✎ **`foundation`** (I). Everything is written against these. ⚗ first: each shape compiled at `-Onone` and `-Osize`, and its code read |
 | 7 | **Build checks.** No reference counting linked, `unsafe` ceilings, layer imports, C header comments | — [01](design/01-types.md) lists them |
@@ -152,17 +152,20 @@ D1, D2 and D13 are settled. The charter's other decisions are proposed, and each
 
 ## M4: Multi-user
 
-**Goal.** A stock FreeBSD installation boots to a login prompt. The largest milestone by count of calls, corrected from M0's lists.
+**Goal.** A stock FreeBSD installation boots to a login prompt. The largest milestone by count of calls, corrected from M0's [lists](contract/README.md).
 
 | Work | LLD first? |
 |---|---|
 | Signals in full, sessions, job control, terminals, pseudo-terminals | ✎ **`signals-and-terminals`** (C, P). One document, because job control ties them. The case table is recorded from the oracle first |
 | `kqueue`, `poll`, `select` | ✎ **`kqueue`** (I, C). Every object in the kernel is a source. Registration against closing is a well-known source of bugs |
-| `umtx` and threads, for `libthr` | ✎ **`umtx`** (C). Lost wake-ups, robust mutexes, priority inheritance. Small |
+| `umtx` and threads, for `libthr` | ✎ **`umtx`** (C). Lost wake-ups, robust mutexes, priority inheritance. Small. Booting starts no second thread, so this can come after the first login |
 | `sysctl` tree, the `kinfo_*` structures, `dev.*` | ✎ **`sysctl-projection`** (I). How a service exposes state, how rows are filtered by visibility, stable stand-ins for kernel pointers |
 | Credentials, privileges, Capsicum, visibility | ✎ **`authorization`** (I). The one `authorize` call and typed descriptor rights. Jails, MAC and audit plug in here later (track C), so leave their places |
 | Socket layer and UNIX-domain sockets | ✎ **`sockets`** (I, C). Buffers, wake-ups, descriptor passing and its cycles. Settle the shape TCP needs |
-| Dynamic linking, `rc`, `getty`, `devd` events, resource limits, System V and POSIX IPC, `ptrace`, `ktrace` | — Many small pieces, each compared with the oracle |
+| Dynamic linking, `rc`, `getty`, `devd` events, resource limits, process descriptors (`pdfork`), `exterrctl`, `kenv` | — Many small pieces, each compared with the oracle |
+| What boot asks of the network: an instance with a loopback interface, addresses and routes set through netlink and `ioctl`, UDP to itself | — No LLD yet. `ifconfig`, `route` and `syslogd` use them before the login prompt. The smallest version that is honest: M5's `interfaces-and-routes` replaces its inside |
+| `kldload`, `kldstat`, `kldfind`, `modfind` for drivers that are built in | — `devmatch` loads modules during boot. Ours answers that a built-in one is already there, and refuses the rest. Loading is track K |
+| System V and POSIX IPC, `ptrace`, `ktrace` | — Nothing from boot to a package uses them. They are here for the exit test's part of `/usr/tests`, so they come last |
 
 **Exit test.** An unmodified FreeBSD image boots from UFS to multi-user on three ISAs. A test logs in, and `ps`, `top`, `procstat`, `mount`, `gpart show`, `devinfo` and `sysctl` agree with the oracle after masking. The chosen parts of `/usr/tests` (`kern`, `sys`, `fs`, `file`, `kqueue`, `vm`, `capsicum`) equal the oracle's baseline. After a clean shutdown `fsck` finds nothing.
 
@@ -173,7 +176,7 @@ D1, D2 and D13 are settled. The charter's other decisions are proposed, and each
 | Work | LLD first? |
 |---|---|
 | Owned packets, external and unmapped storage, offload state | ✎ **`packets`** (I, P). Every protocol and network driver uses it. ⚗ first: port part of TCP's input path on it, and compare the generated code with C's |
-| Interfaces, addresses, routes, neighbours; routing sockets and netlink as two renderings of one event | ✎ **`interfaces-and-routes`** (I, C). An interface leaving while packets are in flight. Every stack is an instance from the start |
+| Interfaces, addresses, routes, neighbours; routing sockets and netlink as two renderings of one event. M4's loopback and netlink are its first users | ✎ **`interfaces-and-routes`** (I, C). An interface leaving while packets are in flight. Every stack is an instance from the start |
 | TCP | ✎ **`tcp`** (C, P). How closely to follow the source, connection states and teardown, timers, lock scope |
 | IPv4, IPv6, ICMP, neighbour discovery, UDP, virtio network, BPF | — RFCs, and FreeBSD's source |
 

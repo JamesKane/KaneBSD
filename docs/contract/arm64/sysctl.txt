@@ -1,0 +1,146 @@
+hw.acpi.cpu.cx_lowest	sysctl
+hw.availpages	cat cp ps sort
+hw.bus.devctl_nomatch_enabled	sysctl
+hw.bus.devctl_queue	devd
+hw.bus.devices	devinfo devmatch
+hw.bus.info	devinfo devmatch
+hw.bus.rman	devinfo devmatch
+hw.machine	automount fetch getty gpart host ld-elf.so.1 pkg ssh ssh-keygen sshd sshd-auth sshd-session uname vi
+hw.machine_arch	pkg
+hw.ncpu	atrun
+hw.snd.default_unit	sysctl
+kern.argmax	pkg-static ps w xargs
+kern.bootfile	pgrep pkill ps syslogd top w
+kern.boottime	top
+kern.boottrace.enabled	sysctl
+kern.ccpu	ps top
+kern.clockrate	vmstat
+kern.console	init login su
+kern.cp_time	top vmstat
+kern.cp_times	top
+kern.devstat.all	vmstat
+kern.devstat.numdevs	vmstat
+kern.devstat.version	vmstat
+kern.features.compat_freebsd32	sysctl
+kern.features.evdev_support	sysctl
+kern.features.inet	ifconfig ping ssh sysctl
+kern.features.inet6	ifconfig ping ssh sysctl
+kern.file	sockstat
+kern.fscale	ps
+kern.geom.confxml	geom gpart
+kern.hostid	sysctl
+kern.hostname	automount cron crontab devd dhclient fetch getty gpart host hostname logger login netstat newsyslog pkg pkg-static route sh ssh ssh-keygen sshd sshd-auth sshd-session su syslogd uname vi w
+kern.hostuuid	sysctl
+kern.lastpid	top
+kern.module_path	devmatch sysctl
+kern.msgbuf	dmesg
+kern.ngroups	cron id login sshd-session su
+kern.osrelease	automount fetch getty gpart host pkg ssh ssh-keygen sshd sshd-auth sshd-session uname vi
+kern.ostype	automount fetch getty gpart host pkg ssh ssh-keygen sshd sshd-auth sshd-session uname vi
+kern.pid_max	ps pwait
+kern.proc.all	w
+kern.proc.args	ps w
+kern.proc.pid	ps sockstat
+kern.proc.proc	pgrep pkill ps top
+kern.proc.umask	chmod install mkdir pkg pkg-static
+kern.random.harvest.mask	sysctl
+kern.random.harvest.mask_symbolic	sysctl
+kern.securelevel	init pkg
+kern.smp.active	top
+kern.smp.maxcpus	top
+kern.version	automount fetch getty gpart host pkg ssh ssh-keygen sshd sshd-auth sshd-session uname vi
+kern.vm_guest	devd
+net.fibs	netstat route sysctl
+net.inet.icmp.bmcastecho	sysctl
+net.inet.icmp.drop_redirect	sysctl
+net.inet.icmp.log_redirect	sysctl
+net.inet.ip.accept_sourceroute	sysctl
+net.inet.ip.forwarding	sysctl
+net.inet.ip.sourceroute	sysctl
+net.inet.raw.pcblist	netstat
+net.inet.tcp.always_keepalive	sysctl
+net.inet.tcp.drop_synfin	sysctl
+net.inet.tcp.log_in_vain	sysctl
+net.inet.tcp.pcblist	netstat sockstat
+net.inet.tcp.rfc1323	sysctl
+net.inet.udp.log_in_vain	sysctl
+net.inet.udp.pcblist	netstat sockstat
+net.inet.udplite.pcblist	netstat sockstat
+net.inet6.ip6.addrctlpolicy	ip6addrctl ssh sshd-session
+net.inet6.ip6.forwarding	sysctl
+net.inet6.ip6.no_radr	sysctl
+net.inet6.ip6.rfc6204w3	sysctl
+net.inet6.ip6.v6only	sysctl
+net.link.ether.inet.proxyall	sysctl
+net.link.generic.ifdata	ifconfig
+net.local.dgram.pcblist	netstat sockstat
+net.local.seqpacket.pcblist	netstat sockstat
+net.local.stream.pcblist	netstat sockstat
+net.my_fibnum	netstat route
+net.routetable	dhclient fetch ifconfig netstat pkg route
+security.jail.jailed	pkg pkg-static sysctl
+security.jail.param.host.hostname	jail
+security.jail.param.name	jail
+security.jail.param.path	jail
+sysctl.name	sysctl
+sysctl.oidfmt	jail sysctl
+user.localbase	pkg sysctl
+vfs.bufspace	top
+vfs.conflist	bsdtar
+vfs.nfs.diskless_valid	sysctl
+vfs.root_mount_hold	sysctl
+vm.dmmax	top
+vm.loadavg	top w
+vm.nswapdev	top
+vm.stats.sys.v_intr	vmstat
+vm.stats.sys.v_soft	vmstat
+vm.stats.sys.v_swtch	vmstat
+vm.stats.sys.v_syscall	vmstat
+vm.stats.sys.v_trap	vmstat
+vm.stats.vm.v_active_count	top vmstat
+vm.stats.vm.v_cow_faults	vmstat
+vm.stats.vm.v_cow_optim	vmstat
+vm.stats.vm.v_dfree	vmstat
+vm.stats.vm.v_forkpages	vmstat
+vm.stats.vm.v_forks	vmstat
+vm.stats.vm.v_free_count	top vmstat
+vm.stats.vm.v_free_min	vmstat
+vm.stats.vm.v_free_reserved	vmstat
+vm.stats.vm.v_free_target	vmstat
+vm.stats.vm.v_inactive_count	top vmstat
+vm.stats.vm.v_inactive_target	vmstat
+vm.stats.vm.v_interrupt_free_min	vmstat
+vm.stats.vm.v_intrans	vmstat
+vm.stats.vm.v_io_faults	vmstat
+vm.stats.vm.v_kthreadpages	vmstat
+vm.stats.vm.v_kthreads	vmstat
+vm.stats.vm.v_laundry_count	top vmstat
+vm.stats.vm.v_nofree_count	vmstat
+vm.stats.vm.v_ozfod	vmstat
+vm.stats.vm.v_page_count	vmstat
+vm.stats.vm.v_page_size	vmstat
+vm.stats.vm.v_pageout_free_min	vmstat
+vm.stats.vm.v_pdpages	vmstat
+vm.stats.vm.v_pdshortfalls	vmstat
+vm.stats.vm.v_pdwakeups	vmstat
+vm.stats.vm.v_pfree	vmstat
+vm.stats.vm.v_reactivated	vmstat
+vm.stats.vm.v_rforkpages	vmstat
+vm.stats.vm.v_rforks	vmstat
+vm.stats.vm.v_swapin	vmstat
+vm.stats.vm.v_swapout	vmstat
+vm.stats.vm.v_swappgsin	top vmstat
+vm.stats.vm.v_swappgsout	top vmstat
+vm.stats.vm.v_tfree	vmstat
+vm.stats.vm.v_user_wire_count	vmstat
+vm.stats.vm.v_vforkpages	vmstat
+vm.stats.vm.v_vforks	vmstat
+vm.stats.vm.v_vm_faults	vmstat
+vm.stats.vm.v_vnodein	vmstat
+vm.stats.vm.v_vnodeout	vmstat
+vm.stats.vm.v_vnodepgsin	vmstat
+vm.stats.vm.v_vnodepgsout	vmstat
+vm.stats.vm.v_wire_count	top vmstat
+vm.stats.vm.v_zfod	vmstat
+vm.swap_info	swapinfo top
+vm.vmtotal	vmstat

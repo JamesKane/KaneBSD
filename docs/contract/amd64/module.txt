@@ -1,0 +1,4 @@
+g_disk	geom
+g_part	gpart
+ichsmb	kldload kldstat
+virtio_random	kldload kldstat

@@ -41,6 +41,7 @@ swiftly install      # once: the pinned Swift
 ./kb boot            # build it and boot it in QEMU, through FreeBSD's loader
 ./kb oracle          # build stock FreeBSD, and run a script on it
 ./kb compare         # run a script on stock and on our kernel, and compare
+./kb measure         # trace what stock FreeBSD's programs ask of it, into docs/contract/
 ./kb test            # the tools, the build checks, the compiler probes and a boot
 ```
 

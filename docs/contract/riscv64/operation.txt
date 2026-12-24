@@ -1,0 +1,57 @@
+_umtx_op 3	bsdtar fetch host pkg ssh ssh-keygen sshd sshd-auth sshd-session
+fcntl 1	bsdtar dhclient fetch find logger login ls ping pkg pw rm sockstat syslogd
+fcntl 17	bsdtar logger login sh sshd-session su syslogd
+fcntl 2	fetch login pkg ssh sshd sshd-auth sshd-session vi
+fcntl 21	atrun bsdtar cron devd find login ls newsyslog pkg pw rm sh syslogd vi
+fcntl 3	cron dhclient fetch fortune host init ldconfig logger login ping pkg pw pwd_mkdb script sh sockstat ssh ssh-keygen sshd sshd-auth sshd-session syslogd vi
+fcntl 4	devd fetch host init pkg script sh ssh sshd sshd-session
+getsockopt 0 1	sshd-session
+getsockopt 6 1	ssh sshd-auth sshd-session
+getsockopt 65535 4097	automount cron crontab devd dhclient logger login sshd sshd-session
+getsockopt 65535 4098	dhclient ifconfig netstat route syslogd
+getsockopt 65535 4104	dhclient logger ping sockstat syslogd
+kenv 0	init kenv
+madvise 10	cron daemon sshd syslogd
+madvise 5	bsdtar fetch find pkg
+mmap flags 0x1	pkg
+mmap flags 0x1000	bsdtar fetch host pkg ssh ssh-keygen sshd sshd-auth sshd-session
+mmap flags 0x1002	adjkerntz atrun automount basename bsdtar cat chflags chmod cp cron crontab daemon date dd devctl devd devfs devinfo devmatch df dhclient dirname dmesg egrep env expr fetch find fortune fsck fsck_ufs fsync geom getty gpart grep host hostname id ifconfig install ip6addrctl jail kenv kldload kldstat ld-elf.so.1 ldconfig limits ln logger login ls md5 mkdir mktemp mount netstat newsyslog nextboot nice pciconf pgrep ping pkg pkill protect ps pw pwait pwd_mkdb rcorder resizewin rm rmdir route script sed sh sha256 sleep sockstat sort ssh ssh-keygen sshd sshd-auth sshd-session stty su swapinfo swapon sysctl syslogd tail timeout top tr tty umount uname utx uuidgen vi vmstat w wc xargs
+mmap flags 0x1012	adjkerntz atrun automount basename bsdtar cat chflags chmod cp cron crontab daemon date dd devctl devd devfs devinfo devmatch df dhclient dirname dmesg egrep env expr fetch find fortune fsck fsck_ufs fsync geom getty gpart grep host hostname id ifconfig install ip6addrctl jail kenv kldload kldstat ldconfig limits ln logger login ls md5 mkdir mktemp mount netstat newsyslog nextboot nice pciconf pgrep ping pkg pkill protect ps pw pwait pwd_mkdb rcorder resizewin rm rmdir route script sed sh sha256 sleep sockstat sort ssh ssh-keygen sshd sshd-auth sshd-session stty su swapinfo swapon sysctl syslogd tail timeout top tr tty umount uname utx uuidgen vi vmstat w wc xargs
+mmap flags 0x15001002	adjkerntz atrun automount basename bsdtar cat chflags chmod cp cron crontab daemon date dd devctl devd devfs devinfo devmatch df dhclient dirname dmesg egrep env expr fetch find fortune fsck fsck_ufs fsync geom getty gpart grep host hostname id ifconfig install ip6addrctl jail kenv kldload kldstat ldconfig limits ln logger login ls md5 mkdir mktemp mount netstat newsyslog nextboot nice pciconf pgrep ping pkg pkill protect ps pw pwait pwd_mkdb rcorder resizewin rm rmdir route script sed sh sha256 sleep sockstat sort ssh ssh-keygen sshd sshd-auth sshd-session stty su swapinfo swapon sysctl syslogd tail timeout top tr tty umount uname utx uuidgen vi vmstat w wc xargs
+mmap flags 0x2	basename bsdtar cat crontab dd df dmesg egrep expr find fortune geom gpart grep ls mount netstat pgrep pkill ps pw rm sed sh sockstat sort ssh ssh-keygen top tr vi vmstat w wc xargs
+mmap flags 0x2000	adjkerntz atrun automount basename bsdtar cat chflags chmod cp cron crontab daemon date dd devctl devd devfs devinfo devmatch df dhclient dirname dmesg egrep env expr fetch find fortune fsck fsck_ufs fsync geom getty gpart grep host hostname id ifconfig install ip6addrctl jail kenv kldload kldstat ldconfig limits ln logger login ls md5 mkdir mktemp mount netstat newsyslog nextboot nice pciconf pgrep ping pkg pkill protect ps pw pwait pwd_mkdb rcorder resizewin rm rmdir route script sed sh sha256 sleep sockstat sort ssh ssh-keygen sshd sshd-auth sshd-session stty su swapinfo swapon sysctl syslogd tail timeout top tr tty umount uname utx uuidgen vi vmstat w wc xargs
+mmap flags 0x21002	sshd
+mmap flags 0x40002	adjkerntz atrun automount basename bsdtar cat chflags chmod cp cron crontab daemon date dd devctl devd devfs devinfo devmatch df dhclient dirname dmesg egrep env expr fetch find fortune fsck fsck_ufs fsync geom getty gpart grep host hostname id ifconfig install ip6addrctl jail kenv kldload kldstat ldconfig limits ln logger login ls md5 mkdir mktemp mount netstat newsyslog nextboot nice pciconf pgrep ping pkg pkill protect ps pw pwait pwd_mkdb rcorder resizewin rm rmdir route script sed sh sha256 sleep sockstat sort ssh ssh-keygen sshd sshd-auth sshd-session stty su swapinfo swapon sysctl syslogd tail timeout top tr tty umount uname utx uuidgen vi vmstat w wc xargs
+mmap flags 0x40012	adjkerntz atrun automount basename bsdtar cat chflags chmod cp cron crontab daemon date dd devctl devd devfs devinfo devmatch df dhclient dirname dmesg egrep env expr fetch find fortune fsck fsck_ufs fsync geom getty gpart grep host hostname id ifconfig install ip6addrctl jail kenv kldload kldstat ldconfig limits ln logger login ls md5 mkdir mktemp mount netstat newsyslog nextboot nice pciconf pgrep ping pkg pkill protect ps pw pwait pwd_mkdb rcorder resizewin rm rmdir route script sed sh sha256 sleep sockstat sort ssh ssh-keygen sshd sshd-auth sshd-session stty su swapinfo swapon sysctl syslogd tail timeout top tr tty umount uname utx uuidgen vi vmstat w wc xargs
+mmap flags 0x60012	adjkerntz atrun automount basename bsdtar cat chflags chmod cp cron crontab daemon date dd devctl devd devfs devinfo devmatch df dhclient dirname dmesg egrep env expr fetch find fortune fsck fsck_ufs fsync geom getty gpart grep host hostname id ifconfig install ip6addrctl jail kenv kldload kldstat ldconfig limits ln logger login ls md5 mkdir mktemp mount netstat newsyslog nextboot nice pciconf pgrep ping pkg pkill protect ps pw pwait pwd_mkdb rcorder resizewin rm rmdir route script sed sh sha256 sleep sockstat sort ssh ssh-keygen sshd sshd-auth sshd-session stty su swapinfo swapon sysctl syslogd tail timeout top tr tty umount uname utx uuidgen vi vmstat w wc xargs
+mmap flags 0xc001002	adjkerntz atrun automount basename bsdtar cat chflags chmod cp cron crontab daemon date dd devctl devd devfs devinfo devmatch df dhclient dirname dmesg egrep env expr fetch find fortune fsck fsck_ufs fsync geom getty gpart grep host hostname id ifconfig install ip6addrctl jail kenv kldload kldstat ldconfig limits ln logger login ls md5 mkdir mktemp mount netstat newsyslog nextboot nice pciconf pgrep ping pkg pkill protect ps pw pwait pwd_mkdb rcorder resizewin rm rmdir route script sed sh sha256 sleep sockstat sort ssh ssh-keygen sshd sshd-auth sshd-session stty su swapinfo swapon sysctl syslogd tail timeout top tr tty umount uname utx uuidgen vi vmstat w wc xargs
+procctl 1	protect
+setsockopt 0 2	dhclient
+setsockopt 0 3	ssh sshd-auth sshd-session
+setsockopt 270 11	dhclient ifconfig netstat route
+setsockopt 41 27	sshd syslogd
+setsockopt 6 1	fetch pkg ssh sshd-auth sshd-session
+setsockopt 6 4	fetch pkg
+setsockopt 65535 1024	ping
+setsockopt 65535 2048	fetch pkg
+setsockopt 65535 4	sshd syslogd
+setsockopt 65535 4097	ping
+setsockopt 65535 4098	ping syslogd
+setsockopt 65535 4119	ping
+setsockopt 65535 512	syslogd
+setsockopt 65535 8	ssh sshd-session
+socket 1 1 0	devd
+socket 1 2 0	automount cron crontab devd dhclient ifconfig logger login sshd sshd-session syslogd
+socket 1 5 0	devd
+socket 17 3 0	dhclient
+socket 2 1 0	fetch pkg
+socket 2 1 6	ssh sshd
+socket 2 2 0	dhclient fetch ifconfig pkg sshd sshd-session syslogd
+socket 2 2 17	host ssh sshd-session syslogd
+socket 2 3 1	ping
+socket 2 3 17	dhclient
+socket 28 1 6	sshd
+socket 28 2 0	ifconfig sshd sshd-session syslogd
+socket 28 2 17	ip6addrctl ssh sshd-session syslogd
+socket 38 3 0	dhclient ifconfig netstat route
+socket 38 3 16	ifconfig

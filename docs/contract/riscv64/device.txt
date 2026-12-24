@@ -1,0 +1,15 @@
+bpf	dhclient
+console	init sshd syslogd
+ctty	resizewin sshd sshd-session vi
+devctl	devd
+devctl2	devctl
+fd/0	ip6addrctl
+geom.ctl	geom
+gpt/root	fsck_ufs
+klog	syslogd
+null	cp cron daemon devd dhclient fetch logger pgrep ping pkill ps script sh sockstat ssh ssh-keygen sshd sshd-auth sshd-session syslogd top w xargs
+pci	pciconf
+pts/0	resizewin script sh
+pts/1	sshd-session
+random	dd
+ttyu0	getty init

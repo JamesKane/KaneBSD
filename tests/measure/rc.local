@@ -1,0 +1,2 @@
+# In the background, so that rc ends and the machine reaches its login prompts.
+daemon -f -o /mnt/scenario.log sh /kb/scenario

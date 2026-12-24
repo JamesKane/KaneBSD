@@ -10,6 +10,8 @@ let usage = """
       loader   build that loader from ../freebsd-src, when it is missing or old
       oracle   build stock FreeBSD, when it is missing or old, and run <script> on it
       compare  build, then run <script> on stock FreeBSD and on our kernel, and compare
+      measure  trace what stock FreeBSD's programs ask of their kernel, from boot to
+               installing a package, into docs/contract/ (uses the network)
       probe    check what the designs assume about the compiler (--only <text>: some probes)
       test     build, then test the tools, the build checks, the probes and a boot
       clean    delete the build trees
@@ -68,6 +70,8 @@ let usage = """
         case "compare":
             try build(isas)
             for isa in isas { try compare(isa, script) }
+        case "measure":
+            for isa in isas { try measure(isa) }
         case "probe":
             for isa in isas { try configure(isa) }
             try probe(isas, only: filter)
@@ -115,6 +119,20 @@ let usage = """
             throw Failure(message: "\(isa): \(script) differs at \(difference)")
         }
         print("== \(isa): \(script) gives the same \(stock.lines.count) lines on both kernels")
+    }
+
+    static func measure(_ isa: ISA) throws {
+        let results = try Machine(isa: isa).measure(timeout: .seconds(1800))
+        let measurement = Measurement(trace: try String(contentsOfFile: "\(results)/trace", encoding: .utf8))
+        guard !measurement.kinds.isEmpty else { throw Failure(message: "\(isa): the trace is empty. See \(results)") }
+        let lists = "docs/contract/\(isa)"
+        try? FileManager.default.removeItem(atPath: lists)
+        try FileManager.default.createDirectory(atPath: lists, withIntermediateDirectories: true)
+        print("== \(isa)")
+        for (kind, names) in measurement.kinds.sorted(by: { $0.key < $1.key }) {
+            try measurement.list(kind).write(toFile: "\(lists)/\(kind).txt", atomically: true, encoding: .utf8)
+            print("\(kind): \(names.count)")
+        }
     }
 
     static func probe(_ isas: [ISA], only filter: String?) throws {

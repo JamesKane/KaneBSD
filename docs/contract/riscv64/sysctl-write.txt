@@ -1,0 +1,26 @@
+hw.bus.devctl_nomatch_enabled	sysctl
+kern.boottrace.boottrace	init
+kern.boottrace.runtrace	init
+kern.devname	ps
+kern.hostid	sysctl
+kern.hostname	hostname
+kern.hostuuid	sysctl
+kern.proc.args	cron daemon dhclient logger login ping sockstat sshd sshd-auth sshd-session syslogd
+kern.random.harvest.mask	sysctl
+net.inet.icmp.bmcastecho	sysctl
+net.inet.icmp.drop_redirect	sysctl
+net.inet.icmp.log_redirect	sysctl
+net.inet.ip.accept_sourceroute	sysctl
+net.inet.ip.forwarding	sysctl
+net.inet.ip.sourceroute	sysctl
+net.inet.tcp.always_keepalive	sysctl
+net.inet.tcp.drop_synfin	sysctl
+net.inet.tcp.log_in_vain	sysctl
+net.inet.tcp.rfc1323	sysctl
+net.inet.udp.log_in_vain	sysctl
+net.inet6.ip6.forwarding	sysctl
+net.inet6.ip6.no_radr	sysctl
+net.inet6.ip6.rfc6204w3	sysctl
+net.inet6.ip6.v6only	sysctl
+net.link.ether.inet.proxyall	sysctl
+sysctl.name2oid	atrun bsdtar cat cp cron devd devinfo devmatch dmesg geom gpart ifconfig init jail login netstat ping pkg ps pwait route sockstat sort ssh sshd-session su swapinfo sysctl top vmstat

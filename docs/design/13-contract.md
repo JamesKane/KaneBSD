@@ -32,9 +32,9 @@ Everything a program can observe. On FreeBSD that is much more than system calls
 
 Before building a surface, measure what uses it. The base system is finite, and we have its source.
 
-1. **Trace stock.** Boot the reference kernel to multi-user, run the milestone's exit test, and record every system call, every `sysctl` name, every `ioctl` number and every device node opened.
-2. **Scan the source.** Userland's source names the `sysctl`s and `ioctl`s it uses. A scan of `freebsd-src` outside `sys/` gives the upper bound for the base system.
-3. **Keep the lists in the repository**, one per ISA. A milestone's steps are corrected from them.
+1. **Trace stock.** *Done from boot to installing a package: `./kb measure`.* Boot the reference kernel to multi-user, run the milestone's exit test, and record every system call, every `sysctl` name, every `ioctl` number and every device node opened.
+2. **Scan the source.** *Not done yet.* Userland's source names the `sysctl`s and `ioctl`s it uses. A scan of `freebsd-src` outside `sys/` gives the upper bound for the base system.
+3. **Keep the lists in the repository**, one set per ISA, in [`docs/contract/`](../contract/README.md). A milestone's steps are corrected from them.
 
 The lists turn "the `sysctl` tree" from an unbounded promise into a counted one. Ports and third-party programs widen it later, measured the same way.
 
@@ -128,7 +128,7 @@ Returning success without doing the work is never allowed.
 
 ## Open questions
 
-- How many `sysctl` nodes does the base system read? The answer sizes this layer. It is the first measurement of M0.
+- How many `sysctl` nodes does the whole base system read? From boot to installing a package it is about 150 on amd64 ([measured](../contract/README.md)). The scan of the source will give the upper bound.
 - Structures that expose kernel pointers as opaque identifiers (`kinfo_file`, `xsocket`): programs compare them for equality. Stable fake identifiers are needed.
 - Programs outside base that read kernel memory through `kvm(3)`. Which popular ports still do?
 - The reference revision is a development branch. How often do its structures change before 16.0, and what does each move cost?

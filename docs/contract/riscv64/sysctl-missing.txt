@@ -1,0 +1,10 @@
+hw.acpi.battery.units	top
+hw.snd.default_unit	sysctl
+kern.features.compat_freebsd32	sysctl
+kern.features.evdev_support	sysctl
+kstat.zfs.misc.arcstats.size	top
+net.inet.divert.pcblist	netstat sockstat
+net.inet.sctp.assoclist	netstat sockstat
+net.inet.sdp.pcblist	netstat
+net.local.raw.pcblist	netstat
+net.local.rdm.pcblist	netstat

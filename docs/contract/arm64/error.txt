@@ -1,0 +1,57 @@
+__acl_get_fd 45	bsdtar
+__acl_get_link 45	bsdtar
+__sysctl 2	devinfo devmatch swapinfo sysctl top
+__sysctl 3	ps
+__sysctlbyname 12	sockstat
+__sysctlbyname 2	netstat sockstat top
+access 13	init vi
+access 2	adjkerntz bsdtar geom login pkg sh vi
+close 9	cron daemon dhclient logger ping pkg pkg-static sockstat sshd syslogd
+connect 2	automount devd dhclient logger
+connect 36	fetch pkg
+copy_file_range 22	cat cp
+copy_file_range 9	cat
+eaccess 13	sh
+execve 2	daemon script timeout xargs
+exterrctl 16	pkg-static
+faccessat 2	pkg pkg-static
+fcntl 9	pkg
+fstatat 2	cat chmod cp cron dd fetch fortune init install ln logger login ls newsyslog nextboot ping pkg pkg-static ps pw pwait rm route sh ssh ssh-keygen sshd-auth sshd-session su syslogd tail uuidgen vi wc
+ioctl 2	devfs
+ioctl 22	devd ifconfig
+ioctl 25	devd df fetch geom gpart ip6addrctl ls mount netstat pgrep pkg pkg-static ps rm route script sh sockstat stty su syslogd top vi vmstat wc
+ioctl 6	ssh sshd-session
+jail_get 2	jail
+kenv 2	init kenv
+kevent 3	pwait
+kldfind 2	kldstat
+lseek 22	ssh
+lseek 29	dd sh tail
+mkdir 17	mkdir pkg
+mkdirat 17	pkg-static
+mkdirat 2	pkg-static
+modfind 2	kldstat
+nanosleep 4	cron
+open 2	adjkerntz atrun automount awk basename bsdtar cat chflags chmod cp cron crontab daemon date dd devctl devd devfs devinfo devmatch df dhclient dirname dmesg egrep env expr fetch find fortune fsck fsck_ufs fsync geom getty gpart grep host hostname id ifconfig install ip6addrctl jail kenv kldload kldstat ld-elf.so.1 ldconfig limits ln logger login ls md5 mkdir mktemp mount netstat newsyslog nextboot nice pciconf pgrep ping pkg pkg-static pkill protect ps pw pwait pwd_mkdb rcorder resizewin rm rmdir route script sed sh sha256 sleep sockstat sort ssh ssh-keygen sshd sshd-auth sshd-session stty su swapinfo swapon sysctl syslogd tail timeout top tr tree tty umount uname utx uuidgen vi vmstat w wc xargs
+openat 2	cron crontab date devd devmatch dhclient fortune getty ldconfig logger login ls mount newsyslog pkg pkg-static ps pw sh ssh sshd sshd-auth sshd-session su syslogd top w
+openat 6	resizewin sshd sshd-session vi
+poll 4	dhclient logger ping sockstat syslogd
+ppoll 4	sshd
+read 35	fetch pkg resizewin syslogd
+readlink 2	adjkerntz atrun automount awk basename bsdtar cat chflags chmod cp cron crontab daemon date dd devctl devd devfs devinfo devmatch df dhclient dirname dmesg egrep env expr fetch find fortune fsck fsck_ufs fsync geom getty gpart grep host hostname id ifconfig install ip6addrctl jail kenv kldload kldstat ldconfig limits ln logger login ls md5 mkdir mktemp mount netstat newsyslog nextboot nice pciconf pgrep ping pkg pkg-static pkill protect ps pw pwait pwd_mkdb rcorder resizewin rm rmdir route script sed sh sha256 sleep sockstat sort ssh ssh-keygen sshd sshd-auth sshd-session stty su swapinfo swapon sysctl syslogd tail timeout top tr tree tty umount uname utx uuidgen vi vmstat w wc xargs
+rename 2	pkg
+sendto 9	devd dhclient logger
+setegid 1	sshd-auth
+seteuid 1	sshd-auth
+setgid 1	sshd-auth
+setuid 1	sshd-auth
+shutdown 57	syslogd
+sigsuspend 4	timeout
+statfs 2	pkg
+thr_wake 3	bsdtar fetch host pkg pkg-static ssh ssh-keygen sshd sshd-auth sshd-session
+unlink 2	devd pkg pw syslogd
+unlinkat 66	pkg
+unmount 22	init
+wait4 10	cron newsyslog sh sshd sshd-session
+wait6 10	timeout
+write 32	pkg

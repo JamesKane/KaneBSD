@@ -40,3 +40,18 @@ import Testing
             """)
     }
 }
+
+@Suite struct Measurements {
+    @Test func groupsProgramsByName() {
+        let measurement = Measurement(trace: "ready\n\nsyscall|read|sh\nsyscall|read|cat\nsyscall|close|sh\nmodule|a|b|kld\n")
+        #expect(measurement.list("syscall") == "close\tsh\nread\tcat sh\n")
+        #expect(measurement.list("module") == "a|b\tkld\n")
+        #expect(measurement.list("device") == "")
+    }
+
+    @Test func takesIoctlsApart() {
+        #expect(describeIoctl("0x40087468") == "0x40087468 _IOR('t', 104, 8)")  // TIOCGWINSZ
+        #expect(describeIoctl("c0206921") == "0xc0206921 _IOWR('i', 33, 32)")  // SIOCGIFADDR
+        #expect(describeIoctl("20006601") == "0x20006601 _IO('f', 1, 0)")  // FIOCLEX
+    }
+}

@@ -1,0 +1,19 @@
+0x40087468 _IOR('t', 104, 8)	ps vi
+0x402c7413 _IOR('t', 19, 44)	devd df fetch geom gpart ip6addrctl ls mount netstat pgrep ps rm route script sh sockstat stty su syslogd top vi vmstat wc
+0xc0146991 _IOWR('i', 145, 20)	ifconfig
+0xc0206926 _IOWR('i', 38, 32)	ifconfig
+0xc020693a _IOWR('i', 58, 32)	ifconfig
+0xc0206947 _IOWR('i', 71, 32)	ifconfig
+0xc020695e _IOWR('i', 94, 32)	ifconfig
+0xc02069a0 _IOWR('i', 160, 32)	ifconfig
+0xc02069eb _IOWR('i', 235, 32)	ifconfig
+0xc02069fa _IOWR('i', 250, 32)	ifconfig
+0xc028697b _IOWR('i', 123, 40)	ifconfig
+0xc0286998 _IOWR('i', 152, 40)	ifconfig
+0xc0306938 _IOWR('i', 56, 48)	devd ifconfig
+0xc030698b _IOWR('i', 139, 48)	ifconfig
+0xc050698f _IOWR('i', 143, 80)	ifconfig
+0xc0ec4404 _IOWR('D', 4, 236)	devfs
+0xc1206947 _IOWR('i', 71, 288)	ifconfig
+0xc1206949 _IOWR('i', 73, 288)	ssh sshd-session
+0xc331693b _IOWR('i', 59, 817)	ifconfig

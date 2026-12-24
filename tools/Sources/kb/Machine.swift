@@ -24,7 +24,8 @@ struct Machine {
             ("qemu-system-x86_64", ["-machine", "q35", "-accel", "kvm", "-accel", "tcg", "-cpu", "max"],
              "ovmf/OVMF_CODE.fd", "ovmf/OVMF_VARS.fd")
         case .arm64:
-            ("qemu-system-aarch64", ["-machine", "virt,gic-version=3", "-cpu", "max"],
+            // Not "max": with it, stock's pkg loops for ever while it installs a package.
+            ("qemu-system-aarch64", ["-machine", "virt,gic-version=3", "-cpu", "neoverse-n1"],
              "aarch64/QEMU_EFI-pflash.raw", "aarch64/vars-template-pflash.raw")
         case .riscv64:
             ("qemu-system-riscv64", ["-machine", "virt,acpi=off", "-cpu", "max"],
@@ -65,32 +66,8 @@ struct Machine {
     /// given, and has `init` run `script` with /rescue/sh before it does anything else.
     func run(script: String, kernel: String?, timeout: Duration) throws -> Transcript {
         try makeEmptyDirectory()
-        let disk = try makeDisk(script: script, kernel: kernel)
-        return try run(drive: "snapshot=on,file=\(disk)", waitingFor: "the script's end", timeout: timeout) { text in
-            if let transcript = Transcript(console: text) { return transcript }
-            if let reason = reasonItStopped(console: text) { throw Failure(message: reason) }
-            return nil
-        }
-    }
-
-    /// A disk as an installation has it: an EFI system partition with the loader, and a
-    /// UFS root.
-    private func makeDisk(script: String, kernel: String?) throws -> String {
-        let oracle = try FreeBSD(isa)
-        try oracle.buildOracleIfNeeded()
-        let here = FileManager.default.currentDirectoryPath
-        let work = "\(here)/\(directory)"
-        let installed = "\(here)/\(oracle.oracleDirectory)/root"
-
-        try placeLoader("\(installed)/boot/loader.efi", in: "\(work)/esp")
-        try (Self.loaderSettings + """
-            vfs.root.mountfrom="ufs:/dev/gpt/root"
-            init_shell="/rescue/sh"
-            init_script="/kb/run"
-
-            """).write(toFile: "\(work)/loader.conf", atomically: true, encoding: .utf8)
         // consmute keeps the kernel's own messages out of the script's lines.
-        try """
+        let runner = try write("run", """
             PATH=/rescue:/sbin:/bin:/usr/sbin:/usr/bin HOME=/root; export PATH HOME
             sysctl kern.consmute=1 >/dev/null 2>&1
             echo; echo "\(Transcript.begin)"
@@ -98,13 +75,67 @@ struct Machine {
             echo "\(Transcript.end)$?"
             while :; do sleep 60; done
 
-            """.write(toFile: "\(work)/run", atomically: true, encoding: .utf8)
-        try FileManager.default.copyItem(atPath: script, toPath: "\(work)/script")
+            """)
+        let disk = try makeDisk(files: ["./kb/run": runner, "./kb/script": script], kernel: kernel, freeSpace: "10%",
+                                settings: "init_shell=\"/rescue/sh\"\n")
+        return try run(drive: "snapshot=on,file=\(disk)", waitingFor: "the script's end", timeout: timeout, look: findTranscript)
+    }
+
+    /// Boots stock FreeBSD to its login prompts and runs tests/measure/scenario.sh, all
+    /// under tests/measure/contract.d. The machine reaches the network through this one.
+    /// Returns the directory with the trace and the logs.
+    func measure(timeout: Duration) throws -> String {
+        try makeEmptyDirectory()
+        let source = "tests/measure"
+        let disk = try makeDisk(
+            files: ["./kb/run": "\(source)/start.sh", "./kb/contract.d": "\(source)/contract.d",
+                    "./kb/scenario": "\(source)/scenario.sh", "./etc/rc.conf": "\(source)/rc.conf",
+                    "./etc/rc.local": "\(source)/rc.local",
+                    "./etc/fstab": try write("fstab", "/dev/gpt/root\t/\tufs\trw\t1\t1\n")],
+            kernel: nil, freeSpace: "2g", settings: "dtraceall_load=\"YES\"\n")
+        let results = "\(directory)/results"
+        try FileManager.default.createDirectory(atPath: results, withIntermediateDirectories: true)
+        try execute("truncate", ["-s", "64M", "\(directory)/results.tar"])
+        _ = try run(drive: "snapshot=on,file=\(disk)", waitingFor: "the scenario's end", timeout: timeout, extra: [
+            "-netdev", "user,id=net", "-device", "virtio-net-pci,netdev=net",
+            "-drive", "if=none,id=results,format=raw,file=\(directory)/results.tar",
+            "-device", "virtio-blk-pci,drive=results",
+        ], look: findTranscript)
+        try execute("tar", ["-xf", "\(directory)/results.tar", "-C", results])
+        return results
+    }
+
+    private func findTranscript(_ console: String) throws -> Transcript? {
+        if let transcript = Transcript(console: console) { return transcript }
+        if let reason = reasonItStopped(console: console) { throw Failure(message: reason) }
+        return nil
+    }
+
+    private func write(_ name: String, _ text: String) throws -> String {
+        try text.write(toFile: "\(directory)/\(name)", atomically: true, encoding: .utf8)
+        return "\(directory)/\(name)"
+    }
+
+    /// A disk as an installation has it: an EFI system partition with the loader, and a
+    /// UFS root. `files` says which file of this machine goes to each path. `init` runs
+    /// /kb/run first.
+    private func makeDisk(files: [String: String], kernel: String?, freeSpace: String, settings: String) throws -> String {
+        let oracle = try FreeBSD(isa)
+        try oracle.buildOracleIfNeeded()
+        let here = FileManager.default.currentDirectoryPath
+        let work = "\(here)/\(directory)"
+        let installed = "\(here)/\(oracle.oracleDirectory)/root"
+
+        try placeLoader("\(installed)/boot/loader.efi", in: "\(work)/esp")
+        _ = try write("loader.conf", Self.loaderSettings + settings + """
+            vfs.root.mountfrom="ufs:/dev/gpt/root"
+            init_script="/kb/run"
+
+            """)
 
         var manifest = Manifest(metalog: try String(contentsOfFile: "\(oracle.oracleDirectory)/METALOG", encoding: .utf8))
         manifest.addDirectory("./kb")
-        manifest.place("\(work)/run", at: "./kb/run", mode: "0555")
-        manifest.place("\(work)/script", at: "./kb/script", mode: "0444")
+        for (path, file) in files { manifest.place("\(here)/\(file)", at: path, mode: "0644") }
         manifest.place("\(work)/loader.conf", at: "./boot/loader.conf", mode: "0644")
         if let kernel { manifest.place("\(here)/\(kernel)", at: "./boot/kernel/kernel", mode: "0555") }
         try manifest.text.write(toFile: "\(work)/manifest", atomically: true, encoding: .utf8)
@@ -113,7 +144,7 @@ struct Machine {
         try execute("sh", ["-c", """
             { cd '\(installed)' &&
             '\(tools)/makefs' -t msdos -o fat_type=16,sectors_per_cluster=1 -s 32m '\(work)/esp.img' '\(work)/esp' &&
-            '\(tools)/makefs' -t ffs -B little -Z -o version=2,label=root -b 10% -N '\(installed)/etc' \
+            '\(tools)/makefs' -t ffs -B little -Z -o version=2,label=root -b \(freeSpace) -N '\(installed)/etc' \
             '\(work)/root.img' '\(work)/manifest' &&
             '\(tools)/mkimg' -s gpt -f raw -p efi/esp:='\(work)/esp.img' -p freebsd-ufs/root:='\(work)/root.img' \
             -o '\(work)/disk.img' && rm '\(work)/root.img' '\(work)/esp.img'; } > '\(work)/image.log' 2>&1
@@ -126,14 +157,29 @@ struct Machine {
         try FileManager.default.copyItem(atPath: loader, toPath: "\(esp)/EFI/BOOT/\(efiName)")
     }
 
+    /// Empties the machine's directory, unless another `kb` is using it. The lock is
+    /// held until this program ends. QEMU does not inherit it.
     private func makeEmptyDirectory() throws {
+        if !Self.locked.contains(directory) { try lockDirectory() }
         try? FileManager.default.removeItem(atPath: directory)
         try FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true)
     }
 
+    nonisolated(unsafe) private static var locked: Set<String> = []  // main thread only
+
+    private func lockDirectory() throws {
+        try FileManager.default.createDirectory(atPath: "build/\(isa)", withIntermediateDirectories: true)
+        let lock = open("\(directory).lock", O_RDWR | O_CREAT | O_CLOEXEC, 0o644)
+        guard lock >= 0 else { throw Failure(message: "cannot open \(directory).lock") }
+        guard flock(lock, LOCK_EX | LOCK_NB) == 0 else {
+            throw Failure(message: "another kb is using \(directory). Wait for it to end")
+        }
+        Self.locked.insert(directory)
+    }
+
     /// Starts the machine and reads its console until `look` finds what it wants there.
     private func run<R>(drive: String, waitingFor what: String, timeout: Duration,
-                        look: (String) throws -> R?) throws -> R {
+                        extra: [String] = [], look: (String) throws -> R?) throws -> R {
         let machine = qemu
         let files = FileManager.default
         for file in [machine.code, machine.variables] where !files.fileExists(atPath: "\(Self.firmware)/\(file)") {
@@ -155,7 +201,7 @@ struct Machine {
             "-device", "virtio-blk-pci,drive=disk,bootindex=0",
             "-device", "virtio-rng-pci",
             "-serial", "file:\(serial)",
-        ]
+        ] + extra
         let messages = "\(directory)/qemu.log"
         try Data().write(to: URL(fileURLWithPath: messages))
         process.standardError = FileHandle(forWritingAtPath: messages)

@@ -6,8 +6,10 @@ let usage = """
     usage: ./kb <command> [amd64|arm64|riscv64 ...]
 
       build    configure and build the kernel, with its build checks
+      boot     build, then boot the kernel in QEMU through FreeBSD's loader.efi
+      loader   build that loader from ../freebsd-src, when it is missing or old
       probe    check what the designs assume about the compiler (--only <text>: some probes)
-      test     build, then test the tools, the build checks and the probes
+      test     build, then test the tools, the build checks, the probes and a boot
       clean    delete the build trees
 
     With no ISA named, a command covers all three.
@@ -45,6 +47,11 @@ let usage = """
         switch command {
         case "build":
             try build(isas)
+        case "boot":
+            try build(isas)
+            try boot(isas)
+        case "loader":
+            for isa in isas { try FreeBSD(isa).buildLoaderIfNeeded() }
         case "probe":
             for isa in isas { try configure(isa) }
             try probe(isas, only: filter)
@@ -53,6 +60,7 @@ let usage = """
             try build(isas)
             for isa in isas { try execute("ctest", ["--preset", isa.rawValue]) }
             try probe(isas, only: nil)
+            try boot(isas)
         case "clean":
             for isa in isas { try? FileManager.default.removeItem(atPath: "build/\(isa)") }
         case "help", "--help", "-h":
@@ -71,6 +79,15 @@ let usage = """
             print("== \(isa)")
             try configure(isa)
             try execute("cmake", ["--build", "--preset", isa.rawValue])
+        }
+    }
+
+    static func boot(_ isas: [ISA]) throws {
+        for isa in isas {
+            let report = try Machine(isa: isa).boot(
+                kernel: "build/\(isa)/image/kernel", from: "KaneBSD: hello", to: "KaneBSD: halted",
+                timeout: .seconds(120))
+            print("== \(isa) booted\n\(report)")
         }
     }
 

@@ -5,5 +5,7 @@
  * fixes the symbol, and Swift's `@implementation` is checked against it.
  */
 #pragma once
+#include <stdint.h>
 
-[[noreturn]] void kernel_main(void);
+[[noreturn]] void kernel_main(uint64_t metadata, uint64_t kernel_end,
+    uint64_t running_at, uint64_t linked_at);

@@ -1,11 +1,24 @@
 # SPDX-License-Identifier: BSD-2-Clause
-set(_arch "${PROJECT_SOURCE_DIR}/arch")
-kane_swift_module(kernel-swift MODULE Kernel SOURCES Main.swift INCLUDES "${_arch}/include")
+kane_swift_module(kernel-swift MODULE Kernel SOURCES Main.swift IMPORTS arch-swift)
 
-add_executable(kernel "${_arch}/${KANE_ISA}/entry.S")
-target_link_libraries(kernel PRIVATE kernel-swift)
+# FreeBSD's loader refuses a kernel that has no dynamic section, and lld writes one into
+# a fixed-address image only when a shared library is linked. So there is an empty one,
+# as stock has (hack.pic). --as-needed keeps its name out of the kernel.
+set(_empty "${CMAKE_CURRENT_BINARY_DIR}/empty.so")
+file(CONFIGURE OUTPUT empty.S CONTENT "")
+add_custom_command(OUTPUT "${_empty}"
+  COMMAND ${CMAKE_ASM_COMPILER} -target ${KANE_C_TRIPLE} ${KANE_C_FLAGS} -c empty.S -o empty.o
+  COMMAND ${CMAKE_LINKER} -shared empty.o -o "${_empty}"
+  DEPENDS empty.S WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}" VERBATIM)
+add_custom_target(empty-library DEPENDS "${_empty}")
+
+add_executable(kernel "${PROJECT_SOURCE_DIR}/arch/${KANE_ISA}/entry.S")
+target_link_libraries(kernel PRIVATE kernel-swift arch-swift --as-needed "${_empty}")
 set(_script "${CMAKE_CURRENT_SOURCE_DIR}/kernel.ld")
+# --hash-style=sysv: the loader looks symbols up in the old hash table only.
 # --orphan-handling: every section is placed on purpose, or the link fails.
-target_link_options(kernel PRIVATE -nostdlib -static --gc-sections --orphan-handling=error
-  -z max-page-size=0x1000 -T "${_script}")
-set_target_properties(kernel PROPERTIES LINKER_LANGUAGE C LINK_DEPENDS "${_script}")
+target_link_options(kernel PRIVATE --gc-sections --orphan-handling=error -z max-page-size=0x1000
+  --hash-style=sysv --export-dynamic-symbol=kernphys --defsym=kernel_base=${KANE_KERNEL_BASE}
+  -T "${_script}")
+set_target_properties(kernel PROPERTIES LINKER_LANGUAGE C LINK_DEPENDS "${_script};${_empty}")
+add_dependencies(kernel empty-library)

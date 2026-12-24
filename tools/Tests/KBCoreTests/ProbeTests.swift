@@ -68,3 +68,13 @@ import Testing
         #expect(listing.failure(of: .assembly(function: "gone", text: "call", present: false)) != nil)
     }
 }
+
+@Suite struct Serial {
+    @Test func removesEscapesAndSpinners() {
+        #expect(readableSerial("\u{1b}[2J\u{1b}[01;01Hab|\u{8}/\u{8}c\r\nd".utf8) == "abc\nd")
+    }
+
+    @Test func survivesATruncatedEscape() {
+        #expect(readableSerial("ab\u{1b}[0".utf8) == "ab")
+    }
+}

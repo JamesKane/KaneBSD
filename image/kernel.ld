@@ -1,18 +1,29 @@
 /*
  * SPDX-License-Identifier: BSD-2-Clause
  *
- * The kernel's sections. The address is a placeholder: what loader.efi accepts on each
- * ISA is measured in M0's second step, and this file is written again from the result.
+ * The kernel's sections, in the form that FreeBSD's loader.efi accepts:
+ * docs/design/02-arch-boot.md, "What the loader accepts".
  */
 ENTRY(_start)
+PHDRS
+{
+  /* The ELF headers are part of the first segment: the loader reads them from its page. */
+  text PT_LOAD FILEHDR PHDRS FLAGS(5);
+  data PT_LOAD FLAGS(6);
+  dynamic PT_DYNAMIC FLAGS(6);
+}
 SECTIONS
 {
-  . = 0xffffffff80200000;
-  .text : { *(.text.entry) *(.text .text.*) }
+  . = kernel_base + SIZEOF_HEADERS;
+  .hash : { *(.hash) } :text
+  .dynsym : { *(.dynsym) }
+  .dynstr : { *(.dynstr) }
+  .rodata : { *(.rodata .rodata.*) }
+  .text : { *(.text .text.*) }
+
   . = ALIGN(4096);
-  .rodata : { *(.rodata .rodata.*) *(.data.rel.ro .data.rel.ro.*) *(.got .got.plt) }
-  . = ALIGN(4096);
-  .data : { *(.data .data.*) *(.sdata .sdata.*) }
+  .dynamic : { *(.dynamic) } :data :dynamic
+  .data : { *(.data.rel.ro .data.rel.ro.*) *(.got .got.plt) *(.data .data.*) *(.sdata .sdata.*) } :data
   .bss : { *(.sbss .sbss.*) *(.bss .bss.*) *(COMMON) }
 
   /* Metadata that nothing in the image reads. */

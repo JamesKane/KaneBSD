@@ -4,7 +4,7 @@
 
 A FreeBSD-compatible kernel in Embedded Swift, BSD-2-Clause, for 64-bit UEFI machines. FreeBSD's userland gets what a stock FreeBSD kernel gives it. The inside is redesigned around types that make illegal states hard to write, and around the fact that a modern machine is a set of different processors sharing memory, power and heat.
 
-**Status: M0, foundations.** The toolchain and the build work on three ISAs. The kernel is an entry point that halts, and nothing starts it yet. The charter, the architecture and fifteen high-level designs are drafts for review.
+**Status: M0, foundations.** On amd64, arm64 and riscv64, FreeBSD's own `loader.efi` starts the kernel in QEMU, and the kernel prints how it was started and halts. The charter, the architecture and fifteen high-level designs are drafts for review.
 
 ## Read in this order
 
@@ -33,15 +33,16 @@ A FreeBSD-compatible kernel in Embedded Swift, BSD-2-Clause, for 64-bit UEFI mac
 
 ## Build
 
-It needs [swiftly](https://www.swift.org/install/) with the Swift that `.swift-version` names, CMake 3.29 or later, and Ninja.
+It needs [swiftly](https://www.swift.org/install/) with the Swift that `.swift-version` names, CMake 3.29 or later, and Ninja. To boot it, also Clang and LLD in `/usr/bin`, Python 3, QEMU for the three ISAs, their EDK2 firmware in `/usr/share/edk2`, and `../freebsd-src` at the revision that `.freebsd-revision` names.
 
 ```sh
 swiftly install      # once: the pinned Swift
 ./kb build           # the kernel, for amd64, arm64 and riscv64, into build/<isa>/
-./kb test            # the tools, the build checks and the compiler probes
+./kb boot            # build it and boot it in QEMU, through FreeBSD's loader
+./kb test            # the tools, the build checks, the compiler probes and a boot
 ```
 
-`./kb help` lists the rest.
+The first boot builds FreeBSD's loader from source, once for each ISA, at about 7 minutes each. `./kb help` lists the rest.
 
 ## Sources
 

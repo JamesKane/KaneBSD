@@ -54,7 +54,44 @@ The kernel is an ELF file at `/boot/kernel/kernel`, started by FreeBSD's `loader
 
 The records are parsed once, at the edge, into one typed `BootInfo` value. Nothing after that step reads the raw list. The record layout comes from FreeBSD's own header, imported unchanged ([01](01-types.md)).
 
-What state each port's loader leaves the CPU in (paging on or off, which tables, which registers carry the pointer) is taken from `stand/efi/loader/arch/<isa>` and written into this document when each port is brought up. The kernel's link address and ELF form on each ISA must also be what that loader accepts. Both are M0 work.
+### What the loader accepts
+
+Measured in M0 with the reference revision's unmodified `loader.efi`, under UEFI firmware in QEMU, on all three ISAs. It starts our kernel on each. "Source" marks a rule read in `stand/` and not provoked.
+
+| Rule | How we know |
+|---|---|
+| ELF64 for the right machine, with program headers inside the first 4 KiB of the file | Source |
+| Fixed address (`ET_EXEC`). `ET_DYN` means a module: "can't load module before kernel" | Tried on amd64 |
+| A `PT_DYNAMIC` segment that is not empty. Without one: "can't load 'kernel'", and no reason given | Tried on amd64 |
+| Symbols are looked up through `DT_HASH`, so the image needs the old hash table (`--hash-style=sysv`) | Source |
+| The entry point is not at the start of a page | Source |
+| Only `PT_LOAD` segments are loaded, and the loader zeroes what lies beyond the file's data | Source |
+
+lld writes a dynamic section into a fixed-address image only when a shared library is linked, so the build links an empty one, as stock does. Our image has two loadable segments: headers, read-only data and code (read, execute), then data (read, write).
+
+| | amd64 | arm64 | riscv64 |
+|---|---|---|---|
+| Linked at | `0xffffffff80200000` | `0xffff000000000000` | `0xffffffc000000000` |
+| Loaded at | Any 2 MiB boundary | Any 2 MiB boundary | Any 2 MiB boundary |
+| Entered at | The linked address | The physical address | The physical address |
+| Metadata pointer | `4(%rsp)`, 32 bits, less `KERNBASE` | `x0`, a linked address | `a0`, a linked address |
+| End of the kernel | `8(%rsp)`, in the same form | Metadata only | Metadata only |
+
+- **The metadata pointer is not usable as it arrives on arm64 and riscv64.** It is an address in the kernel's linked range, and nothing maps that range yet. Until our tables are on, subtract the linked base and add the running one.
+- **amd64 needs the symbol `kernphys`.** With it, the loader leaves the kernel where it was loaded and maps it there. Without it, the loader copies the kernel to physical 2 MiB. Both start; we have the symbol.
+
+### The CPU at entry
+
+These are the values seen in QEMU. What another machine's firmware leaves can differ, so the entry code relies only on the last column.
+
+| ISA | Seen | Relied on |
+|---|---|---|
+| amd64 | Long mode on the loader's tables. `CR0` `0x80010033` (paging, write-protect), `CR4` `0x668`, `EFER` `0xd00` (no-execute on) | Long mode, and the kernel mapped where it is linked |
+| arm64, firmware at EL1 | `SCTLR_EL1` `0x30d0198d`: MMU and caches on, firmware's identity map in `TTBR0` | Running from the physical address, with memory readable there |
+| arm64, firmware at EL2 | `SCTLR_EL2` `0x100d`: the same, at EL2 | The same. The entry code reads `CurrentEL` |
+| riscv64 | S-mode, `satp` mode 10: firmware's identity map, five levels | Running from the physical address, with memory readable there |
+
+The entry code masks interrupts itself on every ISA and brings its own stack. It does not use the loader's.
 
 ### Order
 
@@ -98,6 +135,6 @@ Userland sees the port through `uname -m`, the auxiliary vector, `hw.machine` an
 
 ## Open questions
 
-- Does `loader.efi` accept the kernel image we want to build on each ISA, or do link address and relocation form constrain it? Measure in M0, before anything else.
-- Kernel address randomisation: stock FreeBSD does not move its kernel on these ports. Can the loader's handoff support it at all?
+- Kernel address randomisation: the loader refuses a relocatable kernel and never relocates one, but it accepts any physical address. Would the kernel's own first code have to relocate it, and is that worth it?
+- What does real firmware leave in the CPU at entry? QEMU's is measured above. Each board adds a row when it is brought up.
 - The early console on boards with no framebuffer and no standard UART.

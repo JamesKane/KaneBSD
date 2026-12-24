@@ -25,5 +25,10 @@ boot_stack_high(void)
 	return ((uint64_t)boot_stack_top);
 }
 
+/*
+ * `metadata` is an address that can be read. `kernel_end` is the end of what the loader
+ * wrote, or 0 where only the metadata has it. `image_physical` is where the first byte of
+ * the image is in memory.
+ */
 [[noreturn]] void kernel_main(uint64_t metadata, uint64_t kernel_end,
-    uint64_t running_at, uint64_t linked_at);
+    uint64_t image_physical);

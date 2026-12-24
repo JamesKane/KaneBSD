@@ -10,21 +10,17 @@ import KernelFoundation
     /// A list longer than this is damaged. The loader's own is a few kilobytes.
     private static var limit: Int { 1 << 20 }
 
-    /// The loader's memory must not have been reused.
+    /// The loader's memory must not have been reused, and must be mapped as it was at the start.
     @unsafe public init(of handoff: Handoff) {
-        // The address is where the kernel was linked to run. Where the loader does not map
-        // the kernel there, the list is as far from it as the running code is.
-        let moved = handoff.runningAt &- handoff.linkedAt
-        let address = handoff.metadata &+ moved
         // The amd64 loader takes KERNBASE off the addresses in the list, as off the two it
         // passes to the kernel (entry.S).
         #if arch(x86_64)
-        shift = moved &+ 0xffff_ffff_8000_0000
+        shift = 0xffff_ffff_8000_0000
         #else
-        shift = moved
+        shift = 0
         #endif
         // Sound: the caller vouches for the memory at that address.
-        unsafe start = UnsafeRawPointer(bitPattern: UInt(address))
+        unsafe start = UnsafeRawPointer(bitPattern: UInt(handoff.metadata))
     }
 
     private struct Record {

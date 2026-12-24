@@ -73,6 +73,8 @@ set(_swift
   # The run-time exclusivity check needs a runtime that a kernel does not have.
   -enforce-exclusivity=unchecked
   -Xfrontend -function-sections
+  # The checks that cost time: the order of locks, and freed memory that is still used.
+  -D KANE_DEBUG
   # Not -ffreestanding: with it, LLVM inlines no C function into Swift, and every
   # accessor for a device register becomes a call (tests/probes/InlineC.swift).
   -Xcc -std=c23)

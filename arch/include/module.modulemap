@@ -2,4 +2,8 @@ module ArchC {
   header "cpu.h"
   header "early_console.h"
   header "entry.h"
+  header "percpu.h"
+  header "start.h"
+  header "switch.h"
+  header "trapframe.h"
 }

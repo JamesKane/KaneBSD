@@ -7,9 +7,11 @@
 #pragma once
 #include <stdint.h>
 
+/* `registers` is used on arm64 only: the others reach their console without an address. */
 static inline void
-early_console_putc(uint8_t byte)
+early_console_putc(uintptr_t registers, uint8_t byte)
 {
+	(void)registers;
 #if defined(__x86_64__)
 	/* COM1. Bit 5 of the line status is "transmitter empty". */
 	uint8_t status;
@@ -20,7 +22,7 @@ early_console_putc(uint8_t byte)
 	__asm__ volatile("outb %0, %1" : : "a"(byte), "Nd"((uint16_t)0x3f8));
 #elif defined(__aarch64__)
 	/* The PL011 of `virt`. Bit 5 of the flag register is "transmit FIFO full". */
-	volatile uint32_t *uart = (volatile uint32_t *)0x09000000;
+	volatile uint32_t *uart = (volatile uint32_t *)registers;
 
 	while ((uart[0x18 / 4] & 0x20) != 0)
 		;

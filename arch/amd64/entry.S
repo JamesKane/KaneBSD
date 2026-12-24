@@ -21,9 +21,21 @@ _start:
 	movq	$KERNBASE, %rax
 	addq	%rax, %rdi
 	addq	%rax, %rsi
-	leaq	_start(%rip), %rdx
-	movabsq	$_start, %rcx
-	leaq	boot_stack_top(%rip), %rsp
+	/*
+	 * Where the image is in memory: the loader's entry for the 2 MiB at KERNBASE + 2 MiB.
+	 * Its tables are in the first 4 GiB, which it has mapped one to one.
+	 */
+	movabsq	$0x000ffffffffff000, %rcx
+	movq	%cr3, %rdx
+	andq	%rcx, %rdx
+	movq	511 * 8(%rdx), %rdx
+	andq	%rcx, %rdx
+	movq	510 * 8(%rdx), %rdx
+	andq	%rcx, %rdx
+	movq	1 * 8(%rdx), %rdx
+	andq	%rcx, %rdx
+	andq	$-0x200000, %rdx
+	leaq	boot_stack_top - 16(%rip), %rsp	/* the top words are kept for the switch */
 	xorl	%ebp, %ebp
 	call	kernel_main
 	ud2
@@ -43,9 +55,11 @@ kernphys:
 	.quad	0
 
 	.section .bss.boot_stack, "aw", @nobits
-	.balign	16
+	/* A slot like that of every other stack: its lower half is the guard. */
+	.balign	32768
 	.globl	boot_stack_bottom, boot_stack_top
 	.hidden	boot_stack_bottom, boot_stack_top
+	.skip	16384
 boot_stack_bottom:
 	.skip	16384
 boot_stack_top:

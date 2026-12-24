@@ -5,6 +5,7 @@ import PackageDescription
 
 let package = Package(
     name: "foundation",
+    products: [.library(name: "KernelFoundation", targets: ["KernelFoundation"])],
     targets: [
         .systemLibrary(name: "CFoundation", path: "include"),
         .target(name: "KernelFoundation", dependencies: ["CFoundation"], path: ".",

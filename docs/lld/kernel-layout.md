@@ -45,7 +45,7 @@ RAM beyond the direct map's size, or beyond the 16 TiB that `kernel-memory`'s fr
 | Step | amd64 | arm64 | riscv64 |
 |---|---|---|---|
 | 1. Mask interrupts | `cli` | `DAIF` | `sstatus.SIE`, `sie` |
-| 2. Settle the CPU | Check for NX and set `EFER.NXE`. Set `CR0.WP` | MMU off. At EL2, turn on VHE; without VHE there, stop. Then `eret` to the same level with `SPSel` 1, since firmware may run on `SP_EL0` | — |
+| 2. Settle the CPU | Check for NX and set `EFER.NXE`. Set `CR0.WP` | MMU off. At EL2, turn on VHE; without VHE there, stop. And `SPSel` to 1, since firmware may run on `SP_EL0` | — |
 | 3. **Boot table** | The loader's | See below | See below |
 | 4. Jump to the linked address | Already there | `br` | Through `stvec` and `jr` |
 | 5. Stack, per-CPU register, vectors | Also our own GDT, TSS and IDT: the loader leaves its own GDT and no TSS | All | All |
@@ -53,14 +53,14 @@ RAM beyond the direct map's size, or beyond the 16 TiB that `kernel-memory`'s fr
 
 **The boot table** on arm64 and riscv64 is made in assembly, in `.bss`, which the loader has zeroed. It maps:
 
-- the image's first GiB at its linked address, in 2 MiB pieces, writable and executable;
-- one to one, the GiB with the page that turns translation on;
-- on arm64, one to one, the first GiB as device memory for the early console. Not if that is the GiB above: such a board has no early console until the final table.
+- the image and what the loader put after it, up to the metadata, at the linked address, in 2 MiB pieces, writable and executable. Not the whole GiB: what else is in it may be a device;
+- one to one, the 2 MiB with the code that turns translation on;
+- on arm64, one to one, the first GiB as device memory for the early console. Not if the image is in that GiB: such a board has no early console until the final table.
 
 | Fact | Consequence |
 |---|---|
-| The MMU is off for a while on arm64 | It is safe because the loader cleans the image and the metadata to memory (`stand/efi/loader/arch/arm64/exec.c`). What the entry code writes meanwhile, it invalidates from the cache first |
-| The metadata and any preloaded file lie just past the image | If the metadata is not within the boot table's GiB, the entry code stops. The linker script cannot see this case |
+| The MMU is off for a while on arm64 | It is safe because the loader cleans the image and the metadata to memory (`stand/efi/loader/arch/arm64/exec.c`). What the entry code writes meanwhile, it then invalidates from the cache |
+| The metadata and any preloaded file lie just past the image | If the metadata is more than a GiB from the image's start, the entry code stops. It also stops if the image is above 512 GiB (arm64) or 256 GiB (riscv64) in memory. The linker script cannot see this case |
 | `metadata` is a usable address from step 6 until the switch | `Handoff` loses `runningAt` and `linkedAt`, and gains `imagePhysical`. After the switch `BootInfo` is made again over the direct map, where the list, the environment and the devicetree stay for good |
 | ACPI's tables may be anywhere in RAM | They are read only when the direct map is on |
 | Before step 6 there is no console | An early stop is a halt without a message. [02](../design/02-arch-boot.md) lists the reasons |

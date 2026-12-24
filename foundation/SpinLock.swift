@@ -8,10 +8,12 @@ import Synchronization
 /// handler may take it too.
 @safe public struct SpinLock<Value: ~Copyable>: ~Copyable, @unchecked Sendable {
     private let word: LockWord
+    private let rank: LockRank
     private let cell: Cell<Value>
 
-    public init(_ value: consuming Value) {
+    public init(_ value: consuming Value, rank: LockRank = .object) {
         word = LockWord()
+        self.rank = rank
         cell = Cell(value)
     }
 
@@ -20,10 +22,39 @@ import Synchronization
         _ context: inout C, _ body: (inout Value, inout Spinning) throws(E) -> R
     ) throws(E) -> R {
         let interrupts = interrupts_mask()
+        defer { restoreInterrupts(interrupts) }
+        return try whileTaken(body)
+    }
+
+    /// The same, and then runs `next` with the lock released and interrupts still masked.
+    /// That is how a thread goes to sleep: whoever takes the lock after it may wake it, but
+    /// nothing on this CPU comes in between.
+    public borrowing func withLock<C: Context & ~Copyable, R: ~Copyable, E: Error>(
+        _ context: inout C, thenMasked next: (borrowing R, inout Masked) -> Void,
+        _ body: (inout Value, inout Spinning) throws(E) -> R
+    ) throws(E) -> R {
+        let interrupts = interrupts_mask()
+        defer { restoreInterrupts(interrupts) }
+        let result = try whileTaken(body)
+        // Sound: they are masked until this function returns.
+        var masked = unsafe Masked()
+        next(result, &masked)
+        return result
+    }
+
+    /// Interrupts are masked.
+    private borrowing func whileTaken<R: ~Copyable, E: Error>(
+        _ body: (inout Value, inout Spinning) throws(E) -> R
+    ) throws(E) -> R {
+        #if KANE_DEBUG
+        lock_check(rank.rawValue, true)
+        #endif
         word.take()
         defer {
             word.give()
-            interrupts_restore(interrupts)
+            #if KANE_DEBUG
+            lock_check(rank.rawValue, false)
+            #endif
         }
         // Sound: this is code inside a spin lock.
         var spinning = unsafe Spinning()

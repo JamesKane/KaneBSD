@@ -2,7 +2,7 @@
 # What everything is written against. docs/lld/foundation.md has the design.
 # The name is not `Foundation`: on the build machine, where its tests run, Swift has one.
 kane_swift_module(foundation-swift MODULE KernelFoundation LAYER 0
-  SOURCES Address.swift BitFlags.swift Cell.swift Console.swift Context.swift Late.swift Panic.swift Ref.swift
+  SOURCES Address.swift BitFlags.swift Cell.swift Console.swift Context.swift Late.swift LockRank.swift Panic.swift Ref.swift
     SpinLock.swift Text.swift
     generated/Errno.swift
   INCLUDES "${CMAKE_CURRENT_SOURCE_DIR}/include"

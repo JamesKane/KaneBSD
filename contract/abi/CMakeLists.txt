@@ -13,6 +13,7 @@ file(MAKE_DIRECTORY "${_links}")
 file(CREATE_LINK "${_freebsd}/sys/${_machine}/include" "${_links}/machine" SYMBOLIC)
 file(CREATE_LINK "${_freebsd}/sys/x86/include" "${_links}/x86" SYMBOLIC)
 set(KANE_FREEBSD_INCLUDES "${_links}" "${_freebsd}/sys" "${_freebsd}/include")
+set(KANE_FREEBSD_INCLUDES "${KANE_FREEBSD_INCLUDES}" PARENT_SCOPE)
 set(KANE_LOADER_INCLUDES "${CMAKE_CURRENT_SOURCE_DIR}/include/CLoader" ${KANE_FREEBSD_INCLUDES} PARENT_SCOPE)
 # Changes with every import, and stands for all the headers.
 set(KANE_FREEBSD_STAMP "${PROJECT_SOURCE_DIR}/IMPORTS.tsv")

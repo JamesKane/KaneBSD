@@ -9,9 +9,32 @@ import Synchronization
 /// from, also with the console's lock held.
 @inline(never)
 public func panic(_ message: borrowing Message, file: StaticString = #fileID, line: UInt = #line) -> Never {
+    stopKernel(message, from: processor_frame()) {
+        report("  at \(file):\(line)")
+        report("  backtrace:")
+    }
+}
+
+/// The same for code that a trap interrupted: `address` is where, and `frame` its frame pointer.
+@inline(never)
+public func panic(_ message: borrowing Message, trappedAt address: UInt64, frame: UInt64) -> Never {
+    stopKernel(message, from: frame) {
+        report("  backtrace:")
+        report("    \(hex: address)")
+    }
+}
+
+private func stopKernel(_ message: borrowing Message, from frame: UInt64, _ place: () -> Void) -> Never {
     // Never restored.
     _ = interrupts_mask()
-    guard enterPanic() else { halt() }
+    guard panic_begins() else {
+        // Only the second says so: if writing is what fails, the third must not try.
+        // Relaxed: one CPU counts.
+        if repeated.exchange(true, ordering: .relaxed) == false {
+            Console.writeUnlocked("panic during a panic, halting\n")
+        }
+        halt()
+    }
     // The lock keeps other CPUs' lines out of the report. When it is held, by this CPU or
     // another, the report is written all the same.
     let isHeld = Console.tryTake()
@@ -20,37 +43,20 @@ public func panic(_ message: borrowing Message, file: StaticString = #fileID, li
     var reason = message.line
     reason.end()
     Console.writeUnlocked(reason.bytes.span.extracting(first: reason.count))
-    report("  at \(file):\(line)")
-    report("  backtrace:")
-    let frame = processor_frame()
+    place()
     let stack = stack_of(frame)
     // Sound: `stack_of` returns only memory that is a stack, so all of it can be read.
     unsafe Backtrace.walk(from: frame, in: stack) { address in
-        report("    \(hex: Backtrace.linked(address))")
+        report("    \(hex: address)")
     }
     report("KaneBSD: stopped after a panic")
 
     if isHeld { Console.give() }
-    afterPanicReport()
+    panic_reported()
     halt()
 }
 
-/// Counts a panic that begins. False for every one but the first, after a short line.
-/// Public for the test of a panic during a panic.
-@discardableResult
-public func enterPanic() -> Bool {
-    // Relaxed: only counted. CPUs are not told apart yet, so a panic on a second one is
-    // taken for a panic during the first.
-    let before = panics.wrappingAdd(1, ordering: .relaxed).oldValue
-    // Only the second says so: if writing is what fails, the third must not try.
-    if before == 1 { Console.writeUnlocked("panic during a panic, halting\n") }
-    return before == 0
-}
-
-private let panics = Atomic<UInt32>(0)
-
-/// Where M1's later jobs stop the other CPUs, enter the debugger and write the dump.
-private func afterPanicReport() {}
+private let repeated = Atomic<Bool>(false)
 
 private func halt() -> Never {
     while true { processor_wait() }
@@ -65,18 +71,6 @@ private func report(_ message: borrowing Message) {
 /// The return addresses that the frame pointers lead to.
 public enum Backtrace {
     private static var limit: Int { 64 }
-
-    /// Where the code runs, less where it was linked. Set by the entry code's caller, and
-    /// again by whoever moves the kernel.
-    private static let offset = Atomic<UInt64>(0)
-
-    public static func codeRuns(at running: UInt64, linkedAt linked: UInt64) {
-        // Relaxed: set while one CPU runs.
-        offset.store(running &- linked, ordering: .relaxed)
-    }
-
-    /// The linked address, which the kernel's symbols have, of code that is running.
-    static func linked(_ address: UInt64) -> UInt64 { address &- offset.load(ordering: .relaxed) }
 
     /// Calls `body` with each return address, from the function that owns `frame` outwards.
     /// It stops at a frame that is outside `stack`, misaligned, or not above the one

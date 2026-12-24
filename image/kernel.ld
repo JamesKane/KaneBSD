@@ -8,18 +8,21 @@ ENTRY(_start)
 PHDRS
 {
   /* The ELF headers are part of the first segment: the loader reads them from its page. */
-  text PT_LOAD FILEHDR PHDRS FLAGS(5);
+  rodata PT_LOAD FILEHDR PHDRS FLAGS(4);
+  text PT_LOAD FLAGS(5);
   data PT_LOAD FLAGS(6);
   dynamic PT_DYNAMIC FLAGS(6);
 }
 SECTIONS
 {
   . = kernel_base + SIZEOF_HEADERS;
-  .hash : { *(.hash) } :text
+  .hash : { *(.hash) } :rodata
   .dynsym : { *(.dynsym) }
   .dynstr : { *(.dynstr) }
   .rodata : { *(.rodata .rodata.*) }
-  .text : { *(.text .text.*) }
+
+  . = ALIGN(4096);
+  .text : { *(.text .text.*) } :text
 
   . = ALIGN(4096);
   .dynamic : { *(.dynamic) } :data :dynamic

@@ -20,4 +20,4 @@ public func memory_allocate(_ size: Int, _ alignment: Int) -> UnsafeMutableRawPo
 }
 
 @c @implementation
-public func memory_free(_ memory: UnsafeMutableRawPointer, _ size: Int) {}
+public func memory_free(_ memory: UnsafeMutableRawPointer, _ size: Int, _ alignment: Int) {}

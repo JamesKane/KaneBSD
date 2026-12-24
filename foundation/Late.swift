@@ -26,6 +26,9 @@ import Synchronization
         }
     }
 
+    /// Relaxed: for code that can do without the value. Whoever uses it loads the address again.
+    public var isStarted: Bool { address.load(ordering: .relaxed) != 0 }
+
     /// Traps when the value has not been made.
     public var value: Value {
         // Sound: the address is of a Value that is never destroyed, so it outlives any borrow.
@@ -46,5 +49,5 @@ import Synchronization
 @unsafe func destroy<T: ~Copyable>(_ place: UnsafeMutablePointer<T>) {
     // Sound: the caller promises that it is the last to use the value.
     unsafe place.deinitialize(count: 1)
-    unsafe memory_free(place, max(MemoryLayout<T>.size, 1))
+    unsafe memory_free(place, max(MemoryLayout<T>.size, 1), MemoryLayout<T>.alignment)
 }

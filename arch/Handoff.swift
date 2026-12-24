@@ -4,27 +4,23 @@ import KernelFoundation
 
 /// What the loader leaves behind when it jumps to the kernel.
 public struct Handoff {
-    /// The loader's metadata list. A kernel-virtual address on every ISA, whatever the
-    /// CPU is translating with at the time.
+    /// The loader's metadata list, at an address that can be read until the kernel changes
+    /// to its own page tables.
     public let metadata: UInt64
-    /// Where free memory starts. Only the amd64 loader passes it. Elsewhere it is 0, and
-    /// the metadata has it.
+    /// Where free memory starts, as a linked address. Only the amd64 loader passes it.
+    /// Elsewhere it is 0, and the metadata has it.
     public let kernelEnd: UInt64
-    /// The entry point's address, as the CPU found it and as it was linked. They differ
-    /// where the loader starts the kernel without mapping it.
-    public let runningAt: UInt64
-    public let linkedAt: UInt64
+    /// Where the first byte of the image is in memory.
+    public let imagePhysical: Address<Physical>
 
-    public init(metadata: UInt64, kernelEnd: UInt64, runningAt: UInt64, linkedAt: UInt64) {
+    public init(metadata: UInt64, kernelEnd: UInt64, imagePhysical: UInt64) {
         self.metadata = metadata
         self.kernelEnd = kernelEnd
-        self.runningAt = runningAt
-        self.linkedAt = linkedAt
+        self.imagePhysical = Address(imagePhysical)
     }
 
     public func report() {
-        log("  running at \(hex: runningAt), linked at \(hex: linkedAt)")
-        log("  metadata at \(hex: metadata), kernel end \(hex: kernelEnd)")
+        log("  image at \(imagePhysical), metadata at \(hex: metadata), kernel end \(hex: kernelEnd)")
         #if arch(x86_64)
         log("  cr0 \(hex: cpu_read_cr0()) cr3 \(hex: cpu_read_cr3()) cr4 \(hex: cpu_read_cr4()) efer \(hex: cpu_read_efer())")
         #elseif arch(arm64)

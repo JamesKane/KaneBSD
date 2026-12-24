@@ -85,10 +85,16 @@ public enum Console {
     /// Runs `body` with the console's lock held. It must not log: the lock does not nest.
     public static func whileHeld<R: ~Copyable>(_ body: () -> R) -> R {
         let interrupts = interrupts_mask()
+        #if KANE_DEBUG
+        lock_check(LockRank.console.rawValue, true)
+        #endif
         lock.take()
         defer {
             lock.give()
-            interrupts_restore(interrupts)
+            #if KANE_DEBUG
+            lock_check(LockRank.console.rawValue, false)
+            #endif
+            restoreInterrupts(interrupts)
         }
         return body()
     }
@@ -96,10 +102,16 @@ public enum Console {
     /// Copies the newest of the message buffer that fits, oldest first. Returns how much.
     public static func readMessages(into bytes: inout MutableSpan<UInt8>) -> Int {
         let interrupts = interrupts_mask()
+        #if KANE_DEBUG
+        lock_check(LockRank.console.rawValue, true)
+        #endif
         lock.take()
         defer {
             lock.give()
-            interrupts_restore(interrupts)
+            #if KANE_DEBUG
+            lock_check(LockRank.console.rawValue, false)
+            #endif
+            restoreInterrupts(interrupts)
         }
         return ring.read(into: &bytes, written)
     }

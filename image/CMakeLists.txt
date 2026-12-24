@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: BSD-2-Clause
 kane_swift_module(kernel-swift MODULE Kernel LAYER 7 SOURCES ConsoleTest.swift EarlyMemory.swift FoundationTest.swift Main.swift
-    PaddingTest.swift PanicTest.swift
+    PaddingTest.swift PanicTest.swift Services.swift
   IMPORTS foundation-swift arch-swift abi-swift C_IMPORTS ArchC CFoundation CFreeBSD)
 
 # FreeBSD's loader refuses a kernel that has no dynamic section, and lld writes one into
@@ -14,7 +14,10 @@ add_custom_command(OUTPUT "${_empty}"
   DEPENDS empty.S WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}" VERBATIM)
 add_custom_target(empty-library DEPENDS "${_empty}")
 
-add_executable(kernel "${PROJECT_SOURCE_DIR}/arch/${KANE_ISA}/entry.S")
+# Not a library: the linker would leave out a file that nothing names.
+file(GLOB _assembly CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/arch/${KANE_ISA}/*.S")
+add_executable(kernel ${_assembly})
+target_include_directories(kernel PRIVATE "${PROJECT_SOURCE_DIR}/arch/include")
 target_link_libraries(kernel PRIVATE kernel-swift foundation-swift arch-swift abi-swift arch-memory --as-needed "${_empty}")
 set(_script "${CMAKE_CURRENT_SOURCE_DIR}/kernel.ld")
 # --hash-style=sysv: the loader looks symbols up in the old hash table only.

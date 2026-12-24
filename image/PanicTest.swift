@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-2-Clause
 import Arch
+import CFoundation
 import KernelFoundation
 import Synchronization
 
@@ -35,7 +36,7 @@ func panicForTest(_ loader: borrowing LoaderMetadata) {
         Console.whileHeld { panic("test: a panic with the console lock held") }
     }
     if loader.isSet("kane.test", to: "nested") {
-        enterPanic()
+        _ = panic_begins()
         panic("test: not shown")
     }
 }

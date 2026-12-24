@@ -18,12 +18,28 @@ private let live = Atomic<Int>(0)
     live.wrappingAdd(1, ordering: .relaxed)
     return UnsafeMutableRawPointer.allocate(byteCount: size, alignment: alignment)
 }
-@_cdecl("memory_free") func hostFree(_ memory: UnsafeMutableRawPointer, _ size: Int) {
+@_cdecl("memory_free") func hostFree(_ memory: UnsafeMutableRawPointer, _ size: Int, _ alignment: Int) {
     live.wrappingSubtract(1, ordering: .relaxed)
     memory.deallocate()
 }
 // Only a panic asks, and a test cannot make one: it would end the tests.
 @_cdecl("stack_of") func hostStack(_ address: UInt64) -> memory_range { memory_range(low: 0, high: 0) }
+@_cdecl("panic_begins") func hostPanicBegins() -> Bool { true }
+@_cdecl("panic_reported") func hostPanicReported() {}
+
+@Suite struct ThenMaskedTests {
+    /// The second closure sees the result, and the lock is free by then.
+    @Test func runsAfterTheRelease() {
+        let lock = SpinLock(1)
+        var context = Sleepable()
+        var seen = 0
+        let result = lock.withLock(&context, thenMasked: { (result: borrowing Int, masked) in
+            let value = lock.withLock(&masked) { value, _ in value += 1; return value }
+            seen = value * 10 + result
+        }) { value, _ in value += 1; return value }
+        #expect(result == 2 && seen == 32)
+    }
+}
 
 private struct Pair: ~Copyable { var a = 0, b = 0 }
 private let shared = Late<SpinLock<Pair>>()

@@ -95,6 +95,7 @@ let usage = """
         case "test":
             try execute("swift", ["test", "--quiet", "--package-path", "tools", "--scratch-path", "build/tools"])
             try execute("swift", ["test", "--quiet", "--package-path", "foundation", "--scratch-path", "build/foundation"])
+            try execute("swift", ["test", "--quiet", "--package-path", "arch", "--scratch-path", "build/arch"])
             try execute("swift", ["test", "--quiet", "--package-path", "check", "--scratch-path", "build/check"])
             try build(isas)
             try ABI().check()
@@ -126,16 +127,20 @@ let usage = """
 
     static func boot(_ isas: [ISA]) throws {
         for isa in isas {
-            let kernel = "build/\(isa)/image/kernel"
-            switch try Machine(isa: isa).boot(
-                kernel: kernel, from: "KaneBSD: hello", to: "KaneBSD: halted",
-                timeout: .seconds(120)) {
-            case .reached(let report):
-                print("== \(isa) booted\n\(report)")
-                if report.contains("FAILED") { throw Failure(message: "\(isa): a test in the kernel failed") }
-            case .panicked(let report):
-                throw Failure(message: "\(isa): the kernel panicked:\n\(symbolise(report, kernel: kernel, isa: isa))")
-            }
+            try boot(Machine(isa: isa), "\(isa)")
+            if isa == .arm64 { try boot(Machine(isa: isa, name: "machine-el2", isAtEL2: true), "arm64 at EL2") }
+        }
+    }
+
+    private static func boot(_ machine: Machine, _ name: String) throws {
+        let kernel = "build/\(machine.isa)/image/kernel"
+        switch try machine.boot(
+            kernel: kernel, from: "KaneBSD: hello", to: "KaneBSD: halted", timeout: .seconds(120)) {
+        case .reached(let report):
+            print("== \(name) booted\n\(report)")
+            if report.contains("FAILED") { throw Failure(message: "\(name): a test in the kernel failed") }
+        case .panicked(let report):
+            throw Failure(message: "\(name): the kernel panicked:\n\(symbolise(report, kernel: kernel, isa: machine.isa))")
         }
     }
 

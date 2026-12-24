@@ -43,6 +43,22 @@ interrupts_restore(uint64_t state)
 #endif
 }
 
+/* Whether interrupts were on when `interrupts_mask` returned `state`. */
+static inline _Bool
+interrupts_were_on(uint64_t state)
+{
+#if defined(__linux__)
+	(void)state;
+	return (0);
+#elif defined(__x86_64__)
+	return ((state & 0x200) != 0);
+#elif defined(__aarch64__)
+	return ((state & 0xc0) == 0);
+#elif defined(__riscv)
+	return ((state & 2) != 0);
+#endif
+}
+
 static inline _Bool
 interrupts_masked(void)
 {

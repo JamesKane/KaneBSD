@@ -9,6 +9,8 @@ struct Machine {
     let isa: ISA
     /// Tells apart machines of one ISA that run at the same time.
     var name = "machine"
+    /// arm64 only: firmware, and so the kernel, runs at EL2, as on real boards.
+    var isAtEL2 = false
 
     var directory: String { "build/\(isa)/\(name)" }
 
@@ -27,7 +29,7 @@ struct Machine {
              "ovmf/OVMF_CODE.fd", "ovmf/OVMF_VARS.fd")
         case .arm64:
             // Not "max": with it, stock's pkg loops for ever while it installs a package.
-            ("qemu-system-aarch64", ["-machine", "virt,gic-version=3", "-cpu", "neoverse-n1"],
+            ("qemu-system-aarch64", ["-machine", "virt,gic-version=3" + (isAtEL2 ? ",virtualization=on" : ""), "-cpu", "neoverse-n1"],
              "aarch64/QEMU_EFI-pflash.raw", "aarch64/vars-template-pflash.raw")
         case .riscv64:
             ("qemu-system-riscv64", ["-machine", "virt,acpi=off", "-cpu", "max"],

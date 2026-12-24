@@ -11,9 +11,10 @@ let package = Package(
     targets: [
         .target(name: "Core", dependencies: [
             .product(name: "KernelFoundation", package: "foundation"), .product(name: "Arch", package: "arch"),
-        ], path: ".", sources: ["exec/InterCpu.swift", "exec/World.swift", "mem/MemoryWorld.swift"],
+        ], path: ".", sources: ["exec/InterCpu.swift", "exec/World.swift", "mem/Buddy.swift", "mem/MemoryWorld.swift"],
                 // As for `Check`: a model's thread can stop anywhere in this code.
                 swiftSettings: [.strictMemorySafety(), .unsafeFlags(["-enable-testing", "-enforce-exclusivity=unchecked"])]),
+        .testTarget(name: "CoreTests", dependencies: ["Core"], path: "Tests/CoreTests"),
     ],
     swiftLanguageModes: [.v5]
 )

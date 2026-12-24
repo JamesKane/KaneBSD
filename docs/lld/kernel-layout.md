@@ -1,6 +1,6 @@
 # LLD: `kernel-layout`
 
-*Accepted by the owner on 2026-12-24, with every recommendation at its end. Not built yet.* M1. High-level design: [02 Ports and boot](../design/02-arch-boot.md), [06 Memory](../design/06-memory.md).
+*Accepted by the owner on 2026-12-24, with every recommendation at its end. Built, except the final table and the dump.* M1. High-level design: [02 Ports and boot](../design/02-arch-boot.md), [06 Memory](../design/06-memory.md).
 
 **Purpose.** Fix what assembly, Swift, the page-table walker and the dump reader must all agree on: where things are in the kernel's address space, what each CPU's registers point at, what a trap leaves on the stack, and what a crash dump contains.
 
@@ -157,7 +157,7 @@ struct percpu {
 	uint32_t	 id;			/* 16: ours, from 0. A CPU that did not start leaves a hole */
 	uint32_t	 hardware_id_low;	/* 20: for messages. The full one is in the CPU table */
 	uint64_t	 scratch[2];		/* 24: for the first instructions of a trap */
-	uint64_t	 reserved;		/* 40 */
+	uint64_t	*port;			/* 40: each port's own. amd64: the address of TSS.RSP0 */
 	uint64_t	 kernel_stack_top;	/* 48: of the current thread */
 	uint64_t	 emergency_stack_top;	/* 56 */
 	uint64_t	 on_emergency_stack;	/* 64 */
@@ -201,7 +201,7 @@ public enum Trap {
 public struct PageFault { let address: UInt64; let wanted: Wanted; let isFromUser: Bool; let isPresent: Bool? }   // nil: the CPU does not say
 public struct InterruptSource { let vector: UInt32 }    // amd64: the vector. riscv64: the cause. arm64: 0 for IRQ, 1 for FIQ
 
-public struct TrapHandlers {                    // plain functions, filled in once by `image`
+public struct TrapHandlers {                    // `@convention(thin)`: an ordinary stored function is counted at each call
     var interrupt: (InterruptSource, inout InInterrupt) -> Void
     var trap: (Trap, inout TrapFrame, inout InInterrupt) -> Disposition         // .handled, .unhandled
     var nonMaskable: (inout TrapFrame) -> Void                                  // no token, so it can take no lock
@@ -225,7 +225,7 @@ No trap from the kernel turns interrupts on while it is handled. For page faults
 | amd64: the segment selectors are stock's | Programs see `%cs` and `%ss` in signal frames |
 | Entry code is in its own section, `.text.trap` | Ivy Bridge needs a separate table while programs run (Meltdown). That is M2's, and it must be able to map this code alone |
 
-**Interrupts nest only in this way:** an interrupt handler runs with interrupts masked, on the stack of the thread it interrupted. An NMI can arrive at any time. Its handler gets no token, so it cannot take a lock, and it does not log.
+**Interrupts nest only in this way:** an interrupt handler runs with interrupts masked, on the stack of the thread it interrupted. An NMI can arrive at any time. Its handler gets no token, so it cannot take a lock, and it does not log. A second NMI during the first halts the CPU.
 
 ## Switching
 
@@ -236,13 +236,15 @@ void	*context_switch(uint64_t *save_sp, uint64_t new_sp, void *previous);
 uint64_t thread_prepare(uint64_t stack_top, void (*entry)(void *left, uint64_t argument), uint64_t argument);
 ```
 
-- It saves the registers that a C function must preserve, and nothing else: `rbx rbp r12`–`r15`; `x19`–`x30`; `ra s0`–`s11`. They are pushed on the stack. The stack pointer itself is saved in the top word of the stack, `save_sp`, where no Swift code sees it.
+- It saves the registers that a C function must preserve, and nothing else: `rbx rbp r12`–`r15`; `x19`–`x30`; `ra s0`–`s11`. They are pushed on the stack. The stack pointer itself is saved in the top word of the stack, `save_sp`, where no Swift code sees it. So every stack is used from 16 bytes below its end. `setCurrentThread` takes the end, and sees to that for traps from programs.
 - Floating-point registers belong to programs, and wait for M2. The kernel has none in use.
 - The caller has interrupts masked, and calls `setCurrentThread` before the switch. Who may touch a thread between leaving it and arriving elsewhere is `threads`' question.
 
 ## Starting a CPU
 
 **The start page** holds `secondary_start` and two constants beside it, which it reads relative to the program counter: the start table's root, and the linked address to go on at. They are written once, before the switch to the final table, while the page can still be written. After that it is read-only like all code.
+
+`prepareStart` fills in the start block, and `giveUpStart` takes it back, under these names on every ISA.
 
 **The start block** is ordinary data, read at its linked address, once the start table is on:
 

@@ -21,7 +21,7 @@
 | File | Contents | Runs on the host too |
 |---|---|---|
 | `core/mem/BootMemory.swift` | The memory map, cleaned and cut | Yes |
-| `core/mem/Buddy.swift` | The buddy algorithm, over any store of records | Yes |
+| `core/mem/Buddy.swift` | The buddy algorithm, over any store of records. *Built* | Yes |
 | `core/mem/Frames.swift` | Frame records, states, domains | States only |
 | `core/mem/PageTableWalker.swift` | Map, unmap, look up; generic over `PageTableLayout` | Yes, on tables in ordinary memory |
 | `core/mem/KernelSpace.swift` | The final table, mappings, stacks | — |

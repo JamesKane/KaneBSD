@@ -135,7 +135,8 @@ AMD64_SYMBOL uint64_t amd64_idt[512];
 AMD64_SYMBOL char amd64_trap_stubs[];
 AMD64_SYMBOL char amd64_boot_area[];
 AMD64_SYMBOL char amd64_emergency_stacks[];
-AMD64_SYMBOL uint64_t amd64_boot_metadata;
+/* Where the local APIC's page is mapped, or 0 while it is one to one. */
+AMD64_SYMBOL uint64_t amd64_apic_page;
 AMD64_SYMBOL struct start_block amd64_start_block;
 AMD64_SYMBOL const uint64_t fixups_start[], fixups_end[];
 AMD64_SYMBOL char amd64_user_iretq[];
@@ -274,16 +275,33 @@ amd64_outb(uint16_t port, uint8_t value)
 	__asm__ volatile("outb %0, %1" : : "a"(value), "Nd"(port));
 }
 
+/* Loads and stores of this CPU are done, and seen, before what follows. */
+static inline void
+amd64_full_fence(void)
+{
+	__asm__ volatile("mfence" : : : "memory");
+}
+
+static inline void
+amd64_apic_moved(uint64_t address)
+{
+	amd64_apic_page = address;
+}
+
 /*
  * The local APIC, as far as starting a CPU needs it. The controller takes it over later.
  * A register is named by its offset in the APIC's page. In xAPIC mode that page is at the
  * physical address in the MSR, which the loader's tables map one to one, and the MTRRs
- * make uncached.
+ * make uncached. The final table maps it elsewhere, which amd64_apic_moved tells.
  */
 static inline volatile uint32_t *_Nonnull
 amd64_apic_register(uint32_t offset)
 {
-	return ((volatile uint32_t *)((amd64_rdmsr(AMD64_MSR_APIC_BASE) & 0x000ffffffffff000) + offset));
+	uint64_t page = amd64_apic_page;
+
+	if (page == 0)
+		page = amd64_rdmsr(AMD64_MSR_APIC_BASE) & 0x000ffffffffff000;
+	return ((volatile uint32_t *)(page + offset));
 }
 
 /* 0: off. 1: xAPIC. 2: x2APIC. */
@@ -436,12 +454,6 @@ static inline uint64_t
 amd64_user_iretq_address(void)
 {
 	return ((uint64_t)amd64_user_iretq);
-}
-
-static inline uint64_t
-amd64_boot_metadata_address(void)
-{
-	return (amd64_boot_metadata);
 }
 #endif /* !__ASSEMBLER__ */
 #endif /* __x86_64__ */

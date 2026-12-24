@@ -37,6 +37,18 @@ public struct Address<Space>: Comparable, BitwiseCopyable, Sendable {
     @inline(__always) public func roundedDown(to alignment: UInt64) -> Self { Self(rawValue & ~(alignment &- 1)) }
 }
 
+/// Physical memory from `base`. Whoever makes one from outside checks that `base + size`
+/// fits in 64 bits.
+public struct PhysicalRange: Equatable, BitwiseCopyable, Sendable {
+    public let base: Address<Physical>
+    public let size: UInt64
+
+    @inline(__always) public init(base: Address<Physical>, size: UInt64) {
+        self.base = base
+        self.size = size
+    }
+}
+
 /// Only a literal becomes one, so a number from outside cannot reach the trapping `+`.
 public struct LiteralDistance: ExpressibleByIntegerLiteral {
     let rawValue: UInt64

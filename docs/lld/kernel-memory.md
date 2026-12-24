@@ -21,12 +21,12 @@
 | File | Contents | Runs on the host too |
 |---|---|---|
 | `core/mem/BootMemory.swift` | The memory map, cleaned and cut | Yes |
-| `core/mem/MemoryRuns.swift` | The cleaned map as a value, which steps 1 to 5 hand on. *Built* | Yes |
+| `core/mem/MemoryRuns.swift` | The cleaned map as a value, which steps 1 to 5 hand on. The runs are in static memory: 6 KiB would not fit the boot stack twice. *Built* | Yes |
 | `core/mem/Buddy.swift` | The buddy algorithm, over any store of records. *Built* | Yes |
 | `core/mem/Frames.swift` | Frame records, states, domains | States only |
-| `core/mem/PageTableWalker.swift` | Map, unmap, look up; generic over `PageTableLayout` | Yes, on tables in ordinary memory |
-| `core/mem/KernelSpace.swift` | The final table, mappings, stacks | — |
-| `core/mem/ShootDown.swift` | The protocol between CPUs, over a world | Yes, in the checker |
+| `core/mem/PageTableWalker.swift` | Map, unmap, look up; generic over `PageTableLayout`. *Built* | Yes, on tables in ordinary memory |
+| `core/mem/KernelSpace.swift` | The final table, mappings, stacks. *Built* | — |
+| `core/mem/ShootDown.swift` | The protocol between CPUs, over a world. *Built*, without its model | Yes, in the checker |
 | `core/mem/Zone.swift`, `Magazines.swift` | Zones, slabs, CPU caches, over a world | Yes, in the checker |
 
 All of `core` is one Swift module, `Core`, in L3. The host build is a package, as for `foundation`.
@@ -35,9 +35,9 @@ All of `core` is one Swift module, `Core`, in L3. The host build is a package, a
 
 1. **Clean the map.** The EFI memory map gives runs of RAM. Usable are conventional memory, and what the loader and boot services had. Taken out: the image and everything the loader put after it, ACPI's tables, the runtime services' memory, the dump area, what a devicetree reserves, and memory whose attributes say special-purpose, non-volatile or read-only. On amd64 nothing below 1 MiB is used, except two pages for starting CPUs. Runs are sorted and joined, then rounded inwards to pages. Where the map overlaps itself, the more restrictive type wins. There is room for 256 runs after joining. If there are more, usable ones are left out, never a reservation.
 2. **Build the final table**: the image in 4 KiB pages with its three protections; the direct map over all RAM, also the reserved part, with the largest pages that fit, except where it aliases the image; the frame records; the early console's registers in the slot kept for them. And the start table, whose user half has three or fewer pages of its own.
-   - **Table pages come from a pool of 256 in `.bss`.** So every boot table reaches them, and no memory is taken from the map before the switch. What is left goes to step 5.
+   - **Table pages come from a pool of 256 in `.bss`.** So every boot table reaches them, and no memory is taken from the map before the switch. They need not grow with the RAM: the frame records are mapped after the switch, with tables from what is left of the pool, and then from the runs. Only their root entries are made before, since the start table shares them. What is left goes to step 5.
    - The walker is generic over the layout, and over a *table memory*: where a new table page comes from, and how a table's physical address becomes a pointer. Before the switch that is the image's own offset, and afterwards the direct map.
-   - The records' own memory is chosen now, from conventional runs, and first written after the switch.
+   - The records' own memory comes from usable runs, right after the switch.
 3. **Switch**, with L1's `table_switch`. Everything that the loader or the boot table mapped is gone. `console_moved`, and `BootInfo` is made again over the direct map.
 4. **Fill in the frame records.**
 5. **Give the frames** of all usable runs to the buddy lists.
@@ -128,6 +128,7 @@ public struct Stack: ~Copyable { … }        // the same, from a cache. `top` n
 ```
 
 - **Address space** comes in slots of 32 KiB, from the same buddy code as frames. A request is rounded up to a power of two of slots. That wastes addresses and no memory. M1 uses 4 GiB of the region, whose records take 2 MiB, made at boot. The largest mapping is 1 GiB.
+- **A device mapping of RAM is refused** with `EINVAL`, whatever its type: the direct map has the same page with another type, which arm64 forbids.
 - A mapping has an unmapped page after it. A stack has its guard below instead.
 - **A mapping is made** without a shoot-down: the entries were invalid before. `publish` is enough, and on riscv64 it reaches every hart.
 - **A mapping is ended** in this order: clear the entries, shoot down, then give back frames and addresses. Nothing may be reused before every CPU has answered. The frames are found through the page table.
@@ -202,7 +203,8 @@ These are part of the one table in [`threads`](threads.md#lock-order), and are t
 | Failure | Result |
 |---|---|
 | No memory | nil or `ENOMEM`. Never a panic, once the boot is over |
-| No memory during steps 1 to 7, or more than 256 table pages needed | Panic, with the numbers |
+| No memory during steps 1 to 7, or more than 256 table pages needed before the switch | Panic, with the numbers |
+| The image lies beyond the direct map. On riscv64 the loader puts it there when the machine has more than 128 GiB | Panic. Above 256 GiB the entry code stops before there is a console. No board that we know of has as much |
 | A frame freed twice or in a wrong state; an item freed to the wrong zone | Panic, with both states and the address |
 | An item freed twice | Panic in a debug build. In a release build it is not noticed |
 | No address space | `ENOMEM` |

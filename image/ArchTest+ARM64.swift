@@ -3,6 +3,7 @@
 import Arch
 import ArchC
 import CFoundation
+import Core
 import KernelFoundation
 import Synchronization
 
@@ -30,11 +31,17 @@ private let resumeState = Atomic<UInt64>(0)
 private let userSteps = Atomic<UInt32>(0)
 
 /// QEMU's `virt`: the distributor, and CPU 0's redistributor with its frame for SGIs.
-private let distributor: UInt64 = 0x0800_0000
-private let redistributor: UInt64 = 0x080a_0000
-private let privateFrame: UInt64 = 0x080b_0000
+private let distributorPhysical = PhysicalRange(base: Address(0x0800_0000), size: 0x1_0000)
+private let redistributorPhysical = PhysicalRange(base: Address(0x080a_0000), size: 0x2_0000)
 /// An address of `virt`'s first GiB where nothing answers.
-private let nothingThere: UInt64 = 0x0b00_0000
+private let nothingThere = PhysicalRange(base: Address(0x0b00_0000), size: 4096)
+
+/// Where the two are mapped.
+private let distributorMapped = Atomic<UInt64>(0)
+private let redistributorMapped = Atomic<UInt64>(0)
+private var distributor: UInt64 { distributorMapped.load(ordering: .relaxed) }
+private var redistributor: UInt64 { redistributorMapped.load(ordering: .relaxed) }
+private var privateFrame: UInt64 { redistributor + 0x1_0000 }
 
 private let softwareInterrupt: UInt64 = 1
 private let userAddress: UInt64 = 100 << 30
@@ -198,146 +205,91 @@ private func onTrap(_ trap: Trap, _ frame: inout TrapFrame, _ context: inout InI
 
 // MARK: Tables
 
-/// Tables made in pages of the image, which are reached at their linked addresses.
-private struct Tables {
-    let layout = currentPageTableLayout()
-    /// What a linked address of the image is above its physical one.
-    let offset: UInt64
+/// The test's own pages, in .bss: each is given once.
+private struct Pages {
     private var used: UInt64 = 0
-
-    init?() {
-        let symbol = startPage()
-        guard let physical = physicalAddress(ofKernel: symbol) else { return nil }
-        offset = symbol &- physical
-    }
-
-    func physical(_ address: UInt64) -> Address<Physical> { Address(address &- offset) }
 
     mutating func page() -> UInt64 {
         precondition(used < 24)
         defer { used += 1 }
         return arm64_test_page(used)
     }
-
-    func entry(_ table: UInt64, _ index: Int) -> UInt64 { load(table + UInt64(index) * 8) }
-
-    func set(_ table: UInt64, _ index: Int, _ bits: UInt64) { store(table + UInt64(index) * 8, bits) }
-
-    mutating func copy(_ table: UInt64) -> UInt64 {
-        let new = page()
-        for index in 0..<512 { set(new, index, entry(table, index)) }
-        return new
-    }
-
-    /// The table that entry `index` of `table` points at.
-    func below(_ table: UInt64, _ index: Int, level: Int) -> UInt64? {
-        guard case .table(let at) = layout.decode(PageTableEntry(bits: entry(table, index)), level: level) else { return nil }
-        return at.rawValue &+ offset
-    }
-
-    /// The table of 4 KiB pages for `address`, making what is missing on the way.
-    mutating func pages(_ root: UInt64, _ address: UInt64) -> UInt64 {
-        var table = root
-        for level in stride(from: 3, to: 0, by: -1) {
-            let index = layout.index(of: address, at: level)
-            if let next = below(table, index, level: level) {
-                table = next
-                continue
-            }
-            let new = page()
-            let block = entry(table, index)
-            // A block of the boot table becomes 512 pages with its rights: writable and
-            // executable, which the layout cannot say. Bit 1 makes a page of it.
-            if block != 0 {
-                for part in 0..<512 { set(new, part, block &+ UInt64(part) * 4096 | 2) }
-            }
-            set(table, index, layout.table(physical(new)).bits)
-            table = new
-        }
-        return table
-    }
-
-    mutating func map(_ root: UInt64, _ address: UInt64, _ to: Address<Physical>, _ access: Access) -> Bool {
-        let table = pages(root, address)
-        do throws(Errno) {
-            set(table, layout.index(of: address, at: 0), try layout.leaf(to, level: 0, access, .normal).bits)
-            return true
-        } catch {
-            return false
-        }
-    }
 }
 
-/// Where the copy of the boot table has what it alone has.
-private var testPages: UInt64 { AddressMap.kernel.image.start + 0x3000_0000 }
+/// Of a page of the image.
+private func physical(_ address: UInt64) -> Address<Physical> { Address(physicalAddress(ofKernel: address) ?? 0) }
+
+/// Addresses of the test's own, above what `KernelSpace` hands out.
+private var testPages: UInt64 { AddressMap.kernel.dynamic.start + 8 << 30 }
+/// In a part of the kernel's half that the final table has nothing in.
+private var copyOnly: UInt64 { 0xffff_4000_0000_0000 }
 
 private func load(_ address: UInt64) -> UInt64 {
-    // Sound: the callers pass addresses that are mapped: the test's pages and stacks, and
-    // the tables of the boot and of the test.
+    // Sound: the callers pass addresses that are mapped: the test's pages and stacks.
     unsafe UnsafePointer<UInt64>(bitPattern: UInt(address))!.pointee
 }
 
 private func store(_ address: UInt64, _ value: UInt64) {
-    // Sound: the callers pass memory of the test's pages and stacks, which no table in use
-    // loses a mapping by.
+    // Sound: the callers pass memory of the test's pages and stacks.
     unsafe UnsafeMutablePointer<UInt64>(bitPattern: UInt(address))!.pointee = value
 }
 
-/// Makes a copy of the boot table with the boot stacks' guards unmapped and three test
-/// pages, goes to it, back, and on to it for good. Returns its root.
-private func testTables(_ tables: inout Tables) -> (passed: Bool, root: UInt64) {
-    let bootRoot = arm64_read_ttbr1() & 0x0000_ffff_ffff_f000
-    let userHalf = cpu_read_ttbr0_el1()
-    let boot = bootRoot &+ tables.offset
-    guard let bootDirectory = tables.below(boot, 0, level: 3), let bootSecond = tables.below(bootDirectory, 0, level: 2) else {
-        return (check(false, "the boot table is not as expected"), boot)
+private func map(_ walker: PageTableWalker<KernelPageTable>, _ address: UInt64, _ to: Address<Physical>,
+                 _ access: Access) -> Bool {
+    var tables = KernelTables()
+    do throws(Errno) {
+        try walker.map(address, to: to, length: 4096, access, .normal, largest: 0, &tables)
+        return true
+    } catch {
+        return false
     }
-    let root = tables.copy(boot)
-    let directory = tables.copy(bootDirectory)
-    let second = tables.copy(bootSecond)
-    tables.set(root, 0, tables.layout.table(tables.physical(directory)).bits)
-    tables.set(directory, 0, tables.layout.table(tables.physical(second)).bits)
-    for guardIndex: UInt64 in 0..<3 {
-        for page: UInt64 in 0..<4 {
-            let address = arm64_boot_guard(guardIndex) + page * 4096
-            let table = tables.pages(root, address)
-            tables.set(table, tables.layout.index(of: address, at: 0), 0)
-        }
-    }
-    let data = tables.page()
-    store(data, magic)
-    var passed = check(tables.map(root, testPages, tables.physical(data), Access(.readWrite))
-        && tables.map(root, testPages + 4096, tables.physical(data), Access(.read)), "leaves for the test pages")
-    let new = tables.physical(root).rawValue
+}
 
-    // table_switch leaves the user half empty, and the console is reached through it.
-    table_switch(new)
+/// Changes to the start table's user half, which maps the page of `table_switch`, and to the
+/// table at `root`.
+private func switchTables(to root: Address<Physical>) {
+    arm64_write_ttbr0(KernelSpace.startRoot.rawValue)
+    table_switch(root.rawValue)
+}
+
+/// Maps three test pages in the final table. Goes to a copy of its root that has a page of
+/// its own, back, and to the copy and back again.
+private func testTables(_ pages: inout Pages) -> Bool {
+    let final = KernelSpace.walker
+    let userHalf = cpu_read_ttbr0_el1()
+    let data = pages.page()
+    store(data, magic)
+    var passed = check(map(final, testPages, physical(data), Access(.readWrite))
+        && map(final, testPages + 4096, physical(data), Access(.read)), "leaves for the test pages")
+    publish(PageRange(start: Address(testPages), pages: 2))
+
+    let root = pages.page()
+    let tables = KernelTables()
+    for index in 0..<512 { store(root + UInt64(index) * 8, tables.slot(final.root, index).entry.bits) }
+    let copy = PageTableWalker(final.layout, root: physical(root))
+    passed = check(map(copy, copyOnly, physical(data), Access(.read)), "a leaf in the copy") && passed
+    switchTables(to: copy.root)
+    passed = check(load(copyOnly) == magic, "the copy is in use") && passed
+    switchTables(to: final.root)
+    passed = check(arm64_fixup_probe(copyOnly) == 1, "the final table is back") && passed
+    switchTables(to: copy.root)
+    passed = check(load(copyOnly) == magic && load(testPages) == magic, "the copy is in use again") && passed
+    switchTables(to: final.root)
     arm64_write_ttbr0(userHalf)
-    passed = check(load(testPages) == magic, "the copy is in use") && passed
-    table_switch(bootRoot)
-    arm64_write_ttbr0(userHalf)
-    passed = check(arm64_fixup_probe(testPages) == 1, "the boot table is back") && passed
-    table_switch(new)
-    arm64_write_ttbr0(userHalf)
-    passed = check(load(testPages + 4096) == magic, "the copy is in use again") && passed
-    passed = check(arm64_fixup_probe(arm64_boot_guard(0)) == 1, "the boot stack's guard is unmapped") && passed
-    passed = testInvalidation(&tables, root, Address(tables.physical(data).rawValue)) && passed
-    return (passed, root)
+    return testInvalidation(physical(data)) && passed
 }
 
 /// A page that is mapped, read and unmapped, once for each way of forgetting it.
-private func testInvalidation(_ tables: inout Tables, _ root: UInt64, _ data: Address<Physical>) -> Bool {
+private func testInvalidation(_ data: Address<Physical>) -> Bool {
     let address = testPages + 2 * 4096
     let range = PageRange(start: Address(address), pages: 1)
-    let table = tables.pages(root, address)
-    let index = tables.layout.index(of: address, at: 0)
     var passed = true
     for way in 0..<3 {
-        if !tables.map(root, address, data, Access(.read)) { passed = false }
+        if !map(KernelSpace.walker, address, data, Access(.read)) { passed = false }
         publish(range)
         // Read, so that the TLB has it.
         if arm64_fixup_probe(address) != 0 { passed = false }
-        tables.set(table, index, 0)
+        KernelSpace.walker.unmap(address, length: 4096, in: KernelTables())
         switch way {
         case 0: invalidateHere(range)
         case 1: invalidateOthers(range, CpuSet())
@@ -346,6 +298,20 @@ private func testInvalidation(_ tables: inout Tables, _ root: UInt64, _ data: Ad
         if arm64_fixup_probe(address) != 1 { passed = false }
     }
     return check(passed, "a page is gone once it is invalidated")
+}
+
+// MARK: For the test of the kernel's space
+
+func readFaults(_ address: UInt64) -> Bool { arm64_fixup_probe(address) == 1 }
+
+func traps(_ access: TestAccess, _ address: UInt64) -> Bool {
+    let (probe, wanted): (arm64_probe, UInt32) = switch access {
+    case .read: (PROBE_READ, 1)
+    case .write: (PROBE_WRITE, 2)
+    case .execute: (PROBE_EXECUTE, 3)
+    }
+    return provoke("a fault of the kernel's space", .page, x0: address, probe)
+        && faultAddress.load(ordering: .relaxed) == address && faultWanted.load(ordering: .relaxed) == wanted
 }
 
 // MARK: Traps
@@ -407,7 +373,15 @@ private func testTraps() -> Bool {
     passed = check(pageFault(at: testPages, wanted: 3, present: true), "what the execute fault says") && passed
     passed = provoke("misaligned exclusive", .alignment, x0: testPages + 1, PROBE_EXCLUSIVE) && passed
     passed = check(faultAddress.load(ordering: .relaxed) == testPages + 1, "where it was misaligned") && passed
-    passed = provoke("external abort", .machineCheck, x0: nothingThere, PROBE_READ) && passed
+    do throws(Errno) {
+        // Sound: the boot thread, which holds no lock.
+        var context = unsafe Sleepable()
+        let nothing = try Mapping.device(nothingThere, .device, &context)
+        passed = provoke("external abort", .machineCheck, x0: nothing.start.rawValue, PROBE_READ) && passed
+        nothing.end(&context)
+    } catch {
+        passed = check(false, "a mapping of nothing")
+    }
     passed = provoke("illegal state", .breakpoint, then: .unknown, PROBE_ILLEGAL_STATE) && passed
     passed = provoke("single step", .breakpoint, then: .singleStep, PROBE_STEP) && passed
     return passed
@@ -512,18 +486,15 @@ private func testInterruptAroundLock() -> Bool {
 
 /// There are no programs yet. One page of instructions at EL0, in a user half of its own,
 /// shows that a trap from there saves the program's stack and finds the kernel's registers.
-private func testProgram(_ tables: inout Tables) -> Bool {
+private func testProgram(_ pages: inout Pages) -> Bool {
     let userHalf = cpu_read_ttbr0_el1()
-    let bootRoot = (userHalf & 0x0000_ffff_ffff_f000) &+ tables.offset
-    guard let bootDirectory = tables.below(bootRoot, 0, level: 3),
-          let physical = physicalAddress(ofKernel: arm64_user_page_address()) else { return check(false, "a user half") }
-    let root = tables.copy(bootRoot)
-    let directory = tables.copy(bootDirectory)
-    tables.set(root, 0, tables.layout.table(tables.physical(directory)).bits)
-    guard tables.map(root, userAddress, Address(physical), Access(.readExecute, isUser: true, isGlobal: false)) else {
+    let root = physical(pages.page())
+    let user = PageTableWalker(KernelSpace.walker.layout, root: root)
+    guard map(user, userAddress, physical(arm64_user_page_address()),
+              Access(.readExecute, isUser: true, isGlobal: false)) else {
         return check(false, "a user leaf")
     }
-    arm64_write_ttbr0(tables.physical(root).rawValue)
+    arm64_write_ttbr0(root.rawValue)
     let stackTop = boot_stack_high() - 16
     // Sound: the address is only compared, and interrupts are masked here.
     unsafe percpu_set_thread(UnsafeMutableRawPointer(bitPattern: fakeThread), stackTop)
@@ -588,8 +559,8 @@ private func testSwitch() -> Bool {
 // MARK: Another CPU
 
 /// The area of a CPU that is to start, in a page of the pool.
-private func makeArea(_ tables: inout Tables, id: UInt32, stack: UInt64) -> UInt64 {
-    let area = tables.page()
+private func makeArea(_ pages: inout Pages, id: UInt32, stack: UInt64) -> UInt64 {
+    let area = pages.page()
     store(area + UInt64(PERCPU_SELF), area)
     // The id, and the hardware id's low half beside it.
     store(area + UInt64(PERCPU_ID), UInt64(id) | UInt64(id) << 32)
@@ -613,18 +584,11 @@ private func start(_ id: HardwareId) -> Bool {
     }
 }
 
-private func testSecondCpu(_ tables: inout Tables, kernelRoot: UInt64) {
+private func testSecondCpu(_ pages: inout Pages) {
     // QEMU's `virt` takes PSCI by HVC at EL1, and by SMC at EL2.
     usePsci(cpu_read_currentel() >> 2 == 2 ? .smc : .hvc)
-    let userRoot = tables.page()
-    let physical = tables.physical(startPage())
-    guard tables.map(userRoot, physical.rawValue, physical, Access(.readExecute, isGlobal: false)) else {
-        return report("second CPU", false)
-    }
-    setStartRoots(userHalf: tables.physical(userRoot), kernelHalf: tables.physical(kernelRoot))
-
     let first = HardwareId(1)
-    let firstArea = makeArea(&tables, id: 1, stack: 0)
+    let firstArea = makeArea(&pages, id: 1, stack: 0)
     offer(first, area: firstArea, stack: 0)
     var passed = check(start(first), "PSCI starts a CPU")
     passed = check(wait(1000, { arrivedCpus() == 1 }), "it arrives") && passed
@@ -639,7 +603,7 @@ private func testSecondCpu(_ tables: inout Tables, kernelRoot: UInt64) {
 
     // Given up before it comes: it must halt, and leave the stack and the area alone.
     let second = HardwareId(2)
-    let area = makeArea(&tables, id: 2, stack: 2)
+    let area = makeArea(&pages, id: 2, stack: 2)
     let stackTop = arm64_test_stack_top(2)
     for address in stride(from: stackTop - StackSlot.stackSize, to: stackTop, by: 8) { store(address, magic) }
     offer(second, area: area, stack: 2)
@@ -658,6 +622,29 @@ private func testSecondCpu(_ tables: inout Tables, kernelRoot: UInt64) {
 
 // MARK: All of it
 
+private func testGic(_ pages: inout Pages) {
+    // Sound: the boot thread, which holds no lock.
+    var context = unsafe Sleepable()
+    do throws(Errno) {
+        let distributorRegisters = try Mapping.device(distributorPhysical, .device, &context)
+        let redistributorRegisters = try Mapping.device(redistributorPhysical, .device, &context)
+        distributorMapped.store(distributorRegisters.start.rawValue, ordering: .relaxed)
+        redistributorMapped.store(redistributorRegisters.start.rawValue, ordering: .relaxed)
+        if let gic = Gic() {
+            report("interrupt", testInterrupt())
+            report("interrupt and lock", testInterruptAroundLock())
+            report("program", testProgram(&pages))
+            gic.restore()
+        } else {
+            report("interrupt", false)
+        }
+        distributorRegisters.end(&context)
+        redistributorRegisters.end(&context)
+    } catch {
+        report("interrupt", false)
+    }
+}
+
 func testArch(_ loader: borrowing LoaderMetadata) {
     do throws(Errno) {
         try trapHandlers.start(TrapHandlers(interrupt: { onInterrupt($0, &$1) }, trap: { onTrap($0, &$1, &$2) },
@@ -667,21 +654,13 @@ func testArch(_ loader: borrowing LoaderMetadata) {
     }
     report("MAIR", ARM64PageTable.deviceIndex == UInt64(MAIR_DEVICE) && ARM64PageTable.normalIndex == UInt64(MAIR_NORMAL)
         && ARM64PageTable.nonCachedIndex == UInt64(MAIR_NONCACHED))
-    guard var tables = Tables() else { return report("tables", false) }
-    let copy = testTables(&tables)
-    report("tables", copy.passed)
+    var pages = Pages()
+    report("tables", testTables(&pages))
     report("traps", testTraps())
     report("fixups", testFixups())
-    if let gic = Gic() {
-        report("interrupt", testInterrupt())
-        report("interrupt and lock", testInterruptAroundLock())
-        report("program", testProgram(&tables))
-        gic.restore()
-    } else {
-        report("interrupt", false)
-    }
+    testGic(&pages)
     report("switch", testSwitch())
-    testSecondCpu(&tables, kernelRoot: copy.root)
+    testSecondCpu(&pages)
     report("handlers masked", ranUnmasked.load(ordering: .relaxed) == 0 && strayInterrupts.load(ordering: .relaxed) == 0)
 }
 #endif

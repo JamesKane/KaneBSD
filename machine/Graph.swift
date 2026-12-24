@@ -69,12 +69,6 @@ extension Message.Line {
     }
 }
 
-/// Physical memory from `base`. `base + size` fits in 64 bits.
-public struct PhysicalRange: Equatable, BitwiseCopyable, Sendable {
-    public let base: Address<Physical>
-    public let size: UInt64
-}
-
 public enum RegisterRange: Equatable, BitwiseCopyable {
     case memory(PhysicalRange)
     case ports(UInt16, count: UInt16)

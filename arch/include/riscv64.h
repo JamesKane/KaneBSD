@@ -31,8 +31,6 @@ extern RISCV_HIDDEN char riscv_trap_code_start[], riscv_trap_code_end[];
 extern RISCV_HIDDEN const uint64_t fixups_start[], fixups_end[];
 /* CPU 0's emergency stack (entry.S). */
 extern RISCV_HIDDEN char riscv_emergency_stack_bottom[], riscv_emergency_stack_top[];
-/* The tables that entry.S turns translation on with. The root is the first page. */
-extern RISCV_HIDDEN uint64_t boot_tables[];
 /* start.S. The first is on a page of its own, which a start table maps one to one. */
 void secondary_start(void);
 extern RISCV_HIDDEN uint64_t riscv_start_satp;
@@ -204,12 +202,6 @@ static inline uint64_t
 riscv_read_test_user_return(void)
 {
 	return (riscv_test_user_return);
-}
-
-static inline uint64_t
-riscv_address_of_boot_tables(void)
-{
-	return ((uint64_t)boot_tables);
 }
 
 /* `bits`: 1 is the software interrupt, 5 the timer. */

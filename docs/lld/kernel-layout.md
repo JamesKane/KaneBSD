@@ -1,6 +1,6 @@
 # LLD: `kernel-layout`
 
-*Accepted by the owner on 2026-12-24, with every recommendation at its end. Built, except the final table and the dump.* M1. High-level design: [02 Ports and boot](../design/02-arch-boot.md), [06 Memory](../design/06-memory.md).
+*Accepted by the owner on 2026-12-24, with every recommendation at its end. Built, except the dump.* M1. High-level design: [02 Ports and boot](../design/02-arch-boot.md), [06 Memory](../design/06-memory.md).
 
 **Purpose.** Fix what assembly, Swift, the page-table walker and the dump reader must all agree on: where things are in the kernel's address space, what each CPU's registers point at, what a trap leaves on the stack, and what a crash dump contains.
 

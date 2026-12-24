@@ -31,10 +31,26 @@ public enum FrameUse: UInt8, Sendable { case pageTable, stack, cpuArea, mapping,
 
 /// Throws `ENOMEM`. Never waits. Any code may call it that holds no lock of rank `frames` or later.
 public func allocateFrames(order: UInt8, _ use: FrameUse) throws(Errno) -> FrameBlock {
-    // The buddy lists come here.
-    throw .ENOMEM
+    // TEMPORARY, until the buddy lists are here: image/TemporaryFrames.swift.
+    guard order == 0, temporaryFrames.isStarted else { throw .ENOMEM }
+    let address = temporaryFrames.value.take(use == .pageTable || use == .cpuArea)
+    guard address != 0 else { throw .ENOMEM }
+    // Sound: the source gives each page once.
+    return unsafe FrameBlock(adopting: Address(address), order: 0)
 }
 
+// TEMPORARY, with the above.
+public struct TemporaryFrameSource: Sendable {
+    let take: @convention(thin) (_ zeroed: Bool) -> UInt64
+    let give: @convention(thin) (UInt64) -> Void
+    public init(take: @convention(thin) (Bool) -> UInt64, give: @convention(thin) (UInt64) -> Void) {
+        self.take = take
+        self.give = give
+    }
+}
+public let temporaryFrames = Late<TemporaryFrameSource>()
+
 private func releaseFrames(_ first: Address<Physical>, order: UInt8) {
-    panic("frame \(first) given back, and there are no lists yet")
+    // TEMPORARY.
+    temporaryFrames.value.give(first.rawValue)
 }

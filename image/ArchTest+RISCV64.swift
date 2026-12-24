@@ -3,12 +3,12 @@
 import Arch
 import ArchC
 import CFoundation
+import Core
 import KernelFoundation
 import Synchronization
 
 // Traps, interrupts, switches, page tables, a program and a second hart, at every boot.
-// Its routines are in arch/riscv64/test.S. It leaves the kernel on tables of its own, in
-// which the guards of CPU 0's two stacks are unmapped, so that an overflow faults.
+// Its routines are in arch/riscv64/test.S.
 
 /// What the trap handler is to take: 0 nothing, 1 the trap that is being provoked, 2 the
 /// traps of the program.
@@ -46,16 +46,19 @@ private enum Kind {
 private var pattern: UInt64 { 0x5a5a_0000_0000_0000 }
 private var userPattern: UInt64 { 0x7500_0000_0000_0000 }
 private var userAddress: UInt64 { 0x1000_0000 }
-/// In no region that the boot table maps.
-private var unmappedAddress: UInt64 { AddressMap.riscv64.direct.start + 0x1000 }
+/// In no region that the final table maps.
+private var unmappedAddress: UInt64 { AddressMap.riscv64.image.start + 2 << 30 }
 /// Beyond the RAM of QEMU's machine, and no device's.
 private var holeAddress: UInt64 { 0x40_0000_0000 }
-private var testVirtual: UInt64 { AddressMap.riscv64.dynamic.start + 0x20_0000 }
+/// Above what `KernelSpace` hands out.
+private var testVirtual: UInt64 { AddressMap.riscv64.dynamic.start + 8 << 30 }
+/// In a part of the kernel's half that the final table has nothing in.
+private var copyOnly: UInt64 { AddressMap.riscv64.image.start + 3 << 30 }
 /// The timer's rate in QEMU's machine is 10 MHz.
 private var second: UInt64 { 10_000_000 }
 
 private func word(_ address: UInt64) -> UInt64 {
-    // Sound: the test passes addresses of its own memory and of the boot's tables.
+    // Sound: the test passes addresses of its own memory.
     unsafe UnsafePointer<UInt64>(bitPattern: UInt(address))!.pointee
 }
 
@@ -357,122 +360,111 @@ private func testSwitch() -> Bool {
     return switchFaults.load(ordering: .relaxed) == 0 && switches.load(ordering: .relaxed) == 999
 }
 
-/// The test's tables, made from a copy of the boot's.
-private struct Tables {
-    let layout = currentPageTableLayout(hasSvpbmt: true)  // QEMU's "max" has it
-    let bootRoot: UInt64
-    /// From a physical address of the image to its linked one.
-    let offset: UInt64
+/// Pages of the test's memory: the loader zeroed it, and each page is given once.
+private struct Pages {
     private var used: UInt64 = 0
 
-    init() {
-        bootRoot = (cpu_read_satp() & (1 << 44 - 1)) << 12
-        offset = riscv_address_of_boot_tables() &- bootRoot
-    }
-
-    func physical(_ linked: UInt64) -> Address<Physical> { Address(linked &- offset) }
-
-    /// A page of zeros: the loader zeroed the test's memory, and each page is given once.
-    mutating func newPage() -> UInt64 {
+    mutating func page() -> UInt64 {
         used += 1
         return riscv_address_of_test_memory() + 5 * StackSlot.size + 4096 * used
     }
+}
 
-    func entry(_ table: UInt64, _ address: UInt64, _ level: Int) -> UInt64 {
-        table + 8 * UInt64(layout.index(of: address, at: level))
-    }
+/// Where a page of the image is in memory.
+private func physical(_ linked: UInt64) -> Address<Physical> {
+    KernelSpace.walker.lookUp(linked, in: KernelTables())?.physical ?? Address(0)
+}
 
-    /// The table below the entry, made when there is none.
-    mutating func below(_ entry: UInt64) -> UInt64 {
-        if case .table(let at) = layout.decode(PageTableEntry(bits: word(entry)), level: 1) { return at.rawValue &+ offset }
-        let page = newPage()
-        setWord(entry, layout.table(physical(page)).bits)
-        return page
-    }
+/// QEMU's "max" has Svpbmt, which the kernel does not know of yet.
+private var layout: KernelPageTable { currentPageTableLayout(hasSvpbmt: true) }
 
-    mutating func map(_ root: UInt64, _ address: UInt64, _ at: Address<Physical>, _ access: Access,
-                      _ type: MemoryType = .normal) -> Bool {
-        let middle = below(entry(root, address, 2))
-        let last = below(entry(middle, address, 1))
-        do throws(Errno) {
-            setWord(entry(last, address, 0), try layout.leaf(at, level: 0, access, type).bits)
-        } catch {
-            return false
-        }
+private func map(_ root: Address<Physical>, _ address: UInt64, _ at: Address<Physical>, _ access: Access,
+                 _ type: MemoryType = .normal) -> Bool {
+    var tables = KernelTables()
+    do throws(Errno) {
+        try PageTableWalker(layout, root: root).map(address, to: at, length: 4096, access, type, largest: 0, &tables)
         return true
-    }
-
-    /// Splits the 2 MiB piece of the image that holds the guard, with the rights that the
-    /// boot table gave, and leaves the guard's pages out.
-    mutating func unmapGuard(_ middle: UInt64, below stack: UInt64) {
-        let guardStart = stack - StackSlot.stackSize
-        let slot = entry(middle, guardStart, 1)
-        let piece = word(slot)
-        if piece & 0xe != 0 {  // a leaf
-            let page = newPage()
-            for index in 0..<512 as Range<UInt64> { setWord(page + 8 * index, piece + index << 10) }
-            setWord(slot, layout.table(physical(page)).bits)
-        }
-        let last = below(slot)
-        for index in 0..<4 as Range<UInt64> { setWord(entry(last, guardStart + 4096 * index, 0), 0) }
+    } catch {
+        return false
     }
 }
 
-private func makeTables(_ tables: inout Tables) -> (root: UInt64, isRight: Bool) {
-    let root = tables.newPage()
-    let kernel = tables.newPage()
-    let boot = riscv_address_of_boot_tables()
-    // The kernel's piece of the boot tables is their third page.
-    for index in 0..<512 as Range<UInt64> {
-        setWord(root + 8 * index, word(boot + 8 * index))
-        setWord(kernel + 8 * index, word(boot + 0x2000 + 8 * index))
-    }
-    setWord(tables.entry(root, AddressMap.riscv64.image.start, 2), tables.layout.table(tables.physical(kernel)).bits)
-    tables.unmapGuard(kernel, below: boot_stack_low())
-    tables.unmapGuard(kernel, below: riscv_emergency_stack_low())
-
-    let data = tables.physical(tables.newPage())
-    var isRight = tables.map(root, testVirtual, data, Access(.read))
-    if !tables.map(root, testVirtual + 0x1000, data, Access(.readWrite)) { isRight = false }
-    if !tables.map(root, testVirtual + 0x2000, data, Access(.readWrite), .writeCombining) { isRight = false }
-    if !tables.map(root, testVirtual + 0x3000, Address(holeAddress), Access(.readWrite), .device) { isRight = false }
-    if !tables.map(root, testVirtual + 0x4000, data, Access(.readWrite), .device) { isRight = false }
-    let program = tables.physical(riscv_address_of_test_program())
-    if !tables.map(root, userAddress, program, Access(.readExecute, isUser: true, isGlobal: false)) { isRight = false }
-    return (root, isRight)
+/// A page that holds a copy of the final table's root.
+private func copyRoot(_ pages: inout Pages) -> Address<Physical> {
+    let copy = pages.page()
+    let tables = KernelTables()
+    for index in 0..<512 { setWord(copy + 8 * UInt64(index), tables.slot(KernelSpace.walker.root, index).entry.bits) }
+    return physical(copy)
 }
 
-/// Changes to the new tables for good, and lets the MMU say what their entries mean. It
-/// gives one page two memory types, which real hardware does not keep coherent: enough to
-/// see in QEMU that the MMU takes the bits.
-private func testTables(_ tables: inout Tables, _ root: UInt64) -> Bool {
+/// Maps aliases of one page in the final table, and lets the MMU say what their entries
+/// mean. It gives the page two memory types, which real hardware does not keep coherent:
+/// enough to see in QEMU that the MMU takes the bits.
+private func testTables(_ pages: inout Pages) -> Bool {
+    let root = KernelSpace.walker.root
+    let data = physical(pages.page())
+    var isRight = map(root, testVirtual, data, Access(.read))
+    if !map(root, testVirtual + 0x1000, data, Access(.readWrite)) { isRight = false }
+    if !map(root, testVirtual + 0x2000, data, Access(.readWrite), .writeCombining) { isRight = false }
+    if !map(root, testVirtual + 0x3000, Address(holeAddress), Access(.readWrite), .device) { isRight = false }
+    if !map(root, testVirtual + 0x4000, data, Access(.readWrite), .device) { isRight = false }
+
+    // Another table, with a page that only it has, and back.
+    let copy = copyRoot(&pages)
+    if !map(copy, copyOnly, data, Access(.read)) { isRight = false }
     let satp = cpu_read_satp()
-    let rootPhysical = tables.physical(root).rawValue
-    let wanted = UInt64(RISCV_SATP_SV39) | rootPhysical >> 12
-    table_switch(rootPhysical)
-    guard cpu_read_satp() == wanted else { return false }
-    table_switch(tables.bootRoot)
-    guard cpu_read_satp() == satp else { return false }
-    table_switch(rootPhysical)
+    let wanted = UInt64(RISCV_SATP_SV39) | copy.rawValue >> 12
+    table_switch(copy.rawValue)
+    if cpu_read_satp() != wanted || riscv_test_fixup(copyOnly) == .max { isRight = false }
+    table_switch(root.rawValue)
+    if cpu_read_satp() != satp || riscv_test_fixup(copyOnly) != .max { isRight = false }
 
     let range = PageRange(start: Address(testVirtual), pages: 5)
     publish(range)
     // Each alias of the one page sees what another wrote.
     setWord(testVirtual + 0x1000, 0xfeed)
-    var isRight = word(testVirtual) == 0xfeed && word(testVirtual + 0x2000) == 0xfeed && word(testVirtual + 0x4000) == 0xfeed
+    if word(testVirtual) != 0xfeed || word(testVirtual + 0x2000) != 0xfeed || word(testVirtual + 0x4000) != 0xfeed {
+        isRight = false
+    }
     if !provoke(9, testVirtual, Kind.write, testVirtual) { isRight = false }
     if !provoke(10, testVirtual + 0x1000, Kind.execute, testVirtual + 0x1000) { isRight = false }
     if !provoke(8, testVirtual + 0x3000, Kind.unknown, 5) { isRight = false }  // a load access fault
 
     // A mapping that loses a right: the second alias takes the first one's entry.
-    let middle = tables.below(tables.entry(root, testVirtual, 2))
-    let last = tables.below(tables.entry(middle, testVirtual, 1))
-    setWord(tables.entry(last, testVirtual + 0x1000, 0), word(tables.entry(last, testVirtual, 0)))
+    let walker = PageTableWalker(layout, root: root)
+    let tables = KernelTables()
+    walker.find(testVirtual + 0x1000, in: tables).slot.set(walker.find(testVirtual, in: tables).slot.entry)
     invalidateHere(range)
     if !provoke(9, testVirtual + 0x1000, Kind.write, testVirtual + 0x1000) { isRight = false }
     invalidateHere(PageRange(start: Address(testVirtual), pages: 1000))
     invalidateHere()
     return isRight && word(testVirtual + 0x1000) == 0xfeed
+}
+
+// MARK: For the test of the kernel's space
+
+func readFaults(_ address: UInt64) -> Bool { riscv_test_fixup(address) == .max }
+
+func traps(_ access: TestAccess, _ address: UInt64) -> Bool {
+    switch access {
+    case .read: provoke(8, address, Kind.read, address)
+    case .write: provoke(9, address, Kind.write, address)
+    case .execute: provoke(10, address, Kind.execute, address)
+    }
+}
+
+// MARK: A program and another hart
+
+/// The program runs in an address space of its own: a copy of the final table with a page
+/// in the user half.
+private func testProgramInItsSpace(_ pages: inout Pages) -> Bool {
+    let root = copyRoot(&pages)
+    let program = physical(riscv_address_of_test_program())
+    guard map(root, userAddress, program, Access(.readExecute, isUser: true, isGlobal: false)) else { return false }
+    table_switch(root.rawValue)
+    let isRight = testProgram()
+    table_switch(KernelSpace.walker.root.rawValue)
+    return isRight
 }
 
 private func testProgram() -> Bool {
@@ -528,7 +520,7 @@ private func isUntouched(_ from: UInt64, _ to: UInt64) -> Bool {
     return true
 }
 
-private func testStart(_ tables: inout Tables, _ root: UInt64, bootHart: HardwareId?) -> Bool {
+private func testStart(_ pages: inout Pages, bootHart: HardwareId?) -> Bool {
     guard let bootHart, state(of: bootHart.rawValue) == 0 else {
         log("    the loader did not say which hart booted")
         return false
@@ -543,17 +535,9 @@ private func testStart(_ tables: inout Tables, _ root: UInt64, bootHart: Hardwar
         return false
     }
 
-    // The start table: the kernel's half of the test's table, and the start page one to one.
-    let startRoot = tables.newPage()
-    for index in 256..<512 as Range<UInt64> { setWord(startRoot + 8 * index, word(root + 8 * index)) }
-    let page = tables.physical(startPageAddress.rawValue)
-    guard tables.map(startRoot, page.rawValue, page, Access(.readExecute, isGlobal: false)) else { return false }
-    // Sound: the table is as `setStartTable` asks, and the image can still be written.
-    unsafe setStartTable(root: tables.physical(startRoot), startPage: page)
-
     let memory = riscv_address_of_test_memory()
     let stackTop = memory + 3 * StackSlot.size
-    let area = tables.newPage()
+    let area = pages.page()
     fillArea(area, id: 1, hart: first, emergencyTop: memory + 4 * StackSlot.size)
     // Sound: nothing names CPU 1 yet.
     unsafe setHardwareId(of: 1, to: HardwareId(first))
@@ -578,7 +562,7 @@ private func testStart(_ tables: inout Tables, _ root: UInt64, bootHart: Hardwar
 
     // A hart that comes after CPU 0 has given up: it finds NONE, halts, and writes nothing.
     let lateTop = memory + 5 * StackSlot.size
-    let lateArea = tables.newPage()
+    let lateArea = pages.page()
     prepare(late, stackTop: lateTop, area: lateArea)
     // After the preparing, which writes to the area: the hart is to find all of this as it is.
     for address in stride(from: lateTop - StackSlot.stackSize, to: lateTop, by: 8) { setWord(address, pattern) }
@@ -613,11 +597,10 @@ func testArch(_ loader: borrowing LoaderMetadata) {
     report("fixups", testFixups())
     report("interrupts arrive", testInterruptArrival(&context))
     report("switch", testSwitch())
-    var tables = Tables()
-    let made = makeTables(&tables)
-    report("page tables", made.isRight && testTables(&tables, made.root))
-    report("program", testProgram())
-    report("second hart", testStart(&tables, made.root, bootHart: loader.bootHart()))
+    var pages = Pages()
+    report("page tables", testTables(&pages))
+    report("program", testProgramInItsSpace(&pages))
+    report("second hart", testStart(&pages, bootHart: loader.bootHart()))
     report("handlers run masked", unmasked.load(ordering: .relaxed) == 0)
     report("frames hold the registers", badFrames.load(ordering: .relaxed) == 0)
 }

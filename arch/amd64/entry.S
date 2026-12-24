@@ -43,7 +43,6 @@ _start:
 	movq	%rdi, %r12
 	movq	%rsi, %r13
 	movq	%rdx, %r14
-	movq	%rdi, amd64_boot_metadata(%rip)
 
 	/*
 	 * The final tables forbid execution by a bit that is reserved, and faults, on a CPU
@@ -102,14 +101,6 @@ no_nx:
 	.size	kernphys, 8
 	.balign	8
 kernphys:
-	.quad	0
-
-	/* The metadata as it was passed, for who reads more of it than kernel_main does. */
-	.section .data.amd64_boot_metadata, "aw", @progbits
-	.globl	amd64_boot_metadata
-	.hidden	amd64_boot_metadata
-	.balign	8
-amd64_boot_metadata:
 	.quad	0
 
 	.section .bss.boot_stack, "aw", @nobits

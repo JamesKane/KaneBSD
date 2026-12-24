@@ -222,4 +222,11 @@ not_asked_for:
 	.balign	8
 amd64_start_block:
 	.quad	START_NONE, 0, 0
+	/* amd64.h. */
+	.section .bss.amd64_apic_page, "aw", @nobits
+	.globl	amd64_apic_page
+	.hidden	amd64_apic_page
+	.balign	8
+amd64_apic_page:
+	.skip	8
 	.section .note.GNU-stack, "", @progbits

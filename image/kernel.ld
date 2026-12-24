@@ -23,12 +23,16 @@ SECTIONS
   .fixups : { fixups_start = .; KEEP(*(.fixups)) fixups_end = .; }
 
   . = ALIGN(4096);
+  kernel_text_start = .;
   .text : { *(.text .text.*) } :text
 
   . = ALIGN(4096);
+  kernel_data_start = .;
   .dynamic : { *(.dynamic) } :data :dynamic
   .data : { *(.data.rel.ro .data.rel.ro.*) *(.got .got.plt) *(.data .data.*) *(.sdata .sdata.*) } :data
   .bss : { *(.sbss .sbss.*) *(.bss .bss.*) *(COMMON) }
+  . = ALIGN(4096);
+  kernel_image_end = .;
 
   /* Metadata that nothing in the image reads. */
   /DISCARD/ : { *(.swift_modhash) *(.swift1_autolink_entries) *(.eh_frame) *(.note.GNU-stack) }

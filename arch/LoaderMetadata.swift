@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-2-Clause
+import ArchC
 import KernelFoundation
 
 /// The list that FreeBSD's loader leaves in memory: one group of records for each file it
@@ -21,6 +22,20 @@ import KernelFoundation
         #endif
         // Sound: the caller vouches for the memory at that address.
         unsafe start = UnsafeRawPointer(bitPattern: UInt(handoff.metadata))
+    }
+
+    /// The same list once the loader's mappings are gone: `imageAt` is where the first byte
+    /// of the image can be read now, with all that the loader put after it.
+    @unsafe public init(of handoff: Handoff, imageAt: UInt64) {
+        // What a linked address is now at.
+        let moved = imageAt &- kernel_image_start()
+        #if arch(x86_64)
+        shift = 0xffff_ffff_8000_0000 &+ moved
+        #else
+        shift = moved
+        #endif
+        // Sound: the caller vouches for the memory at that address.
+        unsafe start = UnsafeRawPointer(bitPattern: UInt(handoff.metadata &+ moved))
     }
 
     private struct Record {

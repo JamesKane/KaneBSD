@@ -11,6 +11,9 @@ struct Machine {
     var name = "machine"
     /// arm64 only: firmware, and so the kernel, runs at EL2, as on real boards.
     var isAtEL2 = false
+    /// RAM, in QEMU's words. Nil is 2 GiB. Any other is a sparse file, so that it may be
+    /// more than this machine has.
+    var memory: String?
 
     var directory: String { "build/\(isa)/\(name)" }
 
@@ -68,8 +71,15 @@ struct Machine {
         try files.copyItem(atPath: kernel, toPath: "\(esp)/boot/kernel/kernel")
         try (Self.loaderSettings + settings).write(toFile: "\(esp)/boot/loader.conf", atomically: true, encoding: .utf8)
 
+        var extra: [String] = []
+        let ram = "\(directory)/ram"
+        defer { if memory != nil { try? files.removeItem(atPath: ram) } }
+        if let memory {
+            extra = ["-object", "memory-backend-file,id=ram,size=\(memory),mem-path=\(ram),share=on",
+                     "-machine", "memory-backend=ram"]
+        }
         var panickedAt: ContinuousClock.Instant?
-        return try run(drive: "read-only=on,file=fat:\(esp)", waitingFor: "'\(ending)'", timeout: timeout) { text -> Ending? in
+        return try run(drive: "read-only=on,file=fat:\(esp)", waitingFor: "'\(ending)'", timeout: timeout, extra: extra) { text -> Ending? in
             if let report = PanicReport(console: text) {
                 // A report that stops in its middle is given a moment, and then taken as it is.
                 let first = panickedAt ?? .now
@@ -218,7 +228,7 @@ struct Machine {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
         process.arguments = [machine.program] + machine.arguments + [
-            "-smp", "4", "-m", "2G", "-display", "none", "-monitor", "none", "-no-reboot", "-net", "none",
+            "-smp", "4", "-m", memory ?? "2G", "-display", "none", "-monitor", "none", "-no-reboot", "-net", "none",
             "-drive", "if=pflash,format=raw,readonly=on,file=\(code)",
             "-drive", "if=pflash,format=raw,file=\(variables)",
             "-drive", "if=none,id=disk,format=raw,\(drive)",

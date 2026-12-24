@@ -3,13 +3,16 @@ import Core
 import KernelFoundation
 import Testing
 
+/// The memory of a test's list is not given back.
+func emptyRuns() -> MemoryRuns { MemoryRuns(in: .allocate(capacity: MemoryRuns.capacity)) }
+
 @Suite struct MemoryRunsTests {
     private func run(_ page: UInt64, _ pages: UInt64, _ isUsable: Bool = true) -> MemoryRun {
         MemoryRun(start: Address(page * 4096), pages: pages, isUsable: isUsable)
     }
 
     private func list(_ parts: [MemoryRun]) -> MemoryRuns {
-        var runs = MemoryRuns()
+        var runs = emptyRuns()
         for part in parts {
             let isIn = runs.append(part)
             #expect(isIn)

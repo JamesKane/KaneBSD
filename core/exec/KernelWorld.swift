@@ -125,6 +125,28 @@ public struct KernelWorld: World {
     @inline(__always) public func wait(_ word: borrowing Word, until isDone: (UInt64) -> Bool) {
         while !isDone(word.load(.acquiring)) { processor_pause() }
     }
-    @inline(__always) public func fence() { atomicMemoryFence(ordering: .sequentiallyConsistent) }
+    @inline(__always) public func fence() { fenceForTableWalkers() }
     public func interrupt(_ cpu: Int, _ kind: InterCpu) { sendInterrupt(to: cpu, kind) }
+}
+
+extension KernelWorld: MemoryWorld {
+    @inline(__always) public func invalidateHere(_ range: PageRange) { Arch.invalidateHere(range) }
+    @inline(__always) public func invalidateHere() { Arch.invalidateHere() }
+    @inline(__always) public var remoteInvalidation: RemoteInvalidation { Arch.remoteInvalidation }
+    @inline(__always) public func invalidateOthers(_ range: PageRange, _ cpus: CpuSet) { Arch.invalidateOthers(range, cpus) }
+
+    private func word(_ magazine: Magazine, _ word: Int) -> UnsafeMutablePointer<UInt64> {
+        precondition(word >= 0 && word < 64)
+        // Sound: a magazine is the address of 512 bytes of the kernel's memory, and the word
+        // is one of the 64.
+        return unsafe UnsafeMutablePointer<UInt64>(bitPattern: UInt(magazine.rawValue) + 8 * UInt(word))!
+    }
+    @inline(__always) public func load(_ magazine: Magazine, _ word: Int) -> UInt64 {
+        // Sound: see above. Whoever has the magazine has it alone.
+        unsafe self.word(magazine, word).pointee
+    }
+    @inline(__always) public func store(_ magazine: Magazine, _ word: Int, _ value: UInt64) {
+        // Sound: as above.
+        unsafe self.word(magazine, word).pointee = value
+    }
 }

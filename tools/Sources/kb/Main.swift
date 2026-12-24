@@ -7,6 +7,7 @@ let usage = """
 
       build    configure and build the kernel, with its build checks
       boot     build, then boot the kernel in QEMU through FreeBSD's loader.efi
+               (--memory <size>: with that much RAM, as in 256G)
       loader   build that loader from ../freebsd-src, when it is missing or old
       oracle   build stock FreeBSD, when it is missing or old, and run <script> on it
       compare  build, then run <script> on stock FreeBSD and on our kernel, and compare
@@ -46,6 +47,12 @@ let usage = """
             filter = arguments[index + 1]
             arguments.removeSubrange(index...index + 1)
         }
+        var memory: String?
+        if command == "boot", let index = arguments.firstIndex(of: "--memory") {
+            guard index + 1 < arguments.count else { throw Failure(message: "--memory needs a size") }
+            memory = arguments[index + 1]
+            arguments.removeSubrange(index...index + 1)
+        }
         var checkOnly = false
         if command == "abi", let index = arguments.firstIndex(of: "--check") {
             checkOnly = true
@@ -72,7 +79,7 @@ let usage = """
             try build(isas)
         case "boot":
             try build(isas)
-            try boot(isas)
+            try boot(isas, memory: memory)
         case "loader":
             for isa in isas { try FreeBSD(isa).buildLoaderIfNeeded() }
         case "oracle":
@@ -132,10 +139,10 @@ let usage = """
         }
     }
 
-    static func boot(_ isas: [ISA]) throws {
+    static func boot(_ isas: [ISA], memory: String? = nil) throws {
         for isa in isas {
-            try boot(Machine(isa: isa), "\(isa)")
-            if isa == .arm64 { try boot(Machine(isa: isa, name: "machine-el2", isAtEL2: true), "arm64 at EL2") }
+            try boot(Machine(isa: isa, memory: memory), "\(isa)")
+            if isa == .arm64 { try boot(Machine(isa: isa, name: "machine-el2", isAtEL2: true, memory: memory), "arm64 at EL2") }
         }
     }
 

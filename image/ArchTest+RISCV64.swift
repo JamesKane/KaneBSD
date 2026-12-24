@@ -555,8 +555,8 @@ private func testStart(_ pages: inout Pages, bootHart: HardwareId?) -> Bool {
     }
     guard wait(ticks: second, until: { arrivedCpus() == 1 }) else { return false }
     let arrival = lastArrival()
-    var isRight = arrival.area == area && arrival.threadPointer == area
-        && arrival.frame > stackTop - StackSlot.stackSize && arrival.frame <= stackTop - 16
+    var isRight = arrival.area == area && arrival.id == 1
+        && arrival.stack > stackTop - StackSlot.stackSize && arrival.stack <= stackTop - 16
         && word(area + UInt64(PERCPU_KERNEL_STACK_TOP)) == stackTop - 16
         && state(of: first) == 0 && !giveUpStart(of: HardwareId(first))
     log("  hart \(first) started, beside the boot hart \(bootHart.rawValue)")

@@ -82,36 +82,4 @@ public func startCpu(_ id: HardwareId) throws(Errno) {
 }
 
 /// What the last CPU that arrived found.
-public struct Arrival: Sendable {
-    /// Its id, read through its %gs.
-    public let id: UInt32
-    public let area: UInt
-    /// An address on its stack.
-    public let stack: UInt64
-}
-
-private let arrivedId = Atomic<UInt32>(0)
-private let arrivedStack = Atomic<UInt64>(0)
-private let arrivedArea = Atomic<UInt>(0)
-private let arrivals = Atomic<UInt32>(0)
-
-public func arrivedCpus() -> UInt32 { arrivals.load(ordering: .acquiring) }
-
-/// Only once `arrivedCpus` has counted it.
-public func lastArrival() -> Arrival {
-    Arrival(id: arrivedId.load(ordering: .relaxed), area: arrivedArea.load(ordering: .relaxed),
-            stack: arrivedStack.load(ordering: .relaxed))
-}
-
-/// Where a started CPU goes on, on its stack, with its area and interrupts masked. It says
-/// that it is there, and stops: a later job gives it work.
-@c @implementation
-public func secondary_main(_ area: UnsafeMutablePointer<percpu>) -> Never {
-    arrivedId.store(percpu_id(), ordering: .relaxed)
-    arrivedStack.store(processor_frame(), ordering: .relaxed)
-    arrivedArea.store(UInt(bitPattern: area), ordering: .relaxed)
-    // Releasing: whoever sees the count sees the three above.
-    arrivals.wrappingAdd(1, ordering: .releasing)
-    while true { cpu_wait() }
-}
 #endif

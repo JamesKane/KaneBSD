@@ -16,6 +16,7 @@ contract/abi/Record.swift	9
 core/exec/KernelWorld.swift	3
 core/exec/Pinned.swift	1
 core/exec/Platform.swift	3
+core/exec/Thread.swift	15
 core/mem/Allocate.swift	45
 core/mem/Frames.swift	33
 core/mem/KernelSpace.swift	27
@@ -29,7 +30,7 @@ foundation/Console.swift	10
 foundation/Context.swift	6
 foundation/Late.swift	11
 foundation/Panic.swift	4
-foundation/Ref.swift	8
+foundation/Ref.swift	11
 foundation/SpinLock.swift	4
 foundation/Table.swift	30
 foundation/Text.swift	1

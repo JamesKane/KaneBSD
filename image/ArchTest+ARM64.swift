@@ -595,8 +595,8 @@ private func testSecondCpu(_ pages: inout Pages) {
     passed = check(wait(1000, { arrivedCpus() == 1 }), "it arrives") && passed
     let arrival = lastArrival()
     let top = arm64_test_stack_top(0)
-    passed = check(arrival.id == 1, "with its own area") && passed
-    passed = check(arrival.stackAddress < top && arrival.stackAddress >= top - StackSlot.stackSize, "on its own stack") && passed
+    passed = check(arrival.id == 1 && arrival.area == firstArea, "with its own area") && passed
+    passed = check(arrival.stack < top && arrival.stack >= top - StackSlot.stackSize, "on its own stack") && passed
     passed = check(load(firstArea + UInt64(PERCPU_KERNEL_STACK_TOP)) == top - 16, "its area has its stack's top") && passed
     passed = check(!giveUpStart(of: first) && startBlockExpects() == UInt64(START_ARRIVED),
                    "it claimed the block") && passed

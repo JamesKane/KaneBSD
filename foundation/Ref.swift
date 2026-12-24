@@ -46,7 +46,7 @@ public protocol Counted: ~Copyable {
 
 /// One counted reference to a shared object. The last one to end destroys the object, with
 /// no context: an object whose ending must sleep needs a step of its own before that.
-@safe public struct Ref<Object: Counted & ~Copyable>: ~Copyable, @unchecked Sendable {
+@safe @frozen public struct Ref<Object: Counted & ~Copyable>: ~Copyable, @unchecked Sendable {
     private let pointer: UnsafeMutablePointer<Object>
 
     /// Moves a new object to memory of its own. Nil, and the object is gone, when there is none.
@@ -59,6 +59,24 @@ public protocol Counted: ~Copyable {
 
     // Sound: only stored. `share` has counted the reference.
     private init(sharing pointer: UnsafeMutablePointer<Object>) { unsafe self.pointer = pointer }
+
+    /// Where the object is, which stays the same as long as there is a reference.
+    // Sound: only the address.
+    public var address: UInt { unsafe UInt(bitPattern: pointer) }
+
+    /// The reference now belongs to whoever writes the address down, and `init(adopting:)`
+    /// makes it again.
+    public consuming func leak() -> UInt {
+        let address = address
+        discard self
+        return address
+    }
+
+    /// `address` came from `leak`, and nobody else will adopt it.
+    @unsafe public init(adopting address: UInt) {
+        // Sound: it was a reference's, which is still counted.
+        unsafe pointer = UnsafeMutablePointer(bitPattern: address)!
+    }
 
     public var object: Object {
         // Sound: this reference is counted, so the object outlives any borrow of it.

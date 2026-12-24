@@ -100,6 +100,24 @@ CPU_READER(sstatus, "csrr %0, sstatus")
 #undef CPU_READER
 
 /*
+ * Interrupts are masked, and are so again afterwards. Turns them on and waits for one: an
+ * interrupt that was sent before ends the wait, so none is slept through. On amd64 `sti`
+ * takes effect after the next instruction. Elsewhere `wfi` ends for an interrupt that is
+ * masked, which is then taken in between.
+ */
+static inline void
+cpu_idle_wait(void)
+{
+#if defined(__x86_64__)
+	__asm__ volatile("sti; hlt; cli" : : : "memory");
+#elif defined(__aarch64__)
+	__asm__ volatile("dsb sy; wfi; msr daifclr, #3; isb; msr daifset, #3" : : : "memory");
+#elif defined(__riscv)
+	__asm__ volatile("wfi; csrsi sstatus, 2; csrci sstatus, 2" : : : "memory");
+#endif
+}
+
+/*
  * Device registers. Each access happens once, at the size it says. Between two registers of
  * one device the order is kept. Against ordinary memory only `device_barrier` orders them.
  */

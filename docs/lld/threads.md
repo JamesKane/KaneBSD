@@ -371,12 +371,21 @@ public protocol World {                         // core/exec/World.swift has it 
     func interrupt(_ cpu: Int, _ kind: InterCpu)
 }
 public protocol ExecWorld: World {
-    associatedtype Thread                       // a handle, to a ThreadCore<Self> and its links
-    func switchTo(_ next: Thread) -> Thread     // returns the thread that was left
+    subscript(thread: ThreadRef) -> ThreadCore<Self> { borrow }     // a ThreadRef is an address, or a number
+    subscript(timer: TimerRef) -> TimerNode<Self> { borrow }
+    subscript(cpu cpu: Int) -> CpuExec<Self> { borrow }             // its run queue, timers and idle thread
+    func currentThread() -> ThreadRef
+    func switchTo(_ next: ThreadRef, _: inout Masked) -> ThreadRef  // returns the thread that was left
+    func now() -> UInt64
     func setTimer(at: UInt64?)
-    func idleWait()                             // turns interrupts on and waits, as one step
-}
+    func idleWait(_: inout Masked)              // turns interrupts on and waits, as one step
+    func exited(_ thread: ThreadRef, _: inout Masked)               // its stack is no longer in use
+}                                               // and a withLock(…, thenMasked:), and random() for preemption
+public struct Exec<W: ExecWorld> { let world: W }                   // every operation is an extension of this
 ```
+
+- A thread's timer is the first field of its `ThreadCore`, and that is the first of `Thread`. So `TimerRef(of: thread)` is the thread's address with its lowest bit set, and whoever takes a timer from the heap can tell whose it is.
+- Swift hands out a `borrow` through a protocol only for a type that must have an address, so the words of every world contain an `Atomic`.
 
 - In the kernel, `Plain` is an `Atomic` used relaxed, so it is a plain load or store, without `unsafe`. In the checker it is a plain variable, and using it without its lock is a race that is found.
 - `Lock` is a `SpinLock` that holds nothing. Its tokens and ranks are the same as everywhere.

@@ -97,8 +97,8 @@ public struct KernelWorld: World {
     }
 
     public struct Lock: ~Copyable {
-        fileprivate struct Nothing {}
-        fileprivate let lock: SpinLock<Nothing>
+        struct Nothing {}
+        let lock: SpinLock<Nothing>
     }
 
     @inline(__always) public func makeWord(_ name: StaticString, _ value: UInt64) -> Word { Word(value) }

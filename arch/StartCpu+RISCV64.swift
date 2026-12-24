@@ -62,39 +62,4 @@ public func startCpu(_ id: HardwareId) throws(Errno) {
 }
 
 /// What a started hart found when it got to Swift.
-public struct Arrival: Sendable {
-    /// Its area, from the start block, and what its tp holds.
-    public let area: UInt64
-    public let threadPointer: UInt64
-    /// A frame pointer on its stack.
-    public let frame: UInt64
-}
-
-private let arrivals = Atomic<UInt32>(0)
-private let arrivedArea = Atomic<UInt64>(0)
-private let arrivedThreadPointer = Atomic<UInt64>(0)
-private let arrivedFrame = Atomic<UInt64>(0)
-
-/// How many harts have got to `secondary_main`.
-public func arrivedCpus() -> UInt32 { arrivals.load(ordering: .acquiring) }
-
-/// Of the last one. All zero before the first.
-public func lastArrival() -> Arrival {
-    // Acquiring: the three below are those of an arrival that was counted.
-    _ = arrivedCpus()
-    return Arrival(area: arrivedArea.load(ordering: .relaxed), threadPointer: arrivedThreadPointer.load(ordering: .relaxed),
-                   frame: arrivedFrame.load(ordering: .relaxed))
-}
-
-/// Where secondary_start goes on. A later job gives it real work.
-@c @implementation
-public func secondary_main(_ area: UnsafeMutablePointer<percpu>) -> Never {
-    arrivedArea.store(UInt64(UInt(bitPattern: area)), ordering: .relaxed)
-    arrivedThreadPointer.store(riscv_read_tp(), ordering: .relaxed)
-    arrivedFrame.store(processor_frame(), ordering: .relaxed)
-    // Releasing: whoever sees the count sees the three above.
-    arrivals.wrappingAdd(1, ordering: .releasing)
-    // Interrupts are masked, and stay so.
-    while true { cpu_wait() }
-}
 #endif

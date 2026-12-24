@@ -621,7 +621,7 @@ private func testStart() {
     }
     let arrival = lastArrival()
     let tss = page(Page.firstArea) + UInt64(AMD64_AREA_GDT) + 8 * 9
-    report("start a CPU", arrivedCpus() == before + 1 && arrival.id == 1 && UInt64(arrival.area) == page(Page.firstArea)
+    report("start a CPU", arrivedCpus() == before + 1 && arrival.id == 1 && arrival.area == page(Page.firstArea)
         && arrival.stack > page(Page.firstStack) && arrival.stack < page(Page.firstStack + 4)
         && amd64_start_expected() == 0xffff_ffff_ffff_fffe && !giveUpStart(of: HardwareId(1))
         && (read(tss) >> 40) & 0xff == 0x8b)  // its TSS is loaded

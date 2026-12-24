@@ -68,38 +68,4 @@ public func startCpu(_ id: HardwareId) throws(Errno) {
 public func isPoweredOn(_ id: HardwareId) -> Bool {
     do throws(Errno) { return try firmware(0xc400_0004, id.rawValue, 0, 0) == 0 } catch { return false }
 }
-
-private let arrivals = Atomic<UInt32>(0)
-private let arrivedId = Atomic<UInt32>(0)
-private let arrivedFrame = Atomic<UInt64>(0)
-
-/// What the last CPU that arrived saw of itself: its number, from its own area, and an
-/// address on its stack.
-public struct Arrival: Sendable {
-    public let count: UInt32
-    public let id: UInt32
-    public let stackAddress: UInt64
-}
-
-/// How many CPUs have arrived.
-public func arrivedCpus() -> UInt32 {
-    // Acquiring: pairs with `secondary_main`.
-    arrivals.load(ordering: .acquiring)
-}
-
-public func lastArrival() -> Arrival {
-    // Acquiring: pairs with `secondary_main`.
-    let count = arrivals.load(ordering: .acquiring)
-    return Arrival(count: count, id: arrivedId.load(ordering: .relaxed), stackAddress: arrivedFrame.load(ordering: .relaxed))
-}
-
-/// For now a CPU says that it came, and halts with interrupts masked.
-@c @implementation
-public func secondary_main(_ area: UnsafeMutablePointer<percpu>) -> Never {
-    arrivedId.store(percpu_id(), ordering: .relaxed)
-    arrivedFrame.store(processor_frame(), ordering: .relaxed)
-    // Releasing: whoever sees the count sees the two above.
-    arrivals.wrappingAdd(1, ordering: .releasing)
-    while true { cpu_wait() }
-}
 #endif

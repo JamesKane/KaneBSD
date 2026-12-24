@@ -2,6 +2,7 @@
 import Check
 import Core
 import KernelFoundation
+import Synchronization
 
 /// The world that the checker supplies: every word is a location of the model, and every
 /// access a step of it. Made in the setup closure, as all that it makes.
@@ -12,8 +13,14 @@ public final class CheckedWorld: World {
 
     public init(_ model: Model) { self.model = model }
 
-    public struct Word: AtomicWord {
+    /// Gives a word an address. `borrow` through a protocol, as `ExecWorld`'s subscripts, takes
+    /// no type that is made of references alone.
+    struct Place: ~Copyable { private let byte = Synchronization.Atomic<UInt8>(0) }
+
+    public struct Word: AtomicWord, ~Copyable {
         let atomic: Check.Atomic<UInt64>
+        private let place = Place()
+        init(_ atomic: Check.Atomic<UInt64>) { self.atomic = atomic }
         /// For the model's last check only.
         public var value: UInt64 { atomic.value }
 
@@ -32,15 +39,17 @@ public final class CheckedWorld: World {
         }
     }
 
-    public struct Plain: PlainWord {
+    public struct Plain: PlainWord, ~Copyable {
         let plain: Check.Plain<UInt64>
+        private let place = Place()
+        init(_ plain: Check.Plain<UInt64>) { self.plain = plain }
         public var value: UInt64 { plain.value }
         public func load() -> UInt64 { plain.load() }
         public func store(_ value: UInt64) { plain.store(value) }
     }
 
-    public func makeWord(_ name: StaticString, _ value: UInt64) -> Word { Word(atomic: model.atomic("\(name)", value)) }
-    public func makePlain(_ name: StaticString, _ value: UInt64) -> Plain { Plain(plain: model.plain("\(name)", value)) }
+    public func makeWord(_ name: StaticString, _ value: UInt64) -> Word { Word(model.atomic("\(name)", value)) }
+    public func makePlain(_ name: StaticString, _ value: UInt64) -> Plain { Plain(model.plain("\(name)", value)) }
     public func makeLock(_ name: StaticString, _ rank: LockRank) -> Check.Lock { model.lock("\(name)") }
 
     public func withLock<C: Context & ~Copyable, R>(_ lock: borrowing Check.Lock, _ context: inout C, _ body: (inout Spinning) -> R) -> R {

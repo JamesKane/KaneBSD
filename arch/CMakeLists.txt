@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: BSD-2-Clause
-kane_swift_module(arch-swift MODULE Arch LAYER 1 SOURCES AddressMap.swift ArmTimer.swift BootSupport.swift CpuTable.swift
+kane_swift_module(arch-swift MODULE Arch LAYER 1 SOURCES AddressMap.swift ArmTimer.swift Arrival.swift BootSupport.swift CpuTable.swift
     CpuWords.swift DirectMap.swift EarlyConsole.swift Gic.swift Handoff.swift Hardware.swift IoApic.swift LoaderMetadata.swift
     LocalApic.swift PageTable.swift PageTable+AMD64.swift PageTable+ARM64.swift PageTable+RISCV64.swift
     Plic.swift Sbi.swift Tsc.swift Uart.swift

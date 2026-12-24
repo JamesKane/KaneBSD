@@ -80,7 +80,7 @@ The unsafe code this needs is confined to `ckpi`, counted in `unsafe.tsv`, and i
 - **ACPICA.** Charter D7 proposes our own interpreter. If that fails, ACPICA is the fallback. It asks for a far smaller interface than a filesystem does.
 - **DTrace.** CDDL, with deep hooks. Charter D9 defers it.
 - **Linux's graphics drivers on a compatibility layer,** as stock FreeBSD runs them. Refused: [09](09-accelerators.md) writes a native DRM core and native drivers (charter D14).
-- **NVIDIA's own kernel modules.** Not planned. The bet is on Nova as the reference for a native driver (charter D15).
+- **NVIDIA's own kernel modules.** Not planned. A native driver is written from the `nvidia-nova` spec (charter D15).
 - **FreeBSD's own C drivers, unported.** Tempting as a shortcut, and refused: it would make `ckpi` grow into the whole of FreeBSD's driver interface, which is exactly the stable in-kernel interface the charter declines to keep.
 
 ## Open questions

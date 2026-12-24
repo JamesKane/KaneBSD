@@ -134,7 +134,7 @@ All of these are **proposed**. None is settled until the owner says so. Each row
 | D12 | Performance bar: no more than about 5% slower than stock in a micro-benchmark, or 1% in a broad one. Enforced from M4. Before that, every gap is published | Decide when there is something to measure |
 | D13 | Swift 6.4.0, pinned, the version the idiom guide's probes ran on. Experimental features accepted: `Embedded` and `Lifetimes` | 6.4.1, after re-running the probes |
 | D14 | The DRM core and every graphics driver are native Swift, following `../AbyssBSD-v2`: no LinuxKPI, no `drm-kmod`, no `unsafe` in drivers. They are written from permissive sources and from `../chinese-wall/specs`, never from GPL source. Display starts on the firmware's framebuffer ([09](design/09-accelerators.md)) | Linux's drivers on a compatibility layer, as stock FreeBSD does: working sooner, with foreign C in the kernel where power and lifetimes matter most |
-| D15 | NVIDIA cards use a native driver with Nova as its reference. We bet that Nova is ready enough by the time those boards are brought up, to use directly where its files' licences allow, or through `../chinese-wall/specs/nvidia-nova`. NVIDIA's own kernel modules are not planned | NVIDIA's modules as a foreign module, with their own userland |
+| D15 | NVIDIA cards get a native driver written from `../chinese-wall/specs/nvidia-nova`, and from nothing else. Nova itself is GPL-2.0, so it is never read here: its facts reach us only through the wall. The bet is that Nova, and so the spec, covers enough by the time those boards are brought up. NVIDIA's own kernel modules are not planned | NVIDIA's modules as a foreign module, with their own userland |
 
 ## Milestones
 
@@ -172,5 +172,5 @@ Z1 to Z3 are written for the preferred direction. If Z0 chooses OpenZFS as a C m
 | ZFS is very large either way: a compatible rewrite is years of work on a format where a mistake loses data, and OpenZFS as a C module brings a large foreign interface | Decide from measurements (Z0). UFS carries the project until then. Read-only first; writing only after round trips with stock under power cuts |
 | Specs are drafts and firmware is closed | Corrections table; hardware-in-the-loop tests; record every surprise |
 | Every GPU driver is ours to write, and each is among the largest drivers there are | One GPU at a time, Mali first. A core that absorbs what drivers share. AbyssBSD-v2's working drivers and the specs as sources (D14) |
-| Nova is not ready when the NVIDIA boards are | Those cards run on the firmware's framebuffer until it is (D15) |
+| Nova, and so the spec written from it, does not cover enough when the NVIDIA boards are brought up | Those cards run on the firmware's framebuffer until it does (D15) |
 | Type-driven designs become too clever to change | [01](design/01-types.md) says when *not* to use a type |

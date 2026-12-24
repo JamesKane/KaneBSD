@@ -17,7 +17,7 @@ This is the direction `../AbyssBSD-v2` has already taken and proven. Its kernel 
 | Core | Ours, in Swift: files and handles, buffer sharing, fences, the display object model and its atomic commit |
 | Drivers | Ours, in Swift, with no `unsafe`, under the driver model of [08](08-drivers.md) |
 | Hardware facts | Permissive sources first, checked file by file; then `../chinese-wall/specs` |
-| NVIDIA | Nova, directly or through the wall ([below](#nvidia)) |
+| NVIDIA | A native driver from the `nvidia-nova` spec, through the wall only ([below](#nvidia)) |
 
 **Why not a new interface.** It would mean new Vulkan and GL drivers for every GPU, which is decades of Mesa's work. **Why not Linux's drivers on a compatibility layer.** It would put a large body of foreign C, with its own ideas of power, memory and lifetime, in the one part of the kernel where the charter's ideas matter most.
 
@@ -135,12 +135,11 @@ Every one of them gets from L3 what a ported driver could not be given cleanly:
 
 ## NVIDIA
 
-The bet (charter D15): by the time an NVIDIA board is brought up, Nova, the open driver being written for these cards, is far enough along to serve as the reference. Two routes, chosen then:
+The driver is native, and written **through the wall only** (charter D15). Nova, the open driver being written for these cards, is GPL-2.0. It is never read here. Its facts reach us as `../chinese-wall/specs/nvidia-nova`, which already describes identification, the Video BIOS, the firmware start-up chain, the message queues to the firmware, and the device interface that userland uses.
 
-- **Directly,** where Nova's files are under terms that allow it, checked file by file as for any other source.
-- **Through the wall,** from `../chinese-wall/specs/nvidia-nova`, which already describes identification, the Video BIOS, the firmware start-up chain, the message queues to the firmware, and the device interface that userland uses.
+The bet is on timing: that by the time an NVIDIA board is brought up, Nova has gone far enough for the spec written from it to cover a working driver. What the spec lacks is asked of the wall, not looked up.
 
-Either way the driver here is native. Most of the work on these cards is done by firmware, and the kernel's part is starting it and speaking its protocol. Until then an NVIDIA card runs on the firmware framebuffer, which on the X870E is the boot display.
+Most of the work on these cards is done by firmware, and the kernel's part is starting it and speaking its protocol. Until the driver exists, an NVIDIA card runs on the firmware framebuffer, which on the X870E is the boot display.
 
 ## Video codecs and NPUs
 
@@ -160,7 +159,7 @@ FreeBSD has no kernel interface for hardware video codecs, and none for NPUs. Th
 - **Draft specs.** Every open question in a spec is a test to run on the board. Surprises go back through that project's process.
 - **No baseline where FreeBSD has no driver** (Mali, Adreno). Those results are recorded and do not gate.
 - **The interface is defined elsewhere and moves.** We pin the version that the reference revision's ports are built against.
-- **Nova is not ready when we are.** Then the wall's route, or the cards wait on the firmware framebuffer.
+- **The `nvidia-nova` spec does not cover enough when we are ready,** because Nova itself has not got there. Then the cards wait on the firmware framebuffer.
 
 ## Open questions
 

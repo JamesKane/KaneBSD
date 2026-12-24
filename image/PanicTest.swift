@@ -29,9 +29,31 @@ private let overrunLength = Atomic<Int>(24)
     log("  overran a buffer, \(buffer[0])")
 }
 
+private let outOfRange = Atomic<Int>(16)
+
+/// One of Swift's own checks: a trap instruction, and so a panic once there are vectors.
+@inline(never) private func breakSwiftRule() {
+    let few = InlineArray<16, UInt8>(repeating: 1)
+    log("  read \(few[outOfRange.load(ordering: .relaxed)])")
+}
+
+/// Never reached. The compiler does not know that.
+private let deepest = Atomic<Int>(.max)
+
+/// Calls itself until the stack ends. The buffer and the last line keep each call's frame.
+@inline(never) private func overflowStack(_ depth: Int) -> Int {
+    var buffer = InlineArray<64, UInt64>(repeating: UInt64(depth))
+    if depth == deepest.load(ordering: .relaxed) { return 0 }
+    let below = overflowStack(depth + 1)
+    buffer[below & 63] = 1
+    return Int(buffer[depth & 63]) + below
+}
+
 func panicForTest(_ loader: borrowing LoaderMetadata) {
     if loader.isSet("kane.test", to: "panic") { panicOnPurpose(42) }
     if loader.isSet("kane.test", to: "stack") { overrunStack() }
+    if loader.isSet("kane.test", to: "trap") { breakSwiftRule() }
+    if loader.isSet("kane.test", to: "overflow") { log("  \(overflowStack(0))") }
     if loader.isSet("kane.test", to: "locked") {
         Console.whileHeld { panic("test: a panic with the console lock held") }
     }

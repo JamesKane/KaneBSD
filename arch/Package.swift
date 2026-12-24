@@ -9,7 +9,8 @@ let package = Package(
     dependencies: [.package(path: "../foundation")],
     targets: [
         .target(name: "Arch", dependencies: [.product(name: "KernelFoundation", package: "foundation")], path: ".",
-                sources: ["AddressMap.swift", "CpuTable.swift", "PageTable.swift"],
+                sources: ["AddressMap.swift", "CpuTable.swift", "PageTable.swift", "PageTable+AMD64.swift",
+                          "PageTable+ARM64.swift", "PageTable+RISCV64.swift"],
                 swiftSettings: [.strictMemorySafety(), .unsafeFlags(["-enable-testing"])]),
         .testTarget(name: "ArchTests", dependencies: ["Arch"], path: "Tests/ArchTests"),
     ],

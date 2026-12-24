@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: BSD-2-Clause
-kane_swift_module(kernel-swift MODULE Kernel LAYER 7 SOURCES ConsoleTest.swift EarlyMemory.swift FoundationTest.swift Main.swift
+kane_swift_module(kernel-swift MODULE Kernel LAYER 7 SOURCES ArchTest+AMD64.swift ArchTest+ARM64.swift ArchTest+RISCV64.swift
+    ConsoleTest.swift EarlyMemory.swift FoundationTest.swift Main.swift
     PaddingTest.swift PanicTest.swift Services.swift
   IMPORTS foundation-swift arch-swift abi-swift C_IMPORTS ArchC CFoundation CFreeBSD)
 

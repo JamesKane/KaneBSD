@@ -19,6 +19,7 @@ public func kernel_main(_ metadata: UInt64, _ kernelEnd: UInt64, _ imagePhysical
     var context = unsafe Sleepable()
     testFoundation(&context)
     testConsole()
+    testArch(loader)
     panicForTest(loader)
     log("KaneBSD: halted")
     while true { cpu_wait() }

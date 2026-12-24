@@ -152,6 +152,7 @@ KaneBSD/
 ├── image/        links one kernel per ISA, and the modules beside it
 ├── configs/      the reference configuration: GENERIC minus the published list
 ├── tests/        programs that run on both kernels, and models of concurrent code
+├── check/        the model checker those models run in, a host tool
 ├── tools/        the front-door command, generators, the oracle runner
 ├── cmake/        toolchain files and the build checks
 └── docs/

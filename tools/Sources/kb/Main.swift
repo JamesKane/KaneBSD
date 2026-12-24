@@ -15,7 +15,7 @@ let usage = """
       abi      import FreeBSD's headers and generate from them, into contract/abi/
                (--check: only compare)
       probe    check what the designs assume about the compiler (--only <text>: some probes)
-      test     build, then test the tools, the build checks, the probes and a boot
+      test     build, then test the tools, the model checker, the build checks, the probes and a boot
       clean    delete the build trees
 
     With no ISA named, a command covers all three. <script> is a file for /bin/sh, named
@@ -94,6 +94,7 @@ let usage = """
         case "test":
             try execute("swift", ["test", "--quiet", "--package-path", "tools", "--scratch-path", "build/tools"])
             try execute("swift", ["test", "--quiet", "--package-path", "foundation", "--scratch-path", "build/foundation"])
+            try execute("swift", ["test", "--quiet", "--package-path", "check", "--scratch-path", "build/check"])
             try build(isas)
             try ABI().check()
             for isa in isas { try execute("ctest", ["--preset", isa.rawValue]) }

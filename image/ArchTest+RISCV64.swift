@@ -88,7 +88,8 @@ private func setTimer(_ at: UInt64) {
     _ = riscv_sbi(0x54494D45, 0, UInt(at), 0, 0, 0)  // SBI's TIME extension
 }
 
-private func testInterrupt(_ source: InterruptSource, _ context: inout InInterrupt) {
+private func testInterrupt(_ source: InterruptSource, _ frame: inout TrapFrame, _ context: inout InInterrupt) {
+    if platform.isStarted { return platformInterrupt(source, &frame, &context) }
     if !interrupts_masked() { unmasked.wrappingAdd(1, ordering: .relaxed) }
     if isHolding.load(ordering: .relaxed) { arrivedWhileHeld.wrappingAdd(1, ordering: .relaxed) }
     switch source.vector {

@@ -46,11 +46,12 @@ public func giveUpStart(of id: HardwareId) -> Bool {
     amd64_start_give_up(id.rawValue)
 }
 
-/// Waits at least this long. The time stamp counter is taken to run at 5 GHz at most, which
-/// is rough and safe: on a slower one the wait is longer. M1's timer work measures it.
+/// Waits at least this long. Before the counter's rate is known it is taken to be 5 GHz at
+/// most, which is rough and safe: on a slower one the wait is longer.
 private func delay(microseconds: UInt64) {
+    let perMicrosecond = Tsc.frequency == 0 ? 5000 : Tsc.frequency / 1_000_000 + 1
     let start = cpu_counter()
-    while cpu_counter() &- start < microseconds * 5000 { processor_pause() }
+    while cpu_counter() &- start < microseconds * perMicrosecond { processor_pause() }
 }
 
 /// Asks the CPU with this APIC id to run the start code: INIT, and the start interrupt
@@ -60,12 +61,15 @@ private func delay(microseconds: UInt64) {
 /// APIC cannot address. `EIO` when an interrupt is not taken.
 public func startCpu(_ id: HardwareId) throws(Errno) {
     let vector = startVector.load(ordering: .acquiring)
-    let mode = amd64_apic_mode()
+    // Once the local APIC's driver runs, it says which mode is on, and where the registers
+    // are mapped.
+    let mode: UInt32 = LocalApic.isPrepared ? (LocalApic.isExtended ? 2 : 1) : amd64_apic_mode()
     guard vector != 0, mode != 0 else { throw .ENXIO }
     guard id.rawValue < (mode == 2 ? 0xffff_ffff : 0xff) else { throw .EINVAL }
     let destination = UInt32(truncatingIfNeeded: id.rawValue)
     func send(_ command: UInt32) throws(Errno) {
-        if !amd64_apic_send(destination, command) { throw .EIO }
+        let isSent = LocalApic.isPrepared ? LocalApic.command(destination, command) : amd64_apic_send(destination, command)
+        if !isSent { throw .EIO }
     }
     try send(0xc500)  // INIT, asserted
     try send(0x8500)  // and no longer

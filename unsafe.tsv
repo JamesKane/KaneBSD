@@ -1,8 +1,9 @@
 file	lines
 arch/BootSupport.swift	3
 arch/CpuTable.swift	2
+arch/CpuWords.swift	1
 arch/EarlyConsole.swift	1
-arch/LoaderMetadata.swift	26
+arch/LoaderMetadata.swift	31
 arch/PerCpu.swift	2
 arch/StartCpu+AMD64.swift	7
 arch/StartCpu+ARM64.swift	2
@@ -14,6 +15,7 @@ arch/Trap.swift	3
 contract/abi/Record.swift	9
 core/exec/KernelWorld.swift	3
 core/exec/Pinned.swift	1
+core/exec/Platform.swift	3
 core/mem/Allocate.swift	45
 core/mem/Frames.swift	33
 core/mem/KernelSpace.swift	27
@@ -41,3 +43,4 @@ image/Main.swift	6
 image/MemoryTest.swift	13
 image/PaddingTest.swift	1
 image/PanicTest.swift	1
+image/PlatformTest.swift	1

@@ -121,8 +121,8 @@ D1, D2, D5, D8, D10 and D13 are settled. The charter's other decisions are propo
 | 1 | Console and panic; the model checker | 2026-12-24 |
 | 2 | The four low-level designs, reviewed one by one and together | 2026-12-24 |
 | 3 | The shared interfaces, as code that compiles and is tested | Done, except those that only the threads need |
-| 4 | Entry, traps, per-CPU data and context switch, on each ISA; the machine graph; the checker's three additions | |
-| 5 | Frames and zones; page tables and shoot-down; controllers, timers and clocks; debugger, dump and its reader | |
+| 4 | Entry, traps, per-CPU data and context switch, on each ISA; the machine graph; the checker's three additions | 2026-12-24 |
+| 5 | Frames and zones; page tables and shoot-down; controllers, timers and clocks; debugger, dump and its reader | All but the debugger and the dump |
 | 6 | Threads and wait lists; locks that sleep; scheduler and timers; starting CPUs | |
 | 7 | The models of `threads` and `kernel-memory`, written by whoever did not write that code | |
 | 8 | The exit test | |

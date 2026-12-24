@@ -51,7 +51,7 @@ public enum Disposition { case handled, unhandled }
 ///
 /// Thin, or the compiler counts references to the empty context of each call.
 public struct TrapHandlers {
-    let interrupt: @convention(thin) (InterruptSource, inout InInterrupt) -> Void
+    let interrupt: @convention(thin) (InterruptSource, inout TrapFrame, inout InInterrupt) -> Void
     let trap: @convention(thin) (Trap, inout TrapFrame, inout InInterrupt) -> Disposition
     let nonMaskable: @convention(thin) (inout TrapFrame) -> Void
     let beforeReturn: @convention(thin) (inout TrapFrame) -> Void
@@ -59,7 +59,7 @@ public struct TrapHandlers {
     /// `nonMaskable` gets no token, so it can take no lock, and it must not log.
     /// `beforeReturn` runs as a trap returns to code that had interrupts on. It may run
     /// other threads before it returns.
-    public init(interrupt: @convention(thin) (InterruptSource, inout InInterrupt) -> Void,
+    public init(interrupt: @convention(thin) (InterruptSource, inout TrapFrame, inout InInterrupt) -> Void,
                 trap: @convention(thin) (Trap, inout TrapFrame, inout InInterrupt) -> Disposition,
                 nonMaskable: @convention(thin) (inout TrapFrame) -> Void,
                 beforeReturn: @convention(thin) (inout TrapFrame) -> Void) {
@@ -86,7 +86,7 @@ func deliver(_ trap: Trap, _ frame: inout TrapFrame, isOnThreadStack: Bool) {
     // Sound: this is where interrupts and other traps enter the kernel.
     var context = unsafe InInterrupt()
     if case .interrupt(let source) = trap {
-        trapHandlers.value.interrupt(source, &context)
+        trapHandlers.value.interrupt(source, &frame, &context)
     } else if trapHandlers.value.trap(trap, &frame, &context) == .unhandled {
         stop(trap, frame)
     }

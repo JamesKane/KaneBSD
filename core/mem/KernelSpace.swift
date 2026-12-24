@@ -386,6 +386,19 @@ public enum KernelSpace {
     }
 }
 
+/// Whether all of a range is RAM that the direct map shows.
+func directMapHolds(_ range: PhysicalRange) -> Bool {
+    let walker = KernelSpace.walker
+    let base = directMapBase.rawValue
+    var at = range.base.rawValue & ~4095
+    while at < range.base.rawValue + range.size {
+        guard at >= base, at - base < AddressMap.kernel.direct.size,
+              walker.lookUp(AddressMap.kernel.direct.start + (at - base), in: KernelTables()) != nil else { return false }
+        at += 4096
+    }
+    return true
+}
+
 // MARK: Mappings
 
 /// Address space in the dynamic region, with frames or a device behind it, and an unmapped

@@ -3,6 +3,7 @@ import Arch
 import ArchC
 import Core
 import KernelFoundation
+import Machine
 
 /// Where every port's entry code arrives, on a stack and with interrupts off.
 @c @implementation
@@ -27,6 +28,7 @@ public func kernel_main(_ metadata: UInt64, _ kernelEnd: UInt64, _ imagePhysical
     testMemory(ram, listed, &context)
     testArch(listed)
     testKernelSpace(handoff.imagePhysical, &context)
+    testPlatform(listed)
     panicForTest(listed)
     log("KaneBSD: halted")
     while true { cpu_wait() }
@@ -63,8 +65,22 @@ private func readMemory(_ handoff: Handoff, _ loader: borrowing LoaderMetadata) 
     #endif
     let image = KernelImage.current.start
     guard let end = loader.end(handoff), end > image else { panic("the loader did not say where it stopped") }
-    // Not yet here: what a devicetree reserves, and the dump area.
-    let exclusions: InlineArray<1, MemoryExclusion> = [MemoryExclusion(start: handoff.imagePhysical, bytes: end - image)]
+    // Not yet here: the dump area.
+    var exclusions = InlineArray<64, MemoryExclusion>(repeating: MemoryExclusion(start: Address(0), bytes: 0))
+    exclusions[0] = MemoryExclusion(start: handoff.imagePhysical, bytes: end - image)
+    #if !arch(x86_64)
+    var count = 1
+    do throws(Errno) {
+        try DeviceTree.reservedMemory(in: loader.deviceTree()) { range, isUnmapped in
+            if count == 64 { panic("the devicetree reserves more than 63 ranges") }
+            exclusions[count] = MemoryExclusion(start: range.base, bytes: range.size, isRam: !isUnmapped)
+            count += 1
+        }
+        log("  the devicetree reserves \(count - 1) ranges")
+    } catch {
+        // There is none, or it is damaged: then the machine graph says so.
+    }
+    #endif
     return loader.withEfiMap { map, stride in
         do throws(Errno) {
             // Sound: this is the one boot.

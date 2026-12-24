@@ -171,7 +171,17 @@ riscv_on_emergency_stack(void)
 	return (value);
 }
 
-/* What only the tests of image/ArchTest+RISCV64.swift need, with their routines (test.S). */
+/* The supervisor timer, where the hart has Sstc. */
+static inline void
+riscv_write_stimecmp(uint64_t at)
+{
+	__asm__ volatile("csrw 0x14d, %0" : : "r"(at) : "memory");
+}
+
+/*
+ * What the tests of image/ArchTest+RISCV64.swift need, with their routines (test.S). The
+ * changes of `sie` and `sip` at the end are the drivers' too.
+ */
 void riscv_test_trap(uint64_t which, uint64_t target, uint64_t *_Nonnull results);
 uint64_t riscv_test_fixup(uint64_t address);
 uint64_t riscv_test_switch(uint64_t *_Nonnull save_sp, uint64_t new_sp, void *_Nullable previous,

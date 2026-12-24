@@ -178,8 +178,9 @@ arm64_start_expected(void)
 }
 
 /*
- * What only the test at boot uses (image/ArchTest+ARM64.swift), from here on. The first
- * are the routines of probe.S.
+ * What the test at boot uses (image/ArchTest+ARM64.swift), from here on. The registers
+ * of the interrupt controller and the timers are the drivers' too. The first are the
+ * routines of probe.S.
  */
 void arm64_probe_breakpoint(uint64_t *_Nonnull in, uint64_t *_Nonnull out);
 void arm64_probe_undefined(uint64_t *_Nonnull in, uint64_t *_Nonnull out);
@@ -303,6 +304,10 @@ TEST_READER(icc_sre, "mrs %0, S3_0_C12_C12_5")
 TEST_READER(icc_pmr, "mrs %0, S3_0_C4_C6_0")
 TEST_READER(icc_igrpen1, "mrs %0, S3_0_C12_C12_7")
 TEST_READER(icc_iar1, "mrs %0, S3_0_C12_C12_0")
+TEST_READER(icc_iar0, "mrs %0, S3_0_C12_C8_0")
+TEST_READER(icc_sre_el2, "mrs %0, S3_4_C12_C9_5")
+/* The counter is not read ahead of what comes before. */
+TEST_READER(counter_ordered, "isb; mrs %0, cntvct_el0")
 #undef TEST_READER
 
 #define	TEST_WRITER(name, instruction)					\
@@ -318,6 +323,16 @@ TEST_WRITER(icc_igrpen1, "msr S3_0_C12_C12_7, %0")
 TEST_WRITER(icc_eoir1, "msr S3_0_C12_C12_1, %0")
 /* ICC_SGI1R_EL1: what was written is seen by the CPU that gets the interrupt. */
 TEST_WRITER(icc_sgi1r, "dsb ishst; msr S3_0_C12_C11_5, %0")
+/* ICC_BPR1_EL1, ICC_CTLR_EL1, ICC_SRE_EL2, ICC_EOIR0_EL1. */
+TEST_WRITER(icc_bpr1, "msr S3_0_C12_C12_3, %0")
+TEST_WRITER(icc_ctlr, "msr S3_0_C12_C12_4, %0")
+TEST_WRITER(icc_sre_el2, "msr S3_4_C12_C9_5, %0")
+TEST_WRITER(icc_eoir0, "msr S3_0_C12_C8_1, %0")
+/* The timers. With VHE at EL2, the `cntp` names reach the EL2 physical timer. */
+TEST_WRITER(cntp_ctl, "msr cntp_ctl_el0, %0")
+TEST_WRITER(cntp_cval, "msr cntp_cval_el0, %0")
+TEST_WRITER(cntv_ctl, "msr cntv_ctl_el0, %0")
+TEST_WRITER(cntv_cval, "msr cntv_cval_el0, %0")
 #undef TEST_WRITER
 
 /* Another user half. Nothing else runs on this CPU that would use the old one. */

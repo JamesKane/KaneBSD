@@ -76,7 +76,8 @@ private func noteMask() {
 
 private func sendToSelf() -> UInt64 { softwareInterrupt << 24 | 1 << (arm64_read_mpidr() & 0xf) }
 
-private func onInterrupt(_ source: InterruptSource, _ context: inout InInterrupt) {
+private func onInterrupt(_ source: InterruptSource, _ frame: inout TrapFrame, _ context: inout InInterrupt) {
+    if platform.isStarted { return platformInterrupt(source, &frame, &context) }
     noteMask()
     let id = arm64_read_icc_iar1() & 0xff_ffff
     // 1023: nothing is pending after all.
@@ -647,7 +648,7 @@ private func testGic(_ pages: inout Pages) {
 
 func testArch(_ loader: borrowing LoaderMetadata) {
     do throws(Errno) {
-        try trapHandlers.start(TrapHandlers(interrupt: { onInterrupt($0, &$1) }, trap: { onTrap($0, &$1, &$2) },
+        try trapHandlers.start(TrapHandlers(interrupt: { onInterrupt($0, &$1, &$2) }, trap: { onTrap($0, &$1, &$2) },
                                             nonMaskable: { _ in }, beforeReturn: { beforeReturn(&$0) }))
     } catch {
         return report("trap handlers", false)

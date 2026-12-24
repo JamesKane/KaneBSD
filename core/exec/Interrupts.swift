@@ -16,5 +16,7 @@ func interCpuInterrupt(_ kinds: InterCpuSet, _ context: inout InInterrupt) {
 /// token, and no lock may be taken.
 func stopHere(_ frame: inout trap_frame) {}
 
-/// `Platform` fills this in. Until then there is one CPU, and nobody to interrupt.
-func sendInterrupt(to cpu: Int, _ kind: InterCpu) {}
+/// Until `Platform` has started there is one CPU, and nobody to interrupt.
+func sendInterrupt(to cpu: Int, _ kind: InterCpu) {
+    if platform.isStarted { platform.value.send(kind, to: cpu) }
+}

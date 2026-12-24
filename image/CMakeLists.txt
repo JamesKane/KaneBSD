@@ -1,8 +1,43 @@
 # SPDX-License-Identifier: BSD-2-Clause
-kane_swift_module(kernel-swift MODULE Kernel LAYER 7 SOURCES ArchTest+AMD64.swift ArchTest+ARM64.swift ArchTest+RISCV64.swift
+# The graph of the machine that ./kb starts, from tests/corpus/, for PlatformTest.swift.
+set(_corpus "${PROJECT_SOURCE_DIR}/tests/corpus")
+set(_expected "${CMAKE_CURRENT_BINARY_DIR}/ExpectedGraph.swift")
+if(KANE_ISA STREQUAL "amd64")
+  set(_graphs amd64-q35-acpi amd64-q35-acpi)
+elseif(KANE_ISA STREQUAL "arm64")
+  set(_graphs arm64-virt-acpi arm64-virt-el2-acpi)
+else()
+  set(_graphs riscv64-virt-dt riscv64-virt-dt)
+endif()
+list(GET _graphs 0 _graph)
+list(GET _graphs 1 _graph_el2)
+file(READ "${_corpus}/${_graph}.graph" _text)
+file(READ "${_corpus}/${_graph_el2}.graph" _text_el2)
+if(KANE_ISA STREQUAL "riscv64")
+  # The corpus is of QEMU's own tree. The kernel sees what OpenSBI has made of it: the flash is
+  # off limits, and the PLIC's contexts for M-mode are gone.
+  string(REPLACE "flash@20000000\n" "flash@20000000 [disabled]\n" _text "${_text}")
+  foreach(_intc 5 7 9 11)
+    string(REPLACE "-> #${_intc} line 11 as-is <0xb>" "-> #${_intc} no line as-is <0xffffffff>" _text "${_text}")
+  endforeach()
+  set(_text_el2 "${_text}")
+endif()
+file(CONFIGURE OUTPUT "${_expected}" @ONLY CONTENT "// SPDX-License-Identifier: BSD-2-Clause
+// Made from tests/corpus/ by image/CMakeLists.txt.
+let expectedGraph: StaticString = #\"\"\"
+@_text@\"\"\"#
+let expectedGraphAtEL2: StaticString = #\"\"\"
+@_text_el2@\"\"\"#
+")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_corpus}/${_graph}.graph" "${_corpus}/${_graph_el2}.graph")
+
+# Sources are given from this directory.
+file(RELATIVE_PATH _expected_source "${CMAKE_CURRENT_SOURCE_DIR}" "${_expected}")
+
+kane_swift_module(kernel-swift MODULE Kernel LAYER 7 SOURCES "${_expected_source}" ArchTest+AMD64.swift ArchTest+ARM64.swift ArchTest+RISCV64.swift
     ConsoleTest.swift FoundationTest.swift KernelSpaceTest.swift Main.swift MemoryTest.swift
-    PaddingTest.swift PanicTest.swift Services.swift
-  IMPORTS foundation-swift arch-swift core-swift abi-swift C_IMPORTS ArchC CFoundation CFreeBSD)
+    PaddingTest.swift PanicTest.swift PlatformTest.swift Services.swift
+  IMPORTS foundation-swift arch-swift machine-swift core-swift abi-swift C_IMPORTS ArchC CFoundation CFreeBSD)
 
 # FreeBSD's loader refuses a kernel that has no dynamic section, and lld writes one into
 # a fixed-address image only when a shared library is linked. So there is an empty one,
@@ -19,7 +54,7 @@ add_custom_target(empty-library DEPENDS "${_empty}")
 file(GLOB _assembly CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/arch/${KANE_ISA}/*.S")
 add_executable(kernel ${_assembly})
 target_include_directories(kernel PRIVATE "${PROJECT_SOURCE_DIR}/arch/include")
-target_link_libraries(kernel PRIVATE kernel-swift core-swift foundation-swift arch-swift abi-swift arch-memory --as-needed "${_empty}")
+target_link_libraries(kernel PRIVATE kernel-swift core-swift machine-swift foundation-swift arch-swift abi-swift arch-memory --as-needed "${_empty}")
 set(_script "${CMAKE_CURRENT_SOURCE_DIR}/kernel.ld")
 # --hash-style=sysv: the loader looks symbols up in the old hash table only.
 # --orphan-handling: every section is placed on purpose, or the link fails.

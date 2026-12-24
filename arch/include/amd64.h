@@ -260,6 +260,25 @@ amd64_compiler_barrier(void)
 	__asm__ volatile("" : : : "memory");
 }
 
+/* `rdtsc` may run ahead of the instructions before it. */
+static inline uint64_t
+amd64_rdtsc_ordered(void)
+{
+	uint32_t low, high;
+
+	__asm__ volatile("lfence; rdtsc" : "=a"(low), "=d"(high) : : "memory");
+	return ((uint64_t)high << 32 | low);
+}
+
+static inline uint32_t
+amd64_inl(uint16_t port)
+{
+	uint32_t value;
+
+	__asm__ volatile("inl %1, %0" : "=a"(value) : "Nd"(port));
+	return (value);
+}
+
 static inline uint8_t
 amd64_inb(uint16_t port)
 {

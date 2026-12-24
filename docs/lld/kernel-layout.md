@@ -202,7 +202,7 @@ public struct PageFault { let address: UInt64; let wanted: Wanted; let isFromUse
 public struct InterruptSource { let vector: UInt32 }    // amd64: the vector. riscv64: the cause. arm64: 0 for IRQ, 1 for FIQ
 
 public struct TrapHandlers {                    // `@convention(thin)`: an ordinary stored function is counted at each call
-    var interrupt: (InterruptSource, inout InInterrupt) -> Void
+    var interrupt: (InterruptSource, inout TrapFrame, inout InInterrupt) -> Void   // the frame is for a stop, where that is no NMI
     var trap: (Trap, inout TrapFrame, inout InInterrupt) -> Disposition         // .handled, .unhandled
     var nonMaskable: (inout TrapFrame) -> Void                                  // no token, so it can take no lock
     var beforeReturn: (inout TrapFrame) -> Void                                 // threads' preemption check

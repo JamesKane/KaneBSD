@@ -1,6 +1,6 @@
 # LLD: `machine-graph`
 
-*Accepted by the owner on 2026-12-24, with every recommendation at its end. The graph is built. The controllers, timers and UARTs are not.* M1. High-level design: [03 Machine graph](../design/03-machine-graph.md).
+*Accepted by the owner on 2026-12-24, with every recommendation at its end. Built.* M1. High-level design: [03 Machine graph](../design/03-machine-graph.md).
 
 **Purpose.** Turn firmware's description into one table of blocks and one of edges, and say when a block may be started. M1 needs it for CPUs, interrupt controllers, timers and the console on QEMU. The shape must hold for the boards.
 
@@ -239,6 +239,12 @@ public func usePsci(_ call: PsciCall)                   // smc or hvc, from the 
 - `hw.uart.console` counts on a machine with a devicetree too, before `stdout-path`.
 - Edges to a disabled block, to a CPU, or to the interrupts of an unknown controller hold nothing up, and count for no cycle.
 - An interrupt line of the PC that firmware overrides without giving its polarity or trigger is taken for rising edges. ACPI's own line is an exception to that, which M6 has to add with ACPI's events.
+- The settings and the devicetree are passed as `RawSpan`, and an empty one means that there is none. An optional span that the kernel hands on makes code that counts references.
+- `Platform` drops what is sent to a CPU that has not run `startHere`. An NMI to an amd64 CPU without vectors would reset the machine.
+- 20,000 interrupts of one line within a second are a storm, and the line is masked. So is a line that nobody has, at its first interrupt.
+- A stop is an NMI on amd64. On arm64 and riscv64 it is an ordinary interrupt, so a CPU that masks interrupts stops only afterwards. The interrupt handler gets the trap's frame for it.
+- Firmware's tables are read through the direct map. One that lies outside of RAM is mapped for good.
+- Not tested, because QEMU has none: more than one range of GIC redistributors, redistributors with virtual LPIs, a 16550 in memory with wide registers, non-maskable lines that fire, and every barrier.
 - The corpus has two boards. Every other one in FreeBSD's sources includes a file that is under the GPL alone.
 
 ## Jobs

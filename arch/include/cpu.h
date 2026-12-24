@@ -99,6 +99,41 @@ CPU_READER(sstatus, "csrr %0, sstatus")
 #endif
 #undef CPU_READER
 
+/*
+ * Device registers. Each access happens once, at the size it says. Between two registers of
+ * one device the order is kept. Against ordinary memory only `device_barrier` orders them.
+ */
+#define	DEVICE_ACCESS(bits)						\
+static inline uint##bits##_t						\
+device_read##bits(uint64_t address)					\
+{									\
+	return (*(volatile uint##bits##_t *)address);			\
+}									\
+static inline void							\
+device_write##bits(uint64_t address, uint##bits##_t value)		\
+{									\
+	*(volatile uint##bits##_t *)address = value;			\
+}
+DEVICE_ACCESS(8)
+DEVICE_ACCESS(16)
+DEVICE_ACCESS(32)
+DEVICE_ACCESS(64)
+#undef DEVICE_ACCESS
+
+/* What was written before, to memory or to a device, is done before what comes after. */
+static inline void
+device_barrier(void)
+{
+#if defined(__x86_64__)
+	/* A write of the APIC's MSRs waits for no `mfence` alone (Intel SDM 3, 11.12.3). */
+	__asm__ volatile("mfence; lfence" : : : "memory");
+#elif defined(__aarch64__)
+	__asm__ volatile("dsb sy" : : : "memory");
+#elif defined(__riscv)
+	__asm__ volatile("fence iorw, iorw" : : : "memory");
+#endif
+}
+
 #if defined(__riscv)
 static inline void
 riscv_disable_each_interrupt(void)

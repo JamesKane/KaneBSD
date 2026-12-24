@@ -155,8 +155,7 @@ func resolved<R>(_ firmware: Firmware, corrections: [CorrectionEntry] = [],
     let order = Copy(Array((firmware.order ?? "").utf8))
     let machine = try resolveMachine(
         isa: firmware.isa, bootCpu: firmware.bootCpu, rsdp: rsdp,
-        console: firmware.console == nil ? nil : console.span, order: firmware.order == nil ? nil : order.span,
-        deviceTree: firmware.deviceTree == nil ? nil : tree.span, memory: memory, corrections: corrections.span)
+        console: console.span, order: order.span, deviceTree: tree.span, memory: memory, corrections: corrections.span)
     return try withExtendedLifetime((tree, console, order)) { try body(machine) }
 }
 

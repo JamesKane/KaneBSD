@@ -20,12 +20,14 @@ private enum Firmware: Equatable { case acpi, deviceTree }
 ///
 /// `bootCpu` is the hardware id that L1 reads from the running CPU, or on riscv64 the
 /// loader's record of the boot hart. `rsdp`, `console` and `order` are the loader's
-/// settings `acpi.rsdp`, `hw.uart.console` and `kern.cfg.order`.
+/// settings `acpi.rsdp`, `hw.uart.console` and `kern.cfg.order`. An empty span for a
+/// setting, or for the devicetree, means that there is none: an optional span that the
+/// kernel hands on would make code that counts references.
 ///
 /// `ENXIO` when there is no description, `ENOMEM` when there is no memory for the tables.
 /// With `faults.isFatal` the machine cannot run.
 public func resolveMachine<Memory: FirmwareMemory & ~Copyable>(
-    isa: Isa, bootCpu: UInt64, rsdp: Address<Physical>?, console: RawSpan?, order: RawSpan?, deviceTree: RawSpan?,
+    isa: Isa, bootCpu: UInt64, rsdp: Address<Physical>?, console: RawSpan, order: RawSpan, deviceTree: RawSpan,
     memory: borrowing Memory) throws(Errno) -> Resolved {
     let table: [0 of CorrectionEntry] = []
     return try resolveMachine(isa: isa, bootCpu: bootCpu, rsdp: rsdp, console: console, order: order,
@@ -34,15 +36,10 @@ public func resolveMachine<Memory: FirmwareMemory & ~Copyable>(
 
 /// The same, with a table of corrections that a test gives.
 func resolveMachine<Memory: FirmwareMemory & ~Copyable>(
-    isa: Isa, bootCpu: UInt64, rsdp: Address<Physical>?, console: RawSpan?, order: RawSpan?, deviceTree: RawSpan?,
+    isa: Isa, bootCpu: UInt64, rsdp: Address<Physical>?, console: RawSpan, order: RawSpan, deviceTree: RawSpan,
     memory: borrowing Memory, corrections: Span<CorrectionEntry>) throws(Errno) -> Resolved {
-    var setting: ConsoleSetting?
-    var isConsoleBad = false
-    if let console {
-        setting = ConsoleSetting(console)
-        // An empty setting is none.
-        isConsoleBad = setting == nil && console.byteCount > 0
-    }
+    let setting = ConsoleSetting(console)
+    let isConsoleBad = setting == nil && console.byteCount > 0
 
     var sources = InlineArray<2, Firmware?>(repeating: nil)
     switch isa {
@@ -51,16 +48,14 @@ func resolveMachine<Memory: FirmwareMemory & ~Copyable>(
     case .arm64:
         // As stock: `kern.cfg.order` names what is preferred, and ACPI otherwise is.
         sources = [.acpi, .deviceTree]
-        if let order {
-            var start = 0
-            while start < order.byteCount {
-                var end = start
-                while end < order.byteCount, order.byte(end) != 0x2c { end += 1 }
-                let word = order.extracting(start..<end)
-                if word.matches("fdt") { sources = [.deviceTree, .acpi] }
-                if word.matches("fdt") || word.matches("acpi") { break }
-                start = end + 1
-            }
+        var start = 0
+        while start < order.byteCount {
+            var end = start
+            while end < order.byteCount, order.byte(end) != 0x2c { end += 1 }
+            let word = order.extracting(start..<end)
+            if word.matches("fdt") { sources = [.deviceTree, .acpi] }
+            if word.matches("fdt") || word.matches("acpi") { break }
+            start = end + 1
         }
     }
 
@@ -79,7 +74,7 @@ func resolveMachine<Memory: FirmwareMemory & ~Copyable>(
             }
             sizes = count.sizes
         case .deviceTree:
-            guard let deviceTree else { continue }
+            guard deviceTree.byteCount > 0 else { continue }
             var count = try Description()
             do throws(Errno) {
                 try DeviceTree.parse(deviceTree, isa: isa, console: setting, into: &count)
@@ -101,7 +96,6 @@ func resolveMachine<Memory: FirmwareMemory & ~Copyable>(
                 throw .ENXIO
             }
         case .deviceTree:
-            guard let deviceTree else { throw .ENXIO }
             try DeviceTree.parse(deviceTree, isa: isa, console: setting, into: &description)
         }
         apply(corrections, to: &description)

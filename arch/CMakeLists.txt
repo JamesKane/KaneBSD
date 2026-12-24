@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: BSD-2-Clause
-kane_swift_module(arch-swift MODULE Arch LAYER 1 SOURCES AddressMap.swift BootSupport.swift CpuTable.swift DirectMap.swift EarlyConsole.swift Handoff.swift
-    Hardware.swift LoaderMetadata.swift PageTable.swift PageTable+AMD64.swift PageTable+ARM64.swift PageTable+RISCV64.swift
+kane_swift_module(arch-swift MODULE Arch LAYER 1 SOURCES AddressMap.swift ArmTimer.swift BootSupport.swift CpuTable.swift
+    CpuWords.swift DirectMap.swift EarlyConsole.swift Gic.swift Handoff.swift Hardware.swift IoApic.swift LoaderMetadata.swift
+    LocalApic.swift PageTable.swift PageTable+AMD64.swift PageTable+ARM64.swift PageTable+RISCV64.swift
+    Plic.swift Sbi.swift Tsc.swift Uart.swift
     PerCpu.swift Stack.swift StartCpu+AMD64.swift StartCpu+ARM64.swift StartCpu+RISCV64.swift
     Trap.swift Trap+AMD64.swift Trap+ARM64.swift Trap+RISCV64.swift
     ../contract/abi/generated/Constants-CLoader.swift

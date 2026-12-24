@@ -68,96 +68,104 @@ import KernelFoundation
         unsafe UnsafeRawPointer(bitPattern: UInt(address &+ shift))
     }
 
-    /// Whether the loader's environment, which `loader.conf` fills, has `name` set to `value`.
-    public func isSet(_ name: StaticString, to value: StaticString) -> Bool {
-        // Sound: only compared.
-        guard unsafe start != nil else { return false }
+    /// The eight bytes of the metadata record `type`, or nil when there is none.
+    private func metadata(_ type: UInt64) -> UInt64? {
         var found: UInt64?
         _ = forEach { record in
-            if record.type == LoaderRecord.MODINFO_METADATA | LoaderRecord.MODINFOMD_ENVP {
+            if record.type == LoaderRecord.MODINFO_METADATA | type, record.size == 8 {
                 found = load(UInt64.self, at: record.offset)
             }
         }
-        // Sound: the environment is `name=value` strings, each with a zero byte at its end,
-        // and one more zero byte after the last.
-        guard let found, let environment = unsafe bytes(at: found) else { return false }
-        var offset = 0
-
-        /// Passes the bytes of `text`, when they are next.
-        func take(_ text: StaticString) -> Bool {
-            for index in 0..<text.utf8CodeUnitCount {
-                // Sound: a zero byte ends the match, so nothing past a string's end is read.
-                guard unsafe environment.load(fromByteOffset: offset, as: UInt8.self) == text.utf8Start[index] else { return false }
-                offset += 1
-            }
-            return true
-        }
-        /// The next byte, which is then passed.
-        func next() -> UInt8 {
-            defer { offset += 1 }
-            // Sound: the caller stops at the zero byte of a string, or of the environment.
-            return unsafe environment.load(fromByteOffset: offset, as: UInt8.self)
-        }
-
-        while offset < Self.limit {
-            let first = offset
-            if take(name), next() == 0x3d, take(value), next() == 0 { return true }
-            offset = first
-            if next() == 0 { return false }
-            while next() != 0 {}
-        }
-        return false
+        return found
     }
 
-    /// The number that the loader's environment has `name` set to, after `prefix`. Nil when
-    /// it is not set to that.
-    public func number(of name: StaticString, after prefix: StaticString = "") -> UInt64? {
+    /// The value of `name` in the loader's environment, which `loader.conf` and the loader
+    /// itself fill. Empty when it is not set.
+    @_lifetime(borrow self)
+    public borrowing func setting(_ name: StaticString) -> RawSpan {
         // Sound: only compared.
-        guard unsafe start != nil else { return nil }
-        var found: UInt64?
-        _ = forEach { record in
-            if record.type == LoaderRecord.MODINFO_METADATA | LoaderRecord.MODINFOMD_ENVP {
-                found = load(UInt64.self, at: record.offset)
-            }
-        }
-        // Sound: as in `isSet`.
-        guard let found, let environment = unsafe bytes(at: found) else { return nil }
+        guard unsafe start != nil else { return RawSpan() }
+        let found = metadata(LoaderRecord.MODINFOMD_ENVP)
+        // Sound: the environment is `name=value` strings, each with a zero byte at its end,
+        // and one more zero byte after the last.
+        guard let found, let environment = unsafe bytes(at: found) else { return RawSpan() }
         var offset = 0
-
         /// The next byte, which is then passed.
         func next() -> UInt8 {
             defer { offset += 1 }
             // Sound: the caller stops at the zero byte of a string, or of the environment.
             return unsafe environment.load(fromByteOffset: offset, as: UInt8.self)
         }
-        /// Passes the bytes of `text`, when they are next.
-        func take(_ text: StaticString) -> Bool {
-            for index in 0..<text.utf8CodeUnitCount {
+        /// Passes the bytes of `name` and an equals sign, when they are next.
+        func takeName() -> Bool {
+            for index in 0..<name.utf8CodeUnitCount {
                 // Sound: a zero byte ends the match, so nothing past a string's end is read.
-                guard unsafe environment.load(fromByteOffset: offset, as: UInt8.self) == text.utf8Start[index] else { return false }
+                guard unsafe environment.load(fromByteOffset: offset, as: UInt8.self) == name.utf8Start[index] else { return false }
                 offset += 1
             }
-            return true
+            return next() == 0x3d
         }
 
         while offset < Self.limit {
             let first = offset
-            if take(name), next() == 0x3d, take(prefix) {
-                var number: UInt64 = 0
-                var digits = 0
-                var byte = next()
-                while byte >= 0x30, byte <= 0x39, digits < 19 {
-                    number = number * 10 + UInt64(byte - 0x30)
-                    digits += 1
-                    byte = next()
-                }
-                if byte == 0, digits > 0 { return number }
+            if takeName() {
+                let value = offset
+                while next() != 0 { if offset >= Self.limit { return RawSpan() } }
+                // Sound: those bytes are the value, in memory that the caller of `init`
+                // vouches for.
+                let span = unsafe RawSpan(_unsafeStart: environment + value, byteCount: offset - 1 - value)
+                // Sound: it stays as long as this list is used.
+                return unsafe _overrideLifetime(span, borrowing: self)
             }
             offset = first
-            if next() == 0 { return nil }
+            if next() == 0 { return RawSpan() }
             while next() != 0 {}
         }
-        return nil
+        return RawSpan()
+    }
+
+    /// Whether the loader's environment has `name` set to `value`.
+    public func isSet(_ name: StaticString, to value: StaticString) -> Bool {
+        let found = setting(name)
+        guard found.byteCount == value.utf8CodeUnitCount else { return false }
+        for index in 0..<value.utf8CodeUnitCount {
+            // Sound: a StaticString's pointer is to that many bytes.
+            if unsafe found.unsafeLoad(fromByteOffset: index, as: UInt8.self) != value.utf8Start[index] { return false }
+        }
+        return true
+    }
+
+    /// The number that `name` is set to, after `prefix`: decimal, or "0x" and hexadecimal
+    /// digits. Nil when it is not set to that.
+    public func number(of name: StaticString, after prefix: StaticString = "") -> UInt64? {
+        let text = setting(name)
+        func byte(_ at: Int) -> UInt8 { at < text.byteCount ? text.load(fromByteOffset: at, as: UInt8.self) : 0 }
+        for index in 0..<prefix.utf8CodeUnitCount {
+            // Sound: a StaticString's pointer is to that many bytes.
+            if unsafe byte(index) != prefix.utf8Start[index] { return nil }
+        }
+        var index = prefix.utf8CodeUnitCount
+        var base: UInt64 = 10
+        if byte(index) == 0x30, byte(index + 1) | 0x20 == 0x78 {
+            base = 16
+            index += 2
+        }
+        guard index < text.byteCount else { return nil }
+        var value: UInt64 = 0
+        while index < text.byteCount {
+            let digit: UInt64
+            switch byte(index) {
+            case let character where character >= 0x30 && character <= 0x39: digit = UInt64(character - 0x30)
+            case let character where character | 0x20 >= 0x61 && character | 0x20 <= 0x66: digit = UInt64(character | 0x20) - 0x61 + 10
+            default: return nil
+            }
+            let (product, first) = value.multipliedReportingOverflow(by: base)
+            let (sum, second) = product.addingReportingOverflow(digit)
+            if digit >= base || first || second { return nil }
+            value = sum
+            index += 1
+        }
+        return value
     }
 
     /// Calls `body` with the descriptors of the EFI memory map, and how far apart they are.
@@ -192,14 +200,34 @@ import KernelFoundation
         if handoff.kernelEnd != 0 { return handoff.kernelEnd }
         // Sound: only compared.
         guard unsafe start != nil else { return nil }
-        var end: UInt64?
-        _ = forEach { record in
-            if record.type == LoaderRecord.MODINFO_METADATA | LoaderRecord.MODINFOMD_KERNEND, record.size == 8 {
-                end = load(UInt64.self, at: record.offset)
-            }
-        }
-        return end
+        return metadata(LoaderRecord.MODINFOMD_KERNEND)
     }
+
+    #if !arch(x86_64)
+    /// The devicetree that the loader passed, where it put it. Empty when there is
+    /// none, or what is there is not one.
+    @_lifetime(borrow self)
+    public borrowing func deviceTree() -> RawSpan {
+        // Sound: only compared.
+        guard unsafe start != nil else { return RawSpan() }
+        // MODINFOMD_DTBP of the port's sys/include/metadata.h, which is not imported.
+        #if arch(arm64)
+        let wanted: UInt64 = 0x1002
+        #else
+        let wanted: UInt64 = 0x1001
+        #endif
+        // Sound: the loader left a devicetree at that address, or nothing.
+        guard let address = metadata(wanted), address != 0, let tree = unsafe bytes(at: address) else { return RawSpan() }
+        // Sound: a devicetree starts with its magic number and its size, both big-endian.
+        let (magic, size) = unsafe (UInt32(bigEndian: tree.loadUnaligned(as: UInt32.self)),
+                                    Int(UInt32(bigEndian: tree.loadUnaligned(fromByteOffset: 4, as: UInt32.self))))
+        guard magic == 0xd00d_feed, size >= 40, size <= 2 << 20 else { return RawSpan() }
+        // Sound: the header says that the tree has that many bytes.
+        let span = unsafe RawSpan(_unsafeStart: tree, byteCount: size)
+        // Sound: the loader's memory stays.
+        return unsafe _overrideLifetime(span, borrowing: self)
+    }
+    #endif
 
     #if arch(riscv64)
     /// The hart that the loader ran on, as firmware told it. Nil when it did not.

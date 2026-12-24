@@ -160,7 +160,8 @@ private func record(_ trap: Trap) {
     amd64_set_seen(1)
 }
 
-private func onInterrupt(_ source: InterruptSource, _ context: inout InInterrupt) {
+private func onInterrupt(_ source: InterruptSource, _ frame: inout TrapFrame, _ context: inout InInterrupt) {
+    if platform.isStarted { return platformInterrupt(source, &frame, &context) }
     checkHandlerState()
     if source.vector == 0x40 {
         vectorSeen.store(source.vector, ordering: .relaxed)
@@ -173,6 +174,7 @@ private func onInterrupt(_ source: InterruptSource, _ context: inout InInterrupt
 }
 
 private func onNonMaskable(_ frame: inout TrapFrame) {
+    if platform.isStarted { return testNonMaskable(&frame) }
     checkHandlerState()
     check(gsBase() == bootArea())
     record(.nonMaskable)

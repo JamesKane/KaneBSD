@@ -1,2 +1,146 @@
 // SPDX-License-Identifier: BSD-2-Clause
 import KernelFoundation
+
+/// arm64's tables with 4 KiB pages: the VMSAv8-64 descriptors of the Arm manual, D8.
+/// The same for EL1 and, with VHE, for EL2.
+public struct ARM64PageTable: PageTableLayout {
+    // MAIR's indexes, as in arm64.h. The kernel's test compares the two.
+    public static var deviceIndex: UInt64 { 0 }
+    public static var normalIndex: UInt64 { 1 }
+    public static var nonCachedIndex: UInt64 { 2 }
+
+    private static var valid: UInt64 { 1 }
+    /// At level 0 a page, above it a table. Clear in a block.
+    private static var tableOrPage: UInt64 { 1 << 1 }
+    /// AP[1] and AP[2].
+    private static var userBit: UInt64 { 1 << 6 }
+    private static var readOnly: UInt64 { 1 << 7 }
+    private static var innerShareable: UInt64 { 3 << 8 }
+    private static var accessed: UInt64 { 1 << 10 }
+    private static var notGlobal: UInt64 { 1 << 11 }
+    private static var neverPrivileged: UInt64 { 1 << 53 }
+    private static var neverUser: UInt64 { 1 << 54 }
+    private static var addressBits: UInt64 { 0x0000_ffff_ffff_f000 }
+
+    private let addressLimit: UInt64
+
+    /// `physicalAddressBits` is what ID_AA64MMFR0_EL1 says. More than 48 are not used.
+    public init(physicalAddressBits: Int) {
+        addressLimit = 1 << UInt64(min(max(physicalAddressBits, 32), 48))
+    }
+
+    public var topLevel: Int { 3 }
+
+    public func isLeafAllowed(at level: Int) -> Bool { level >= 0 && level <= 2 }
+
+    public func leaf(_ at: Address<Physical>, level: Int, _ access: Access,
+                     _ type: MemoryType) throws(Errno) -> PageTableEntry {
+        guard isLeafAllowed(at: level), at.isAligned(to: span(at: level)), at.rawValue < addressLimit else { throw .EINVAL }
+        let index = switch type {
+        case .normal: Self.normalIndex
+        case .writeCombining: Self.nonCachedIndex
+        case .device: Self.deviceIndex
+        }
+        // Shareability counts for normal memory only, and is harmless elsewhere.
+        var bits = at.rawValue | Self.valid | Self.accessed | Self.innerShareable | index << 2
+        if level == 0 { bits |= Self.tableOrPage }
+        if !access.isGlobal { bits |= Self.notGlobal }
+        if access.isUser { bits |= Self.userBit }
+        if access.protection != .readWrite { bits |= Self.readOnly }
+        // Only the one side that the mapping is for may execute it, and never if writable.
+        if access.protection != .readExecute {
+            bits |= Self.neverPrivileged | Self.neverUser
+        } else {
+            bits |= access.isUser ? Self.neverPrivileged : Self.neverUser
+        }
+        return PageTableEntry(bits: bits)
+    }
+
+    public func table(_ at: Address<Physical>) -> PageTableEntry {
+        PageTableEntry(bits: at.rawValue & Self.addressBits | Self.tableOrPage | Self.valid)
+    }
+
+    public func decode(_ entry: PageTableEntry, level: Int) -> EntryKind {
+        let bits = entry.bits
+        guard bits & Self.valid != 0 else { return .none }
+        if level > 0, bits & Self.tableOrPage != 0 { return .table(Address(bits & Self.addressBits)) }
+        // At level 0 the other form is reserved, and above level 2 there are no blocks.
+        guard level == 0 ? bits & Self.tableOrPage != 0 : isLeafAllowed(at: level) else { return .none }
+        let isUser = bits & Self.userBit != 0
+        let never = isUser ? Self.neverUser : Self.neverPrivileged
+        let protection: Access.Protection = bits & Self.readOnly == 0 ? .readWrite
+            : bits & never != 0 ? .read : .readExecute
+        let type: MemoryType = switch bits >> 2 & 7 {
+        case Self.normalIndex: .normal
+        case Self.nonCachedIndex: .writeCombining
+        default: .device
+        }
+        return .leaf(Address(bits & Self.addressBits & ~(span(at: level) - 1)),
+                     Access(protection, isUser: isUser, isGlobal: bits & Self.notGlobal == 0), type)
+    }
+}
+
+#if arch(arm64) && hasFeature(Embedded)
+import ArchC
+
+public typealias KernelPageTable = ARM64PageTable
+
+/// The layout with what the running CPU can do.
+public func currentPageTableLayout() -> KernelPageTable {
+    // ID_AA64MMFR0_EL1.PARange.
+    let bits = switch arm64_memory_features() & 0xf {
+    case 0: 32
+    case 1: 36
+    case 2: 40
+    case 3: 42
+    case 4: 44
+    default: 48
+    }
+    return ARM64PageTable(physicalAddressBits: bits)
+}
+
+/// After entries were made valid: the walker sees them.
+@inline(__always) public func publish(_ range: PageRange) {
+    arm64_dsb_ishst()
+    arm64_isb()
+}
+
+/// Above this many pages, forgetting everything is cheaper.
+private var pageByPageLimit: Int { 256 }
+
+private func operand(_ range: PageRange, _ page: Int) -> UInt64 {
+    (range.start.rawValue >> 12 &+ UInt64(page)) & (1 << 44 - 1)
+}
+
+public func invalidateHere(_ range: PageRange) {
+    arm64_dsb_nshst()
+    if range.pages > pageByPageLimit {
+        arm64_tlbi_all_here()
+    } else {
+        for page in 0..<range.pages { arm64_tlbi_page_here(operand(range, page)) }
+    }
+    arm64_dsb_nsh()
+    arm64_isb()
+}
+
+public func invalidateHere() {
+    arm64_dsb_nshst()
+    arm64_tlbi_all_here()
+    arm64_dsb_nsh()
+    arm64_isb()
+}
+
+public var remoteInvalidation: RemoteInvalidation { .direct }
+
+/// The instruction is broadcast, so `cpus` is not needed. This CPU is included.
+public func invalidateOthers(_ range: PageRange, _ cpus: CpuSet) {
+    arm64_dsb_ishst()
+    if range.pages > pageByPageLimit {
+        arm64_tlbi_all_shared()
+    } else {
+        for page in 0..<range.pages { arm64_tlbi_page_shared(operand(range, page)) }
+    }
+    arm64_dsb_ish()
+    arm64_isb()
+}
+#endif

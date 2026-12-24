@@ -1,5 +1,6 @@
 module ArchC {
   header "amd64.h"
+  header "arm64.h"
   header "cpu.h"
   header "early_console.h"
   header "entry.h"

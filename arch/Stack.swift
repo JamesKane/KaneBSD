@@ -16,6 +16,9 @@ public func stack_of(_ address: UInt64) -> memory_range {
             return memory_range(low: top - StackSlot.stackSize, high: top)
         }
     }
+    #elseif arch(arm64)
+    let emergency = memory_range(low: arm64_emergency_stack_low(), high: arm64_emergency_stack_high())
+    if address >= emergency.low, address < emergency.high { return emergency }
     #endif
     return memory_range(low: 0, high: 0)
 }

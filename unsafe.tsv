@@ -4,7 +4,9 @@ arch/EarlyConsole.swift	1
 arch/LoaderMetadata.swift	15
 arch/PerCpu.swift	2
 arch/StartCpu+AMD64.swift	7
+arch/StartCpu+ARM64.swift	2
 arch/Trap+AMD64.swift	1
+arch/Trap+ARM64.swift	6
 arch/Trap.swift	3
 contract/abi/Record.swift	9
 core/exec/Pinned.swift	1
@@ -18,6 +20,7 @@ foundation/Ref.swift	8
 foundation/SpinLock.swift	4
 foundation/Text.swift	1
 image/ArchTest+AMD64.swift	15
+image/ArchTest+ARM64.swift	9
 image/ConsoleTest.swift	10
 image/EarlyMemory.swift	2
 image/FoundationTest.swift	3

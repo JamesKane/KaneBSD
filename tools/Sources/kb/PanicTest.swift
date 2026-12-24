@@ -25,8 +25,8 @@ struct PanicTest {
         ]),
         PanicTest(name: "nested", expected: [PanicReport.nested]),
         PanicTest(name: "trap", expected: ["or a check of the compiler's\n", "breakSwiftRule", "kernel_main", PanicReport.end],
-                  isas: []),
-        PanicTest(name: "overflow", expected: ["panic: stack overflow\n", "overflowStack", PanicReport.end], isas: []),
+                  isas: [.amd64]),
+        PanicTest(name: "overflow", expected: ["panic: stack overflow\n", "overflowStack", PanicReport.end], isas: [.amd64]),
     ]
 
     /// Boots each ISA's kernel once for each way, all side by side.

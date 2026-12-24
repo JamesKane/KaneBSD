@@ -7,8 +7,17 @@ import KernelFoundation
 @c @implementation
 public func stack_of(_ address: UInt64) -> memory_range {
     let low = boot_stack_low(), high = boot_stack_high()
-    guard address >= low, address < high else { return memory_range(low: 0, high: 0) }
-    return memory_range(low: low, high: high)
+    if address >= low, address < high { return memory_range(low: low, high: high) }
+    #if arch(x86_64)
+    // CPU 0's emergency stacks. A handler there may panic.
+    for number: UInt32 in 0..<4 {
+        let top = amd64_emergency_top(number)
+        if address >= top - StackSlot.stackSize, address < top {
+            return memory_range(low: top - StackSlot.stackSize, high: top)
+        }
+    }
+    #endif
+    return memory_range(low: 0, high: 0)
 }
 
 /// A value for the stack check's guard: from the firmware's random numbers where the loader

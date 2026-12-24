@@ -14,10 +14,12 @@ import KernelFoundation
     unsafe percpu_thread()
 }
 
-/// Just before `context_switch`, with interrupts masked.
+/// Just before `context_switch`, with interrupts masked. `stackTop` is the end of the stack.
+/// Traps from programs start 16 bytes below it: the top word is where the switch keeps the
+/// stack pointer.
 @inline(__always) public func setCurrentThread<C: StaysPut & ~Copyable>(
     _ thread: UnsafeMutableRawPointer, stackTop: Address<KernelVirtual>, _ context: inout C
 ) {
     // Sound: only stored. On amd64 the CPU's area names its own TSS, which stays.
-    unsafe percpu_set_thread(thread, stackTop.rawValue)
+    unsafe percpu_set_thread(thread, stackTop.rawValue - 16)
 }

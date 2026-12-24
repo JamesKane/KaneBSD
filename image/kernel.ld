@@ -20,6 +20,7 @@ SECTIONS
   .dynsym : { *(.dynsym) }
   .dynstr : { *(.dynstr) }
   .rodata : { *(.rodata .rodata.*) }
+  .fixups : { fixups_start = .; KEEP(*(.fixups)) fixups_end = .; }
 
   . = ALIGN(4096);
   .text : { *(.text .text.*) } :text

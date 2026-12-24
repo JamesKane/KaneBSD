@@ -48,19 +48,21 @@ public struct InterruptSource {
 public enum Disposition { case handled, unhandled }
 
 /// Who handles traps. Plain functions: they capture nothing.
+///
+/// Thin, or the compiler counts references to the empty context of each call.
 public struct TrapHandlers {
-    let interrupt: (InterruptSource, inout InInterrupt) -> Void
-    let trap: (Trap, inout TrapFrame, inout InInterrupt) -> Disposition
-    let nonMaskable: (inout TrapFrame) -> Void
-    let beforeReturn: (inout TrapFrame) -> Void
+    let interrupt: @convention(thin) (InterruptSource, inout InInterrupt) -> Void
+    let trap: @convention(thin) (Trap, inout TrapFrame, inout InInterrupt) -> Disposition
+    let nonMaskable: @convention(thin) (inout TrapFrame) -> Void
+    let beforeReturn: @convention(thin) (inout TrapFrame) -> Void
 
     /// `nonMaskable` gets no token, so it can take no lock, and it must not log.
     /// `beforeReturn` runs as a trap returns to code that had interrupts on. It may run
     /// other threads before it returns.
-    public init(interrupt: @escaping (InterruptSource, inout InInterrupt) -> Void,
-                trap: @escaping (Trap, inout TrapFrame, inout InInterrupt) -> Disposition,
-                nonMaskable: @escaping (inout TrapFrame) -> Void,
-                beforeReturn: @escaping (inout TrapFrame) -> Void) {
+    public init(interrupt: @convention(thin) (InterruptSource, inout InInterrupt) -> Void,
+                trap: @convention(thin) (Trap, inout TrapFrame, inout InInterrupt) -> Disposition,
+                nonMaskable: @convention(thin) (inout TrapFrame) -> Void,
+                beforeReturn: @convention(thin) (inout TrapFrame) -> Void) {
         self.interrupt = interrupt
         self.trap = trap
         self.nonMaskable = nonMaskable

@@ -102,7 +102,7 @@ public struct CpuDescription {
 ```
 
 - **Edges are one flat table**, grouped by the block they start from, and within a block in the order of the source. `index` is the entry's position there. A PLIC's contexts are numbered by it, and an entry that names no interrupt is therefore kept, with the number -1. `name` comes from `interrupt-names` or `reg-names`. For ACPI the parser gives the names that the bindings use, so a driver sees one form.
-- `graph.edges(of:)`, `graph.ranges(of:)` and `graph.dependents(of:)` return spans, the last through a sorted index.
+- `graph.edges(of:)`, `graph.ranges(of:)` and `graph.dependents(of:)` return slices, the last through a sorted index. A slice is a table with a first index and a count. It is not a `Span`, since a `Table` is made of pieces.
 - The size is known before anything is stored: a first pass counts, a second fills. Limits: 4,096 blocks, 16,384 edges, 8,192 ranges. The largest board tree we know has about 700 nodes. A description that has more is cut, with a fault.
 - **After `resolve` the graph never changes.** What has started is in a table of its own. Buses found while running add their own tables, in M3, behind the same lookups.
 - The description has the same tables with references not yet resolved: a phandle, an ACPI interrupt number, a path. Phandles are looked up through a sorted index. One that occurs twice is a fault, and the first counts.

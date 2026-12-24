@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-2-Clause
+import Arch
 import ArchC
 import KernelFoundation
 
@@ -6,10 +7,19 @@ import KernelFoundation
 // scheduler.
 
 /// Timers that are due, and then the time slice.
-func timerInterrupt(_ context: inout InInterrupt) {}
+func timerInterrupt(_ context: inout InInterrupt) {
+    let world = KernelWorld()
+    // Before a CPU has its `CpuExec` there is no timer, and no slice.
+    guard Int(cpuId(&context)) < world.cpuCount else { return }
+    Exec(world).fireDue(now: world.now(), &context)
+}
 
 func interCpuInterrupt(_ kinds: InterCpuSet, _ context: inout InInterrupt) {
     if kinds.contains(.shootDown) { answerShootDowns(&context) }
+    // Another CPU armed a timer here, or set the slice.
+    if kinds.contains(.timers), Int(cpuId(&context)) < KernelWorld().cpuCount {
+        Exec(KernelWorld()).setHardwareTimer(&context)
+    }
 }
 
 /// This CPU has to stop, for a panic or the debugger. It may be in an NMI, so there is no

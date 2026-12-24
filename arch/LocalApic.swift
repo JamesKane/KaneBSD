@@ -232,7 +232,7 @@ public enum ApicTimer: EventTimer {
     }
 
     /// The interrupt is an edge, so one can arrive that an earlier `set` asked for, and a
-    /// count can end before its time. Neither is the timer's.
+    /// count or an emulated deadline can end before its time. Neither is the timer's.
     static func claim() -> InterruptEvent {
         let cpu = cpuHint()
         let at = cpuWords.value[cpu].deadline.load(ordering: .relaxed)
@@ -240,7 +240,9 @@ public enum ApicTimer: EventTimer {
             cpuWords.value[cpu].deadline.store(.max, ordering: .relaxed)
             return .timer
         }
-        if at != .max, !usesDeadline { program(at) }
+        // In deadline mode too: QEMU's TCG raises it a little before the TSC is there, and
+        // clears the register.
+        if at != .max { program(at) }
         write(Register.endOfInterrupt, 0)
         return .spurious
     }

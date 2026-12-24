@@ -272,12 +272,16 @@ public protocol TimerBody {
 public struct Timer<Body: TimerBody>: ~Copyable {       // a field of the object
     public init() throws(Errno)                         // its node is memory of its own, so the value may move
     public borrowing func arm(at: Instant, for: borrowing Ref<Body.Object>, _ context: inout some Context & ~Copyable)
+    public borrowing func armAgain(at: Instant, _ context: inout some Context & ~Copyable)     // from `fire`, which has no Ref
     public borrowing func stop(_ context: inout Sleepable)      // when it returns, `fire` is not running
     deinit                                              // armed or firing: a panic
 }
 ```
 
 - Each CPU has its armed timers in a pairing heap through the nodes' own links: no allocation, and exact deadlines. The hardware is set for the first one only. An idle CPU with no timer gets no interrupt.
+- **`arm` panics if the timer is not a field of the object it is given**, by its address. Otherwise safe code could arm it for an object that ends first.
+- `Duration` is ours, in nanoseconds: Swift's divides 128-bit numbers. Deadlines are rounded up to a value of the counter, so nothing is early.
+- A deadline that has passed is moved to the next tick, so a `fire` that always arms for *now* cannot keep a CPU in its interrupt.
 - **A timer has a home**: the CPU it was made on. That CPU's lock guards its node, always. Arming it from elsewhere may need an interrupt to that CPU, to set its hardware.
 - A sleeping thread's timer is not one of these. It is armed and removed only by the thread itself, on the CPU where it goes to sleep.
 
@@ -405,7 +409,7 @@ public struct Exec<W: ExecWorld> { let world: W }                   // every ope
 | Switch | A thread woken while it switches away; a third CPU looking for work; the same with that CPU idle | The last look in step 6 left out; `onCpu` cleared before the switch; cleared without releasing; not looked at when taking work; ignored by `makeReady`; a blocked thread inserted by step 2 |
 | Priority | A change against an insert, and against a pick | `queuedOn` loaded without sequential consistency; not looked at again under the lock |
 | Shared lock | Two readers and a writer | The count looked at outside the spin lock |
-| Sleep lock | Three threads and two locks | The bit set without the lending lock; the other waiters not moved; the new owner woken before its priority is worked out; the old owner's not worked out again |
+| Sleep lock | Three threads and two locks | The bit set without the lending lock; the other waiters not moved; the old owner's not worked out again |
 | Timer | Arming, firing and stopping on two CPUs; arming again from `fire` | `stop` that does not wait; `arm` accepted while stopping |
 | Exit | A thread that ends while it is joined, after a wait with a deadline | The stack given back before `finishSwitch` |
 | Idle | A wake-up as a CPU goes idle | Interrupts turned on before waiting; its own queue not looked at |
@@ -420,7 +424,7 @@ Each model also checks, at every step, that no thread is in two run queues or ru
 | Checker: **done** | The three things above, in `check/Check/`, each with small models of its own | |
 | Threads and scheduler | `Thread`, `Switch`, `RunQueue`, `WaitList`, `Exit`, `Pinned`; the preemption check; the boot thread | |
 | Locks | `Lending`, `SleepLock`, `SharedLock` | Its kernel tests need threads |
-| Timers | `Timer`, `Clock` | |
+| Timers: **done** | `Timer`, `Clock` | |
 | CPUs | `StartCpus` | Threads |
 | Models | `check/Models/`, by someone who wrote none of the above | The code of each |
 

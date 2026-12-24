@@ -9,6 +9,7 @@ import Machine
 /// Where every port's entry code arrives, on a stack and with interrupts off.
 @c @implementation
 public func kernel_main(_ metadata: UInt64, _ kernelEnd: UInt64, _ imagePhysical: UInt64) -> Never {
+    startClock()
     let handoff = Handoff(metadata: metadata, kernelEnd: kernelEnd, imagePhysical: imagePhysical)
     log("KaneBSD: hello from Swift")
     handoff.report()
@@ -32,6 +33,12 @@ public func kernel_main(_ metadata: UInt64, _ kernelEnd: UInt64, _ imagePhysical
     testArch(listed)
     testKernelSpace(handoff.imagePhysical, &context)
     testPlatform(listed)
+    do throws(Errno) {
+        try startTimers()
+    } catch {
+        panic("no memory for the timers")
+    }
+    testTimers(&context)
     panicForTest(listed)
     log("KaneBSD: halted")
     while true { cpu_wait() }

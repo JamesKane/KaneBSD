@@ -20,6 +20,7 @@ core/exec/Pinned.swift	1
 core/exec/Platform.swift	3
 core/exec/Stop.swift	6
 core/exec/Thread.swift	16
+core/exec/Timer.swift	14
 core/mem/Allocate.swift	46
 core/mem/Frames.swift	33
 core/mem/KernelSpace.swift	27
@@ -48,3 +49,4 @@ image/MemoryTest.swift	13
 image/PaddingTest.swift	1
 image/PanicTest.swift	1
 image/PlatformTest.swift	1
+image/TimerTest.swift	10

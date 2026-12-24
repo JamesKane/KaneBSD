@@ -137,7 +137,7 @@ extension KernelWorld: ExecWorld {
     public func setTimer(at: UInt64?) { platform.value.setTimer(at: at) }
     public func idleWait(_ context: inout Masked) { cpu_idle_wait() }
     public func random() -> UInt64? { nil }
-    public func fire(_ timer: TimerRef, _ context: inout InInterrupt) { panic("no timer is made yet") }
+    public func fire(_ timer: TimerRef, _ context: inout InInterrupt) { fireKernelTimer(timer, &context) }
     public var lending: Lending<KernelWorld> { @_unsafeSelfDependentResult borrow { theLending.value } }
     public func exited(_ thread: ThreadRef, _ context: inout Masked) { panic("no thread ends yet") }
 }

@@ -19,13 +19,13 @@ Build a kernel that runs FreeBSD's unmodified userland on modern 64-bit UEFI mac
 
 > For a pinned revision of FreeBSD and its `GENERIC` kernel on each ISA, any program that works on the stock kernel works on KaneBSD on the same machine, running the userland built from that same revision.
 
-The pinned revision is `main` at `4ae5cb639ea4` (16.0-CURRENT, `__FreeBSD_version` 1600033) until 16.0 is released (D1).
+The pinned revision is `main` at `4ae5cb639ea4` (16.0-CURRENT, `__FreeBSD_version` 1600033) until 16.0 is released, or until a bug that blocks us is fixed by a later upstream commit (D1).
 
 Three consequences:
 
 - **A feature may be left out only if a stock kernel can be configured without it.** Every omission is a line in our reference configuration, `GENERIC` minus a published list. The list starts in [What we remove](#what-we-remove).
 - **The kernel interface is ours to change.** FreeBSD keeps its in-kernel interface stable only within a stable branch, and only for modules. We run no stock `.ko` file, so we keep none of it ([15](design/15-modules.md)).
-- **FreeBSD's userland is closer to its kernel than a program is.** `ps`, `netstat`, `ifconfig`, `gpart` and `devinfo` read structures through `sysctl` and `ioctl` whose layouts change between releases. So the userland and the reference kernel always come from one revision, and moving to a newer revision is a planned step.
+- **FreeBSD's userland is closer to its kernel than a program is.** `ps`, `netstat`, `ifconfig`, `gpart` and `devinfo` read structures through `sysctl` and `ioctl` whose layouts change between releases. So the userland and the reference kernel always come from one revision, and moving to a newer revision is a deliberate step: kernel, userland, imported headers and recorded baselines move together.
 
 [Design 13](design/13-contract.md) defines what counts as the contract.
 
@@ -48,11 +48,14 @@ All of these must be true:
 
 ### Target boards
 
-These are the boards whose hardware is described in `../chinese-wall/specs`. A board is a candidate until a milestone names it.
+Most of these boards' hardware is described in `../chinese-wall/specs`. The build server's is described in AbyssBSD-v2's `docs/HARDWARE.md`, §7, and the OptiPlex's in its `tests/corpus/opt3060`. A board is a candidate until a milestone names it.
 
 | Board | ISA | Engines beside the CPU | What makes it hard |
 |---|---|---|---|
-| X870E desktop | x86-64 | Integrated Radeon, RTX 4070, RTX 5070 Ti | Three GPUs; USB4 tunnels; the NVIDIA cards wait on Nova (D15) |
+| X870E desktop | x86-64 | Integrated Radeon, RTX 4070 (Ada) | Two GPUs; USB4 tunnels; the NVIDIA card waits on Nova (D15) |
+| B650E desktop (Ryzen 7 9700X) | x86-64 | Integrated Radeon, RTX 5070 Ti (Blackwell) | The development machine, so it is a target only when the roadmap is nearly complete. Its NVIDIA card starts its firmware differently from the RTX 4070 |
+| Z690 build server (Core i7-12700KF) | x86-64 | Radeon RX 6700 XT (RDNA2) | Performance and efficiency cores in one package, VT-d, I225-V Ethernet. It is shared, and serves AbyssBSD's builds and CI, so its time is booked |
+| Dell OptiPlex 3060 Micro (Core i3-8100T) | x86-64 | Intel UHD 630 | Small and plain: four equal cores, 8 GiB of memory. Its SATA controller is in RAID mode. Its GPU shares the processor's memory and needs no firmware files. Shared with AbyssBSD |
 | Mac Pro 6,1 | x86-64 | 2 × FirePro D700 | CPU and both GPUs share one heatsink and one fan |
 | Orange Pi 6 Plus (CIX Sky1) | ARM64 | Mali-G720, Zhouyi NPU, Linlon VPU, display units, audio DSP | Power and clocks are behind SCMI; five kinds of engine on one heat budget |
 | Radxa Dragon Q8B (Qualcomm SC8280XP) | ARM64 | Adreno 690, Hexagon CDSP, Iris VPU, MDSS | Power management is behind RPMh and firmware services |
@@ -109,19 +112,19 @@ FreeBSD already has drivers for parts of these boards (`sys/riscv/spacemit`, `sy
 - **Not everything in a BSD tree is BSD.** `sys/contrib`, `sys/cddl`, `sys/gnu`, `sys/dts` and `contrib` hold code under CDDL, GPL, dual and other licences. Check each file's header before reading it.
   - **GPL and LGPL code is never read and never imported.** That includes any GPL-licensed tree beside this one. If such a file has been read, report it before writing more code.
   - **MIT-licensed graphics sources** may be read and used, file by file: the DRM user-interface headers, libdrm, Mesa, and those kernel driver files that are MIT. A file taken from one carries its SPDX tag.
-  - **`../AbyssBSD-v2` is BSD-2-Clause, by the same owner.** Its design and its drivers may be ported to Swift. A ported file names its source path and commit.
+  - **`../AbyssBSD-v2` is BSD-2-Clause, by the same owner.** Its design and its drivers may be ported to Swift. A ported file names its source path and commit. Some of its files derive from MIT sources (its Intel graphics driver, for one): their ports stay MIT, with the original notices.
   - **CDDL code** (OpenZFS, DTrace) is never mixed into a BSD-licensed file, and a BSD-licensed file is never translated from it. Whether any of it is ever built, as a separate module under its own licence, is open (D6, D9). Until D6 is settled, treat OpenZFS's sources as not to be read.
 - **This project is a clean room.** For hardware that no permissive source describes, we read `../chinese-wall/specs` and that project's README, and nothing else of it. The order is: FreeBSD's own drivers, then other permissive code, then public documents, then the specs.
 - **Firmware blobs** keep their own licences and are loaded from the root filesystem, never committed.
 
 ## Decisions
 
-All of these are **proposed**. None is settled until the owner says so. Each row gives the recommendation and the main alternative.
+**Settled by the owner:** D1, D2 and D13, on 2026-12-24. The rest are **proposed**, and none of them is settled until the owner says so. Each row gives the recommendation and the main alternative. The [roadmap](roadmap.md#decisions-due) says when each is due.
 
 | # | Proposal | Alternative |
 |---|---|---|
-| D1 | The reference is FreeBSD `main` at `4ae5cb639ea4`, with `GENERIC` on each ISA. It moves to 16.0-RELEASE when that exists, and afterwards by planned steps | Follow 15-STABLE, which changes less but is already old |
-| D2 | The kernel is started by FreeBSD's unmodified `loader.efi`, and reads the metadata it passes. An installed FreeBSD then boots KaneBSD by replacing `/boot/kernel` | Our own UEFI loader. It gives control of the handoff and costs a second no-heap Swift tier and a visible difference in the boot path |
+| D1 | **Settled.** The reference is FreeBSD `main` at `4ae5cb639ea4`, with `GENERIC` on each ISA. It is moved forward early when a bug in it blocks us and a later upstream commit fixes that bug. Otherwise it moves to 16.0-RELEASE when that exists, and afterwards by planned steps | Follow 15-STABLE, which changes less but is already old |
+| D2 | **Settled.** The kernel is started by FreeBSD's unmodified `loader.efi`, and reads the metadata it passes. An installed FreeBSD then boots KaneBSD by replacing `/boot/kernel` | Our own UEFI loader. It gives control of the handoff and costs a second no-heap Swift tier and a visible difference in the boot path |
 | D3 | No 32-bit programs, on any ISA | Keep `COMPAT_FREEBSD32` on x86-64 and ARM64, as `GENERIC` does |
 | D4 | Keep compatibility system calls back to FreeBSD 14, the oldest release supported when the reference was pinned. Drop 4 to 13 | Keep all that `GENERIC` has. The old calls are small, but each is a path to test |
 | D5 | The kernel is ownership-only on Swift 6.4: no classes and no reference counting by the language. Retest when 6.5 ships ([01](design/01-types.md)) | Wait for 6.5 before writing kernel code |
@@ -131,42 +134,20 @@ All of these are **proposed**. None is settled until the owner says so. Each row
 | D9 | DTrace and `bhyve`'s kernel side come after the contract holds on real hardware. The hooks they need are designed in from the start | Leave them out for good, or build them early |
 | D10 | Baselines: x86-64 at the 2013 Mac Pro's Ivy Bridge level; ARM64 at ARMv8.2 with the features the Sky1 and SC8280XP share; RV64GC, with RVA22's extensions used where found | Higher baselines, which would drop the Mac Pro and the VisionFive 2 |
 | D11 | Graphics userland is FreeBSD's packages, unmodified: libdrm, Mesa and the compositors, on the DRM device interface under `/dev/dri`, with FreeBSD's request encoding and discovery. That interface is the contract for GPUs and displays ([09](design/09-accelerators.md)) | A native interface, which would need our own Mesa back ends |
-| D12 | Performance bar: no more than about 5% slower than stock in a micro-benchmark, or 1% in a broad one. Enforced from M4. Before that, every gap is published | Decide when there is something to measure |
-| D13 | Swift 6.4.0, pinned, the version the idiom guide's probes ran on. Experimental features accepted: `Embedded` and `Lifetimes` | 6.4.1, after re-running the probes |
+| D12 | Performance bar: no more than about 5% slower than stock in a micro-benchmark, or 1% in a broad one. Enforced from M7, after the first real machines run. Before that, every gap is published | Decide when there is something to measure |
+| D13 | **Settled.** Swift 6.4.4, pinned. Experimental features accepted: `Embedded` and `Lifetimes`. The comparison behind it is in [01](design/01-types.md#why-644) | 6.4.0, the version the idiom guide's probes ran on |
 | D14 | The DRM core and every graphics driver are native Swift, following `../AbyssBSD-v2`: no LinuxKPI, no `drm-kmod`, no `unsafe` in drivers. They are written from permissive sources and from `../chinese-wall/specs`, never from GPL source. Display starts on the firmware's framebuffer ([09](design/09-accelerators.md)) | Linux's drivers on a compatibility layer, as stock FreeBSD does: working sooner, with foreign C in the kernel where power and lifetimes matter most |
 | D15 | NVIDIA cards get a native driver written from `../chinese-wall/specs/nvidia-nova`, and from nothing else. Nova itself is GPL-2.0, so it is never read here: its facts reach us only through the wall. The bet is that Nova, and so the spec, covers enough by the time those boards are brought up. NVIDIA's own kernel modules are not planned | NVIDIA's modules as a foreign module, with their own userland |
 
 ## Milestones
 
-A proposal. A milestone is done only when its exit test passes. Only the next one is broken into steps, in a milestones file that is written when work starts.
-
-| # | Milestone | Exit test |
-|---|---|---|
-| M0 | Foundations | The pinned toolchain builds an empty kernel for three ISAs. The link checks of [01](design/01-types.md) run. Stock FreeBSD boots in QEMU on three ISAs under the test harness. FreeBSD's ABI headers import into Swift, and their layouts are checked |
-| M1 | First boot | `loader.efi` starts KaneBSD on all three QEMU machines with 4 CPUs. It runs FreeBSD's static `/rescue/sh` from a memory disk. A fixed script prints what it prints on the stock kernel |
-| M2 | Real userland | An unmodified FreeBSD installation boots to multi-user from UFS on a virtio disk, on three ISAs, brings up its network, and installs a package. A chosen part of FreeBSD's own test suite gives the same results as on stock |
-| M3 | First metal | The X870E and the Orange Pi 6 Plus boot the same installation from NVMe with networking |
-| M4 | Power proof | On Sky1, every island is off when idle. Idle power is compared with stock FreeBSD |
-| M5 | Heterogeneous proof | A zero-copy path on Sky1 (video decode → GPU → display) under one shared thermal budget |
-| M6 | RISC-V metal | Orange Pi RV2, then BPI-SM10 |
-| M7 | Remaining boards | Dragon Q8B, VisionFive 2, Mac Pro 6,1 |
-
-ZFS is a parallel track, and its first step is the decision itself (D6):
-
-| # | ZFS track | Exit test |
-|---|---|---|
-| Z0 | Decide | Written down: the on-disk features a pool made by the reference release uses, the `/dev/zfs` calls its tools make, which permissive and public sources describe them, and what may be read under which licence. D6 is settled from that |
-| Z1 | Read | A pool written by stock FreeBSD imports read-only, and every file matches by checksum |
-| Z2 | Write | A pool we wrote scrubs clean on stock FreeBSD, and the reverse, including after power is cut at random points |
-| Z3 | Root | An unmodified root-on-ZFS installation boots, and its `zfs` and `zpool` tools work |
-
-Z1 to Z3 are written for the preferred direction. If Z0 chooses OpenZFS as a C module instead, the exit tests stand and the work behind them changes ([15](design/15-modules.md)).
+The [roadmap](roadmap.md) lists them, with the parallel tracks, when each decision above is due, and where a low-level design comes before the code.
 
 ## Main risks
 
 | Risk | Response |
 |---|---|
-| The contract is far larger than system calls: the `sysctl` tree, `ioctl`s, `devfs`, routing messages, `kinfo_*` layouts | Measure what the base system uses before building it. Differential testing from M1. No silent stubs ([13](design/13-contract.md), [14](design/14-verification.md)) |
+| The contract is far larger than system calls: the `sysctl` tree, `ioctl`s, `devfs`, routing messages, `kinfo_*` layouts | Measure what the base system uses before building it. Differential testing from M2, the first program. No silent stubs ([13](design/13-contract.md), [14](design/14-verification.md)) |
 | Embedded Swift is an experimental feature, and the kernel depends on behaviour of one compiler version | Pin the toolchain. Keep compile probes for every claim, and re-run them on each release. Link checks catch what the language does not ([01](design/01-types.md)) |
 | A no-ARC kernel gives up classes, `Array`, `String` and open polymorphism | Design for it from the first line: owned values, method tables, intrusive counts. FreeBSD's own kernel objects are already shaped this way |
 | ZFS is very large either way: a compatible rewrite is years of work on a format where a mistake loses data, and OpenZFS as a C module brings a large foreign interface | Decide from measurements (Z0). UFS carries the project until then. Read-only first; writing only after round trips with stock under power cuts |

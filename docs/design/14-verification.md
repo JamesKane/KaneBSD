@@ -25,8 +25,8 @@ A difference has three possible causes: our bug, a deliberate omission (charter)
 | **Differential tests** | The contract, call by call and tool by tool | QEMU, both kernels | Every change that risks them |
 | **FreeBSD's own test suite** | `/usr/tests`, run by `kyua` | QEMU, both kernels | At milestone exits, and nightly when it exists |
 | **Fault injection** | Allocation failure, device failure, power cuts, random preemption | QEMU | At step exits |
-| **Hardware in the loop** | What emulation cannot show: power, heat, real devices | The target boards | From M3 |
-| **Performance** | The budgets of charter D12 | The target boards only | From M3, enforced from M4 |
+| **Hardware in the loop** | What emulation cannot show: power, heat, real devices | The target boards | From M6 |
+| **Performance** | The budgets of charter D12 | The target boards only | From M6, enforced from M7 |
 
 ### Test what a change risks
 
@@ -89,7 +89,7 @@ Each target board has a notebook in the repository: what was measured, what surp
 
 ## Open questions
 
-- Building the oracle on the development host for all three ISAs: how long, and how much of world is needed for the first milestones? `/rescue` alone may do for M1.
+- Building the oracle on the development host for all three ISAs: how long, and how much of world is needed for the first milestones? `/rescue` alone may do for M2.
 - How large is the QEMU baseline of FreeBSD's suite on each ISA, and how long does it run?
 - Fuzzing the system-call surface itself, with a fuzzer that knows FreeBSD's calls. Which tool, and under what licence?
 - Continuous integration: where it runs, and which board farm.

@@ -49,10 +49,10 @@ The descriptor table, `kqueue` filters for vnodes, advisory and POSIX locks, `fl
 
 | Filesystem | Why | Source | When |
 |---|---|---|---|
-| `devfs` | `/dev` | Ours; a projection of leases' published nodes ([13](13-contract.md)) | M1 |
-| `tmpfs` | `/tmp`, memory disks | Port | M1 |
-| `msdosfs` | The EFI system partition | Port | M2 |
-| **UFS2** with soft updates and journalling | The first root filesystem (charter D6) | Port from `sys/ufs` | M2 |
+| `devfs` | `/dev` | Ours; a projection of leases' published nodes ([13](13-contract.md)) | M2 |
+| `tmpfs` | `/tmp`, memory disks | Port | M2 |
+| `msdosfs` | The EFI system partition | Port | M3 |
+| **UFS2** with soft updates and journalling | The first root filesystem (charter D6) | Port from `sys/ufs` | M3 |
 | `nullfs`, `fdescfs`, `procfs`, `tmpfs` in jails | Jails and base tools | Port | With jails |
 | `cd9660`, `udf` | Install media | Port | Later |
 | NFS client and server | `GENERIC` has both | Port; large | Later |

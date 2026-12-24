@@ -121,10 +121,12 @@ GPUs differ in who schedules ([05](05-execution.md)'s engine classes). The core 
 | 2 | virtio-gpu: 2D, then 3D | QEMU | The test vehicle for fences, sync objects, shared buffers and submission |
 | 3 | Sky1 display: display unit, DisplayPort transmitter, combo PHY, panel, backlight | Orange Pi 6 Plus | Specs exist. The first real display path |
 | 4 | `panthor` (Mali-G720) | Orange Pi 6 Plus | Specs exist. The hardest test of firmware loading, device page tables and the scheduler, on the richest power topology |
-| 5 | Radeon, RDNA2 | X870E's integrated GPU | Its reference sources are largely MIT. Stock FreeBSD drives it, so there is a baseline to compare with |
+| 5 | Radeon, RDNA2 | X870E's integrated GPU, then the build server's RX 6700 XT | Its reference sources are largely MIT. Stock FreeBSD drives it, so there is a baseline to compare with |
 | 6 | Radeon, Southern Islands | Mac Pro 6,1 | Two cards and a CPU on one heatsink: the thermal design's test |
 | 7 | `msm` (Adreno 690) and the SC8280XP display | Dragon Q8B | Specs exist. Depends on that board's power peers and IOMMU |
-| 8 | NVIDIA | X870E | [Below](#nvidia) |
+| 8 | NVIDIA, Ada | X870E's RTX 4070 | [Below](#nvidia) |
+| 9 | NVIDIA, Blackwell | B650E's RTX 5070 Ti | The development machine: last ([roadmap](../roadmap.md#m11-development-machine)) |
+| Any time after 2 | Intel, generation 9.5 | OptiPlex 3060's UHD 630 | Ported from AbyssBSD-v2's native `i915` ([below](#intel)). Simple to start: no firmware files, no memory of its own. Stock FreeBSD drives it, so there is a baseline |
 | Later | PowerVR | The RISC-V boards | Sources are thin |
 
 Every one of them gets from L3 what a ported driver could not be given cleanly:
@@ -133,11 +135,20 @@ Every one of them gets from L3 what a ported driver could not be given cleanly:
 - **Heat.** An engine reports demand and receives a ceiling from its thermal group, as a CPU cluster does.
 - **Endings.** A context is a gate. Unbinding a GPU under load leaves no mapping the device can reach, and userland sees an error and `SIGBUS`, never a kernel fault.
 
+## Intel
+
+The source is AbyssBSD-v2's native driver, not `drm-kmod`. On 2026-12-24 it was being finished on the branch `dell-drivers`, and its design is `docs/INTEL-GPU.md` there. We port from its `main` once it is merged, at a recorded commit.
+
+- **Licence.** Most of its files derive from the MIT-licensed `i915` and are MIT, with Intel's notices. The ports keep both. The original has a few files without an MIT notice. AbyssBSD-v2 did not read them, and neither do we.
+- **Scope.** Generation 9.5 only, with the differences between chips as data.
+
 ## NVIDIA
 
 The driver is native, and written **through the wall only** (charter D15). Nova, the open driver being written for these cards, is GPL-2.0. It is never read here. Its facts reach us as `../chinese-wall/specs/nvidia-nova`, which already describes identification, the Video BIOS, the firmware start-up chain, the message queues to the firmware, and the device interface that userland uses.
 
 The bet is on timing: that by the time an NVIDIA board is brought up, Nova has gone far enough for the spec written from it to cover a working driver. What the spec lacks is asked of the wall, not looked up.
+
+There are two cards, a generation apart. The RTX 4070 (Ada, in the X870E) comes first. The RTX 5070 Ti (Blackwell, in the development machine) follows much later. The spec describes a different firmware start-up chain and a newer page-table format for it, so those two parts are kept behind an interface from the start.
 
 Most of the work on these cards is done by firmware, and the kernel's part is starting it and speaking its protocol. Until the driver exists, an NVIDIA card runs on the firmware framebuffer, which on the X870E is the boot display.
 

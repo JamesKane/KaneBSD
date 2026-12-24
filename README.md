@@ -4,13 +4,14 @@
 
 A FreeBSD-compatible kernel in Embedded Swift, BSD-2-Clause, for 64-bit UEFI machines. FreeBSD's userland gets what a stock FreeBSD kernel gives it. The inside is redesigned around types that make illegal states hard to write, and around the fact that a modern machine is a set of different processors sharing memory, power and heat.
 
-**Status: design only.** There is no code. The charter, the architecture and fifteen high-level designs are drafts for review, and every decision in the charter is still a proposal.
+**Status: design only.** There is no code. The charter, the architecture and fifteen high-level designs are drafts for review.
 
 ## Read in this order
 
-1. [Charter](docs/charter.md): mission, the userland guarantee, supported machines, what is removed, licence, proposed decisions, milestones
+1. [Charter](docs/charter.md): mission, the userland guarantee, supported machines, what is removed, licence, proposed decisions
 2. [Architecture](docs/architecture.md): the layer cake, the rules between layers, and three walk-throughs
-3. High-level designs, one for each part of the cake:
+3. [Roadmap](docs/roadmap.md): milestones, parallel tracks, and which low-level designs come before code
+4. High-level designs, one for each part of the cake:
 
 | Layer | Design |
 |---|---|

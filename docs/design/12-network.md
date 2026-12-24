@@ -88,7 +88,7 @@ IPsec, kernel TLS, WireGuard, disk encryption ([11](11-storage.md)) and random n
 
 1. Loopback, UNIX-domain sockets, routing sockets with no hardware.
 2. Ethernet over virtio, ARP, IPv4, ICMP, UDP. Then IPv6 with neighbour discovery.
-3. TCP. `pkg` can now install a package (M2).
+3. TCP. `pkg` can now install a package (M5).
 4. BPF, so that `dhclient` and `tcpdump` work. `dhclient` is needed early.
 5. `pf`, bridges, VLANs, `epair`, `tun` and `tap`.
 6. Virtual stacks for jails. IPsec, kernel TLS, WireGuard, SCTP, lagg.

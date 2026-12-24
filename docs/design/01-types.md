@@ -8,13 +8,24 @@ The evidence for this document is `../rust-to-swift-idioms` (the guide, and the 
 
 | | Choice |
 |---|---|
-| Compiler | Swift 6.4.0, pinned by `.swift-version`, with the clang, lld and llvm tools it ships |
+| Compiler | Swift 6.4.4 (D13), pinned by `.swift-version`, with the clang, lld and llvm tools it ships |
 | Kernel flags | `-enable-experimental-feature Embedded`, `-enable-experimental-feature Lifetimes`, `-strict-memory-safety`, `-Werror StrictMemorySafety`, `-Werror EmbeddedRestrictions`, whole-module, `-Osize` |
 | Targets | `x86_64-`, `aarch64-` and `riscv64-none-none-elf` |
 | Build | CMake and Ninja for kernel images, one tree per ISA under `build/<isa>/`. SwiftPM for host tools and host tests |
 | Front door | One command builds, boots, tests and compares with the oracle. It is written in Swift and built by SwiftPM. No Python |
 
 Embedded Swift is itself an experimental feature, so "no experimental features" is not an available rule. The rule is: the accepted ones are listed here, and adding one is a charter decision.
+
+### Why 6.4.4
+
+Compared with 6.4.0 on 2026-12-24:
+
+- The idiom guide's 34 single-module probes give the same results and the same machine code on all three ISAs, at `-Onone` and `-Osize`. Its cross-module probe was not run.
+- VectraOS builds with both. Its boot tests in QEMU give the same results: all 46 on AMD64, where the same two fail with either compiler, and a core set on ARM64 (15) and RV64 (13), where all pass.
+- 6.4.4 has later fixes to the optimiser, among them a use-after-free and the order of destruction.
+- It lifts no limit this design works around. Reference counting still skips objects at kernel addresses. The typed-throws fault below is still there.
+
+Not compared: speed, and anything on real hardware.
 
 ## Tiers
 
@@ -82,7 +93,7 @@ The third is how FreeBSD already works, and it is what a loadable module needs. 
 
 - Functions that can fail are `throws(Errno)`, or `throws` a small enum of their own. Never untyped `throws`, which boxes the error.
 - There is no implicit conversion between error types. Each crossing is one explicit adapter: `do throws(E) { … } catch { throw error.errno }`.
-- A typed-throws closure is never passed to a `rethrows` function of the standard library: 6.4 miscompiles the caught error.
+- A typed-throws closure is never passed to a `rethrows` function of the standard library: 6.4 miscompiles the caught error, 6.4.4 included: a wrong value at `-Osize`, a compiler crash at `-Onone`. Nothing warns, so a build check refuses the pattern. Our own helpers take `throws(E)` generically, which works.
 - Running out of memory is an error value, never a trap. Every allocation in the kernel returns an optional or throws.
 - A trap is for a broken invariant of ours. Plain `UInt32(x)` traps on overflow, so a value from outside is range-checked first, or converted with `truncatingIfNeeded:` or `exactly:`.
 
@@ -154,6 +165,5 @@ Logic that deserves host tests lives in a **lib** module that is generic over a 
 
 ## Open questions
 
-- Is 6.4.1 a better pin than 6.4.0? The probes ran on 6.4.0.
 - Which of the reported compiler faults (the short-`String` corruption on ARM64, early lifetime ends) can be reproduced? The guide could not reproduce the second in simple shapes. We keep the defences either way.
 - When 6.5 lifts the reference-counting limit, do services in L5 adopt classes, or does the kernel stay ownership-only for good? Decide with measurements, not before.

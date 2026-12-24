@@ -1,0 +1,45 @@
+# KaneBSD
+
+*KaneBSD is a working title.*
+
+A FreeBSD-compatible kernel in Embedded Swift, BSD-2-Clause, for 64-bit UEFI machines. FreeBSD's userland gets what a stock FreeBSD kernel gives it. The inside is redesigned around types that make illegal states hard to write, and around the fact that a modern machine is a set of different processors sharing memory, power and heat.
+
+**Status: design only.** There is no code. The charter, the architecture and fifteen high-level designs are drafts for review, and every decision in the charter is still a proposal.
+
+## Read in this order
+
+1. [Charter](docs/charter.md): mission, the userland guarantee, supported machines, what is removed, licence, proposed decisions, milestones
+2. [Architecture](docs/architecture.md): the layer cake, the rules between layers, and three walk-throughs
+3. High-level designs, one for each part of the cake:
+
+| Layer | Design |
+|---|---|
+| Foundation | [01 Type discipline in Embedded Swift](docs/design/01-types.md) |
+| L1 | [02 Ports and boot](docs/design/02-arch-boot.md) |
+| L2 | [03 Machine graph](docs/design/03-machine-graph.md) |
+| L3 | [04 Power](docs/design/04-power.md) |
+| L3 | [05 Execution](docs/design/05-execution.md) |
+| L3 | [06 Memory](docs/design/06-memory.md) |
+| L3 | [07 Leases and lifetimes](docs/design/07-lifetimes.md) |
+| L4 | [08 Drivers](docs/design/08-drivers.md) |
+| L4–L5 | [09 GPU, NPU, display and media](docs/design/09-accelerators.md) |
+| L5 | [10 Processes and security](docs/design/10-process-security.md) |
+| L5 | [11 Files and storage](docs/design/11-storage.md) |
+| L5 | [12 Networking](docs/design/12-network.md) |
+| L6 | [13 FreeBSD contract](docs/design/13-contract.md) |
+| Across | [14 Verification](docs/design/14-verification.md) |
+| L4 | [15 Kernel modules and foreign C code](docs/design/15-modules.md) |
+
+## Sources
+
+| Source | Use |
+|---|---|
+| `../freebsd-src` (`main`, `4ae5cb639ea4`, 16.0-CURRENT) | The contract, the algorithms, and BSD-licensed code to port. Never written to |
+| `../freebsd-bugs` | Faults found in FreeBSD along the way |
+| `../rust-to-swift-idioms` | How to write a kernel in Embedded Swift: guide, compiler probes, proposals |
+| `../VectraOS` | A working Embedded Swift kernel on the same three ISAs: build rules, link checks, toolchain pitfalls |
+| `../chinese-wall/specs` | Hardware facts for the target boards, where no permissive source has them |
+
+## Licence
+
+BSD-2-Clause for the project and its new code ([LICENSE](LICENSE)). Files derived from other work keep their authors' copyright lines and licence.

@@ -1,0 +1,159 @@
+# 01 Type discipline in Embedded Swift
+
+**Purpose.** Say how the kernel is written: which Swift it may use, how state becomes types, where `unsafe`, C and assembly may appear, and which build checks stand in for what the language does not enforce.
+
+The evidence for this document is `../rust-to-swift-idioms` (the guide, and the compile probes in `repro/`) and `../VectraOS`, a working Embedded Swift kernel on the same three ISAs. Where this document states what the compiler does, a probe there shows it. The Swift in these designs is a sketch. None of it has been compiled.
+
+## Toolchain
+
+| | Choice |
+|---|---|
+| Compiler | Swift 6.4.0, pinned by `.swift-version`, with the clang, lld and llvm tools it ships |
+| Kernel flags | `-enable-experimental-feature Embedded`, `-enable-experimental-feature Lifetimes`, `-strict-memory-safety`, `-Werror StrictMemorySafety`, `-Werror EmbeddedRestrictions`, whole-module, `-Osize` |
+| Targets | `x86_64-`, `aarch64-` and `riscv64-none-none-elf` |
+| Build | CMake and Ninja for kernel images, one tree per ISA under `build/<isa>/`. SwiftPM for host tools and host tests |
+| Front door | One command builds, boots, tests and compares with the oracle. It is written in Swift and built by SwiftPM. No Python |
+
+Embedded Swift is itself an experimental feature, so "no experimental features" is not an available rule. The rule is: the accepted ones are listed here, and adding one is a charter decision.
+
+## Tiers
+
+Different code runs under different rules. Every Swift snippet in these designs belongs to one tier.
+
+| Tier | Where | What it may use |
+|---|---|---|
+| **kernel** | everything linked into the kernel image and its modules | Ownership only. No classes, no `Array`, `String`, `Dictionary` or `Set`, no existentials, no escaping closures that capture, no untyped `throws`, no `OptionSet`, no key paths, no floating point |
+| **lib** | code shared by the kernel and host tests: parsers, formats, algorithms | The kernel's rules, because the strictest user decides |
+| **host** | tools and tests on the build machine | Full Swift |
+
+There is no loader tier. FreeBSD's `loader.efi` starts the kernel (charter D2), so we write no code that runs without a heap.
+
+### Why the kernel has no reference counting
+
+On 6.4, Embedded Swift treats any object pointer with bit 63 set as immortal, and every kernel address has that bit. Retain and release would do nothing: objects would leak and uniqueness checks would fail. So the kernel uses no feature that is built on reference counting, and a link check proves it (charter D5). A change on Swift's `main` removes this limit. It is retested on 6.5, and until then nothing in these designs depends on it.
+
+This costs less here than it would elsewhere. FreeBSD's kernel objects already carry their own counts (`refcount(9)`), their own method tables (`kobj`, `vop_vector`, `cdevsw`, `protosw`) and their own locks. The no-ARC rule asks for the same shapes, with ownership checked by the compiler.
+
+## State is a type
+
+| Need | Form | Note |
+|---|---|---|
+| A value in one of several states | `enum` with associated values | In the kernel, payloads are trivial: integers, addresses, other such enums |
+| A resource with one owner and an ending | `struct …: ~Copyable` with `deinit` | `consuming func` for a step that ends it. `discard self` to end it without the `deinit` |
+| A step from one state to the next | a `consuming func` from one `~Copyable` type to another: `Controller.Reset` → `Controller.Ready` | Preferred to a generic `Controller<State>`: every instance of a generic is specialised into each module that uses it |
+| A value that must not outlive another | `~Escapable`, with a lifetime dependence | The powered handle of [04](04-power.md) is one |
+| An address or a unit | one generic `Address<Space>` with the arithmetic in one extension | `Address<Physical> + 4096` compiles to one add. Physical, kernel-virtual, user-virtual and bus addresses do not mix |
+| Flags | a `BitFlags` protocol with `\|` | Never `OptionSet`: its array literal can allocate, depending on code nearby |
+| Proof of context | a zero-sized `~Copyable` token passed `borrowing` | `Sleepable`, `InInterrupt`, `InEpoch` ([05](05-execution.md)). It compiles to nothing |
+| An unknown value from outside | a case that keeps it, `other(UInt16)`, or a thrown error | Decide at each parser. `init(rawValue:)` silently chooses rejection |
+
+```swift
+// [kernel] sketch
+enum IslandState {
+    case off
+    case rising(step: UInt8)
+    case on(holders: UInt32)
+    case falling(step: UInt8)
+    case failed(step: UInt8, errno: Errno)
+    case pinned(holder: LeaseId)     // a lease is ending, and something still holds power
+}
+```
+
+### When not to use a type
+
+- The states are a plain number: a count, a size, a priority. Use an integer and a range check.
+- The rule spans two objects under different locks. A type cannot hold it. Write an invariant check, and a model for the checker ([14](14-verification.md)).
+- The type would need more than one phantom parameter, or would be named in a hot interface between modules. Use an enum and a `switch`.
+- Userland or hardware fixes the layout. A C header owns it.
+
+## Dispatch without existentials
+
+The kernel cannot use `any Protocol`. Three forms replace it:
+
+| Form | Use for | Example |
+|---|---|---|
+| A closed `enum` and a `switch` | A set that is known when the kernel is built | The interrupt controller on each ISA |
+| A generic over a protocol | Code specialised once or twice, with no stored value | Page tables over a per-ISA layout |
+| A method table: a struct of `@convention(c)` function pointers, plus a context word | An open set, and anything a module registers | Filesystems, device drivers, protocols, GEOM classes |
+
+The third is how FreeBSD already works, and it is what a loadable module needs. A table is registered once and checked once: a missing entry is refused at registration, not found at a call.
+
+## Errors
+
+- Functions that can fail are `throws(Errno)`, or `throws` a small enum of their own. Never untyped `throws`, which boxes the error.
+- There is no implicit conversion between error types. Each crossing is one explicit adapter: `do throws(E) { … } catch { throw error.errno }`.
+- A typed-throws closure is never passed to a `rethrows` function of the standard library: 6.4 miscompiles the caught error.
+- Running out of memory is an error value, never a trap. Every allocation in the kernel returns an optional or throws.
+- A trap is for a broken invariant of ours. Plain `UInt32(x)` traps on overflow, so a value from outside is range-checked first, or converted with `truncatingIfNeeded:` or `exactly:`.
+
+## Ownership
+
+- Shared kernel objects (a vnode, a process, a credential) carry an intrusive atomic count. A `~Copyable` reference type holds one count and gives it back in its `deinit`, so a forgotten release does not compile and a double release cannot be written.
+- Owned collections are `UniqueArray` and `UniqueBox`. Fixed ones are `InlineArray`. Views are `Span` and `MutableSpan`.
+- Stored callbacks are a `@convention(c)` function and a context word, never a capturing closure.
+- **Lifetimes end at the last use, not at the end of the scope.** Anything that must outlive a wait, a DMA transfer or a thread that borrows it gets an explicit use afterwards (`_ = consume x`), or is used inside a closure-scoped call. Closure scope is the default for locks, pinned CPUs and powered handles.
+- A failed `guard` can end a lifetime before its `else` branch runs. Join threads before judging them.
+- A method on a large global is `mutating`. A non-mutating one can copy the whole value.
+
+## Unsafe
+
+- `-strict-memory-safety` is an error everywhere. Every unsafe use is marked `unsafe`.
+- A pointer is wrapped in a `@safe` type whose **initialiser is `@unsafe`** and documents the contract. The obligation sits where the pointer is made, not where it is used.
+- A file, `unsafe.tsv`, gives each module a ceiling on its `unsafe` lines. A check fails when a count is above **or below** its row, so the file is always current. The row is zero for L2, L4, L5 and L6.
+- Each `unsafe` expression has a comment that says why it is sound. The same counter checks that it is there.
+
+## Hardware access
+
+- **MMIO uses one mechanism:** `static inline` C accessors in one header, with volatile casts. They inline into Swift. SE-0556's `Volatile` replaces the header when it ships. Drivers never see either: they use typed register blocks ([08](08-drivers.md)).
+- **An instruction sequence** is a compiler builtin where one exists, and otherwise a `static inline` C function with `__asm__` in a per-ISA header. That also inlines. A `.S` file is for code that must be its own symbol: vectors, entry, context switch, user copy.
+- **No floating point in the kernel.** On x86-64 a `Double` would compile silently to x87.
+- **Atomics count with one instruction:** `wrappingAdd`, `wrappingSubtract` and `exchange` on a word. The checked `add` compiles to a retry loop, which has starved harts on RISC-V. Every ordering weaker than sequentially consistent has a comment.
+
+## The C boundary
+
+| Job | Owner |
+|---|---|
+| Layouts fixed by FreeBSD's ABI: `struct stat`, `kinfo_proc`, `ifreq`, the loader's metadata | **FreeBSD's own headers, imported unchanged**, with C `static_assert`s on size and offsets. This is the main reason a C header owns layouts here: the contract is already written in C |
+| Constants Swift must see | Typed C23 enums. A macro with a cast, such as an `ioctl` number, does not import, so a generator writes them out from FreeBSD's headers |
+| Layouts shared with assembly | A C header with `#define`d offsets, checked by `static_assert` |
+| Data that assembly reads | A C global, written from Swift |
+| Large zeroed tables and stacks | Assembly `.bss`. A large Swift global is initialised lazily at `-Onone` |
+| C calls Swift | Declared in a header, implemented with `@c @implementation`, keeping the C name |
+
+Every `.c`, `.h` and `.S` file of ours opens with why it is not Swift. "It was easier" is not a reason. The list of such files is re-audited at each toolchain release.
+
+## Locks
+
+Swift 6.4 has no interior mutability, so a lock cannot own the value it guards the way it would in Rust.
+
+- A lock is `~Copyable` and is used through `withLock { }`. The state it guards is stored through a pointer the lock owns, so the state is reachable only inside the closure.
+- Each lock has a rank. A debug build checks the order at run time, as WITNESS does. The order is written once, in [05](05-execution.md).
+- A lock that may be held while sleeping and one that may not are different types. Taking the first needs a `Sleepable` token.
+
+## Build checks
+
+Each rule above is enforced by the compiler, or by one of these. A rule and its check land in the same change.
+
+| Check | Enforces |
+|---|---|
+| No reference-counting symbols survive the kernel link | Ownership-only kernel |
+| Source scan for `OptionSet`, and for checked atomic `add` and `subtract` | Flags and atomics rules |
+| `unsafe.tsv` counter | Unsafe ceilings and comments |
+| The module list gives each module only the layers below it | The layer rules of the [architecture](../architecture.md) |
+| `--orphan-handling=error` at link | Every section is placed on purpose |
+| Header-comment scan of C and assembly | Every such file says why |
+| The compile probes, re-run | What this document says about the compiler is still true |
+
+## Text
+
+There is no `String` in the kernel. Console and log output goes through a `TextOutput` protocol with `write(_: StaticString)`, `write(hex:)` and the like, and a type prints itself with a `report(_:to:)` function. Names from userland are byte spans, compared as bytes.
+
+## Testing shape
+
+Logic that deserves host tests lives in a **lib** module that is generic over a small "world" protocol: the kernel supplies one conformance, host tests another, and the model checker a third. The generic is specialised away, so the kernel pays nothing ([14](14-verification.md)).
+
+## Open questions
+
+- Is 6.4.1 a better pin than 6.4.0? The probes ran on 6.4.0.
+- Which of the reported compiler faults (the short-`String` corruption on ARM64, early lifetime ends) can be reproduced? The guide could not reproduce the second in simple shapes. We keep the defences either way.
+- When 6.5 lifts the reference-counting limit, do services in L5 adopt classes, or does the kernel stay ownership-only for good? Decide with measurements, not before.

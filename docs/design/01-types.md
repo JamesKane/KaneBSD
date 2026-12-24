@@ -2,19 +2,21 @@
 
 **Purpose.** Say how the kernel is written: which Swift it may use, how state becomes types, where `unsafe`, C and assembly may appear, and which build checks stand in for what the language does not enforce.
 
-The evidence for this document is `../rust-to-swift-idioms` (the guide, and the compile probes in `repro/`) and `../VectraOS`, a working Embedded Swift kernel on the same three ISAs. Where this document states what the compiler does, a probe there shows it. The Swift in these designs is a sketch. None of it has been compiled.
+The evidence for this document is `../rust-to-swift-idioms` (the guide, and the compile probes in `repro/`) and `../VectraOS`, a working Embedded Swift kernel on the same three ISAs. Where this document states what the compiler does, a probe there shows it. The Swift in these designs is a sketch. None of it has been compiled, except where a probe is named.
 
 ## Toolchain
 
 | | Choice |
 |---|---|
 | Compiler | Swift 6.4.4 (D13), pinned by `.swift-version`, with the clang, lld and llvm tools it ships |
-| Kernel flags | `-enable-experimental-feature Embedded`, `-enable-experimental-feature Lifetimes`, `-strict-memory-safety`, `-Werror StrictMemorySafety`, `-Werror EmbeddedRestrictions`, whole-module, `-Osize` |
-| Targets | `x86_64-`, `aarch64-` and `riscv64-none-none-elf` |
+| Kernel flags | `-enable-experimental-feature Embedded`, `-enable-experimental-feature Lifetimes`, `-strict-memory-safety`, `-Werror StrictMemorySafety`, `-Werror EmbeddedRestrictions`, whole-module, `-Osize`. All of them are in `cmake/toolchain.cmake` |
+| Targets | `x86_64-unknown-none-elf`, `aarch64-none-none-elf`, `riscv64-none-none-eabi`: the names Swift ships its embedded library under |
 | Build | CMake and Ninja for kernel images, one tree per ISA under `build/<isa>/`. SwiftPM for host tools and host tests |
-| Front door | One command builds, boots, tests and compares with the oracle. It is written in Swift and built by SwiftPM. No Python |
+| Front door | One command builds, boots, tests and compares with the oracle. `./kb`, written in Swift and built by SwiftPM. No Python |
 
 Embedded Swift is itself an experimental feature, so "no experimental features" is not an available rule. The rule is: the accepted ones are listed here, and adding one is a charter decision.
+
+**`-ffreestanding` is not passed to Swift's C importer.** With it, LLVM inlines no C function into Swift, because the two then differ in which library functions the compiler may assume. Every device-register access would become a call. C files of our own are still compiled with it.
 
 ### Why 6.4.4
 
@@ -93,7 +95,7 @@ The third is how FreeBSD already works, and it is what a loadable module needs. 
 
 - Functions that can fail are `throws(Errno)`, or `throws` a small enum of their own. Never untyped `throws`, which boxes the error.
 - There is no implicit conversion between error types. Each crossing is one explicit adapter: `do throws(E) { … } catch { throw error.errno }`.
-- A typed-throws closure is never passed to a `rethrows` function of the standard library: 6.4 miscompiles the caught error, 6.4.4 included: a wrong value at `-Osize`, a compiler crash at `-Onone`. Nothing warns, so a build check refuses the pattern. Our own helpers take `throws(E)` generically, which works.
+- A typed-throws closure is never passed to a `rethrows` function of the standard library: 6.4 miscompiles the caught error, 6.4.4 included: a wrong value, or for some error types a compiler crash at `-Onone`. Nothing warns, so a build check refuses the pattern. It looks for a boxed error in the SIL of every kernel module, so it also refuses an untyped `throw`, which the compiler lets through. Our own helpers take `throws(E)` generically, which works.
 - Running out of memory is an error value, never a trap. Every allocation in the kernel returns an optional or throws.
 - A trap is for a broken invariant of ours. Plain `UInt32(x)` traps on overflow, so a value from outside is range-checked first, or converted with `truncatingIfNeeded:` or `exactly:`.
 
@@ -115,7 +117,7 @@ The third is how FreeBSD already works, and it is what a loadable module needs. 
 
 ## Hardware access
 
-- **MMIO uses one mechanism:** `static inline` C accessors in one header, with volatile casts. They inline into Swift. SE-0556's `Volatile` replaces the header when it ships. Drivers never see either: they use typed register blocks ([08](08-drivers.md)).
+- **MMIO uses one mechanism:** `static inline` C accessors in one header, with volatile casts. They inline into Swift, given the flags above. SE-0556's `Volatile` replaces the header when it ships. Drivers never see either: they use typed register blocks ([08](08-drivers.md)).
 - **An instruction sequence** is a compiler builtin where one exists, and otherwise a `static inline` C function with `__asm__` in a per-ISA header. That also inlines. A `.S` file is for code that must be its own symbol: vectors, entry, context switch, user copy.
 - **No floating point in the kernel.** On x86-64 a `Double` would compile silently to x87.
 - **Atomics count with one instruction:** `wrappingAdd`, `wrappingSubtract` and `exchange` on a word. The checked `add` compiles to a retry loop, which has starved harts on RISC-V. Every ordering weaker than sequentially consistent has a comment.
@@ -143,17 +145,18 @@ Swift 6.4 has no interior mutability, so a lock cannot own the value it guards t
 
 ## Build checks
 
-Each rule above is enforced by the compiler, or by one of these. A rule and its check land in the same change.
+Each rule above is enforced by the compiler, or by one of these. A rule and its check land in the same change. The first and the last exist. The others are M0's seventh step.
 
 | Check | Enforces |
 |---|---|
+| No error is boxed in any kernel module (`cmake/CheckBoxedErrors.cmake`) | The error rules |
 | No reference-counting symbols survive the kernel link | Ownership-only kernel |
 | Source scan for `OptionSet`, and for checked atomic `add` and `subtract` | Flags and atomics rules |
 | `unsafe.tsv` counter | Unsafe ceilings and comments |
 | The module list gives each module only the layers below it | The layer rules of the [architecture](../architecture.md) |
 | `--orphan-handling=error` at link | Every section is placed on purpose |
 | Header-comment scan of C and assembly | Every such file says why |
-| The compile probes, re-run | What this document says about the compiler is still true |
+| The compile probes (`tests/probes`, run by `./kb probe`) | What this document says about the compiler is still true |
 
 ## Text
 

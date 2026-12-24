@@ -90,7 +90,7 @@ D1, D2 and D13 are settled. The charter's other decisions are proposed, and each
 
 | Step | Work | LLD first? |
 |---|---|---|
-| 1 | **Toolchain and build.** The pinned Swift, CMake and Ninja trees for three ISAs, the front-door command, the compile probes of the idiom guide re-run with our flags, and a check that refuses typed-throws closures passed to `rethrows` functions ([01](design/01-types.md)) | — |
+| 1 | **Toolchain and build.** *Done, 2026-12-24.* The pinned Swift, CMake and Ninja trees for three ISAs, the front-door command, the compile probes of the idiom guide re-run with our flags, and a check that refuses typed-throws closures passed to `rethrows` functions ([01](design/01-types.md)) | — |
 | 2 | ⚗ **Loader experiment.** The smallest image `loader.efi` accepts and starts on each ISA, printing one line. Record the load address, ELF form, CPU state and registers at entry in [02](design/02-arch-boot.md) | — The experiment is the answer. **If the loader refuses our image, D2 is reopened here, before anything depends on it** |
 | 3 | **Oracle and harness.** Build stock FreeBSD for three ISAs. Boot either kernel with the same firmware, disks and script, and compare transcripts | — [14](design/14-verification.md) is enough |
 | 4 | **Measure the contract.** Trace the oracle from boot to installing a package: system calls, `sysctl` names, `ioctl` numbers, device nodes. Check the lists in | — A tool and its output. They correct M2 to M5 below |

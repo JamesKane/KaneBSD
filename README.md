@@ -4,7 +4,7 @@
 
 A FreeBSD-compatible kernel in Embedded Swift, BSD-2-Clause, for 64-bit UEFI machines. FreeBSD's userland gets what a stock FreeBSD kernel gives it. The inside is redesigned around types that make illegal states hard to write, and around the fact that a modern machine is a set of different processors sharing memory, power and heat.
 
-**Status: design only.** There is no code. The charter, the architecture and fifteen high-level designs are drafts for review.
+**Status: M0, foundations.** The toolchain and the build work on three ISAs. The kernel is an entry point that halts, and nothing starts it yet. The charter, the architecture and fifteen high-level designs are drafts for review.
 
 ## Read in this order
 
@@ -30,6 +30,18 @@ A FreeBSD-compatible kernel in Embedded Swift, BSD-2-Clause, for 64-bit UEFI mac
 | L6 | [13 FreeBSD contract](docs/design/13-contract.md) |
 | Across | [14 Verification](docs/design/14-verification.md) |
 | L4 | [15 Kernel modules and foreign C code](docs/design/15-modules.md) |
+
+## Build
+
+It needs [swiftly](https://www.swift.org/install/) with the Swift that `.swift-version` names, CMake 3.29 or later, and Ninja.
+
+```sh
+swiftly install      # once: the pinned Swift
+./kb build           # the kernel, for amd64, arm64 and riscv64, into build/<isa>/
+./kb test            # the tools, the build checks and the compiler probes
+```
+
+`./kb help` lists the rest.
 
 ## Sources
 

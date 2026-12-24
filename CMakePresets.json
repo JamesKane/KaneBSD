@@ -1,0 +1,27 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": { "major": 3, "minor": 29, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "toolchainFile": "${sourceDir}/cmake/toolchain.cmake",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "RelWithDebInfo", "KANE_ISA": "${presetName}" }
+    },
+    { "name": "amd64", "inherits": "base" },
+    { "name": "arm64", "inherits": "base" },
+    { "name": "riscv64", "inherits": "base" }
+  ],
+  "buildPresets": [
+    { "name": "amd64", "configurePreset": "amd64" },
+    { "name": "arm64", "configurePreset": "arm64" },
+    { "name": "riscv64", "configurePreset": "riscv64" }
+  ],
+  "testPresets": [
+    { "name": "amd64", "configurePreset": "amd64", "output": { "outputOnFailure": true } },
+    { "name": "arm64", "configurePreset": "arm64", "output": { "outputOnFailure": true } },
+    { "name": "riscv64", "configurePreset": "riscv64", "output": { "outputOnFailure": true } }
+  ]
+}

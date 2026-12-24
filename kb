@@ -1,0 +1,12 @@
+#!/bin/sh
+# The front door: builds the tool in tools/ and runs it. `./kb help` lists what it does.
+# Shell, because something has to run before the first Swift program is built.
+# SPDX-License-Identifier: BSD-2-Clause
+set -eu
+cd "$(dirname "$0")"
+mkdir -p build/tmp
+TMPDIR="$PWD/build/tmp"; export TMPDIR
+build() { swift build "$@" --package-path tools --scratch-path build/tools --product kb >&2; }
+# --quiet also hides the reason for a failure, so a failed build runs again without it.
+build --quiet 2>/dev/null || build
+exec build/tools/debug/kb "$@"

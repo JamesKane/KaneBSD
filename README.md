@@ -38,6 +38,7 @@ A FreeBSD-compatible kernel in Embedded Swift, BSD-2-Clause, for 64-bit UEFI mac
 | `../freebsd-bugs` | Faults found in FreeBSD along the way |
 | `../rust-to-swift-idioms` | How to write a kernel in Embedded Swift: guide, compiler probes, proposals |
 | `../VectraOS` | A working Embedded Swift kernel on the same three ISAs: build rules, link checks, toolchain pitfalls |
+| `../AbyssBSD-v2` | The direction for graphics, and a permissive source to port from: a native DRM core and native GPU and display drivers, with no LinuxKPI |
 | `../chinese-wall/specs` | Hardware facts for the target boards, where no permissive source has them |
 
 ## Licence

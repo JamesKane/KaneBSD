@@ -79,7 +79,8 @@ The unsafe code this needs is confined to `ckpi`, counted in `unsafe.tsv`, and i
 - **OpenZFS.** The preferred direction for ZFS is a native, compatible implementation ([11](11-storage.md#zfs), charter D6). OpenZFS as a foreign module is the alternative if that proves out of reach. Its FreeBSD port sits on FreeBSD's kernel interface directly, on top of its own layer that imitates Solaris's, so `ckpi` would have to look enough like FreeBSD for that port to build. The widest parts would be the vnode interface and the memory allocator. Before accepting it, list every kernel function, macro, structure field and header the port uses, from a build. That count is the cost.
 - **ACPICA.** Charter D7 proposes our own interpreter. If that fails, ACPICA is the fallback. It asks for a far smaller interface than a filesystem does.
 - **DTrace.** CDDL, with deep hooks. Charter D9 defers it.
-- **Vendor GPU drivers.** Not proposed. [09](09-accelerators.md) writes drivers from specs.
+- **Linux's graphics drivers on a compatibility layer,** as stock FreeBSD runs them. Refused: [09](09-accelerators.md) writes a native DRM core and native drivers (charter D14).
+- **NVIDIA's own kernel modules.** Not planned. The bet is on Nova as the reference for a native driver (charter D15).
 - **FreeBSD's own C drivers, unported.** Tempting as a shortcut, and refused: it would make `ckpi` grow into the whole of FreeBSD's driver interface, which is exactly the stable in-kernel interface the charter declines to keep.
 
 ## Open questions

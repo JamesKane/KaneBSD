@@ -59,6 +59,7 @@ FreeBSD has rules about what may happen where: no sleeping in an interrupt filte
 | `InEpoch` | Code inside an epoch section | Reading epoch-protected structures | `Sleepable` |
 | `InInterrupt` | A primary interrupt handler | Acknowledging the device, waking a thread | `Sleepable` |
 | `Pinned` | Code that must stay on its CPU | Per-CPU data | — |
+| `FenceSignal` | Code between publishing a fence and finishing it | Completing the fence; allocation from pools reserved beforehand | `Sleepable` |
 | `Preemptible`, and its absence | Spin-lock sections | A spin-lock closure receives no `Sleepable` | `Sleepable` |
 
 A function that may sleep takes `borrowing Sleepable`. An interrupt handler is never given one, so calling such a function from a handler does not compile. The run-time checker stays, for what types cannot express: lock order between objects.
@@ -93,6 +94,10 @@ The network stack and the name cache read shared structures without locking, and
 ## Fences
 
 A fence is a point in an engine's timeline: "this job has finished". It has three states (pending, signalled, failed), and it is how work on different engines is ordered without copying: the display waits on the GPU's fence, the GPU on the video decoder's ([09](09-accelerators.md)). A fence is also something a thread can sleep on and a `kqueue` can watch.
+
+The right to finish a fence is an owned value. Completing or failing consumes it, and dropping it fails the fence, so a fence finishes exactly once and never leaves a waiter behind ([09](09-accelerators.md)).
+
+A submission that uses several buffers must lock all of them, and two submissions may name them in different orders. For that there is one lock type in which the younger contender backs off, releases what it holds and retries. The lock-order checker knows it.
 
 ## Open questions
 

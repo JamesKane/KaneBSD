@@ -52,7 +52,7 @@ These are the boards whose hardware is described in `../chinese-wall/specs`. A b
 
 | Board | ISA | Engines beside the CPU | What makes it hard |
 |---|---|---|---|
-| X870E desktop | x86-64 | Integrated Radeon, RTX 4070, RTX 5070 Ti | Three GPUs with firmware schedulers; USB4 tunnels; no in-tree FreeBSD GPU driver |
+| X870E desktop | x86-64 | Integrated Radeon, RTX 4070, RTX 5070 Ti | Three GPUs; USB4 tunnels; the NVIDIA cards wait on Nova (D15) |
 | Mac Pro 6,1 | x86-64 | 2 × FirePro D700 | CPU and both GPUs share one heatsink and one fan |
 | Orange Pi 6 Plus (CIX Sky1) | ARM64 | Mali-G720, Zhouyi NPU, Linlon VPU, display units, audio DSP | Power and clocks are behind SCMI; five kinds of engine on one heat budget |
 | Radxa Dragon Q8B (Qualcomm SC8280XP) | ARM64 | Adreno 690, Hexagon CDSP, Iris VPU, MDSS | Power management is behind RPMh and firmware services |
@@ -108,6 +108,8 @@ FreeBSD already has drivers for parts of these boards (`sys/riscv/spacemit`, `sy
 - **`IMPORTS.tsv` records every derived or copied file:** its path here, the source path, the commit and the licence. A file imported unchanged, such as a FreeBSD header, stays byte-identical, so a diff against its source shows nothing.
 - **Not everything in a BSD tree is BSD.** `sys/contrib`, `sys/cddl`, `sys/gnu`, `sys/dts` and `contrib` hold code under CDDL, GPL, dual and other licences. Check each file's header before reading it.
   - **GPL and LGPL code is never read and never imported.** That includes any GPL-licensed tree beside this one. If such a file has been read, report it before writing more code.
+  - **MIT-licensed graphics sources** may be read and used, file by file: the DRM user-interface headers, libdrm, Mesa, and those kernel driver files that are MIT. A file taken from one carries its SPDX tag.
+  - **`../AbyssBSD-v2` is BSD-2-Clause, by the same owner.** Its design and its drivers may be ported to Swift. A ported file names its source path and commit.
   - **CDDL code** (OpenZFS, DTrace) is never mixed into a BSD-licensed file, and a BSD-licensed file is never translated from it. Whether any of it is ever built, as a separate module under its own licence, is open (D6, D9). Until D6 is settled, treat OpenZFS's sources as not to be read.
 - **This project is a clean room.** For hardware that no permissive source describes, we read `../chinese-wall/specs` and that project's README, and nothing else of it. The order is: FreeBSD's own drivers, then other permissive code, then public documents, then the specs.
 - **Firmware blobs** keep their own licences and are loaded from the root filesystem, never committed.
@@ -128,9 +130,11 @@ All of these are **proposed**. None is settled until the owner says so. Each row
 | D8 | Crash dumps are in our own format with our own reader. `kvm(3)` on a live kernel is not supported | Emit FreeBSD's minidump format. It would still not match FreeBSD's structures, so the tools would misread it |
 | D9 | DTrace and `bhyve`'s kernel side come after the contract holds on real hardware. The hooks they need are designed in from the start | Leave them out for good, or build them early |
 | D10 | Baselines: x86-64 at the 2013 Mac Pro's Ivy Bridge level; ARM64 at ARMv8.2 with the features the Sky1 and SC8280XP share; RV64GC, with RVA22's extensions used where found | Higher baselines, which would drop the Mac Pro and the VisionFive 2 |
-| D11 | Graphics userland is what FreeBSD's ports use today: the DRM device interface under `/dev/dri`. That interface is the contract for GPUs and displays ([09](design/09-accelerators.md)) | A native interface, which would need our own Mesa back ends |
+| D11 | Graphics userland is FreeBSD's packages, unmodified: libdrm, Mesa and the compositors, on the DRM device interface under `/dev/dri`, with FreeBSD's request encoding and discovery. That interface is the contract for GPUs and displays ([09](design/09-accelerators.md)) | A native interface, which would need our own Mesa back ends |
 | D12 | Performance bar: no more than about 5% slower than stock in a micro-benchmark, or 1% in a broad one. Enforced from M4. Before that, every gap is published | Decide when there is something to measure |
 | D13 | Swift 6.4.0, pinned, the version the idiom guide's probes ran on. Experimental features accepted: `Embedded` and `Lifetimes` | 6.4.1, after re-running the probes |
+| D14 | The DRM core and every graphics driver are native Swift, following `../AbyssBSD-v2`: no LinuxKPI, no `drm-kmod`, no `unsafe` in drivers. They are written from permissive sources and from `../chinese-wall/specs`, never from GPL source. Display starts on the firmware's framebuffer ([09](design/09-accelerators.md)) | Linux's drivers on a compatibility layer, as stock FreeBSD does: working sooner, with foreign C in the kernel where power and lifetimes matter most |
+| D15 | NVIDIA cards use a native driver with Nova as its reference. We bet that Nova is ready enough by the time those boards are brought up, to use directly where its files' licences allow, or through `../chinese-wall/specs/nvidia-nova`. NVIDIA's own kernel modules are not planned | NVIDIA's modules as a foreign module, with their own userland |
 
 ## Milestones
 
@@ -167,5 +171,6 @@ Z1 to Z3 are written for the preferred direction. If Z0 chooses OpenZFS as a C m
 | A no-ARC kernel gives up classes, `Array`, `String` and open polymorphism | Design for it from the first line: owned values, method tables, intrusive counts. FreeBSD's own kernel objects are already shaped this way |
 | ZFS is very large either way: a compatible rewrite is years of work on a format where a mistake loses data, and OpenZFS as a C module brings a large foreign interface | Decide from measurements (Z0). UFS carries the project until then. Read-only first; writing only after round trips with stock under power cuts |
 | Specs are drafts and firmware is closed | Corrections table; hardware-in-the-loop tests; record every surprise |
-| FreeBSD has no graphics or accelerator stack in its base tree to copy | Take the device interface from what ports use (D11), and the hardware facts from the specs |
+| Every GPU driver is ours to write, and each is among the largest drivers there are | One GPU at a time, Mali first. A core that absorbs what drivers share. AbyssBSD-v2's working drivers and the specs as sources (D14) |
+| Nova is not ready when the NVIDIA boards are | Those cards run on the firmware's framebuffer until it is (D15) |
 | Type-driven designs become too clever to change | [01](design/01-types.md) says when *not* to use a type |

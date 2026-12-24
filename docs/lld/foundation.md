@@ -60,7 +60,7 @@ processes.value.withLock(&context) { table, _ in … }
 - A global that is a plain number or an `Atomic` needs none of this: it is static already.
 - `start` allocates. Until M1 has the kernel's zones, a small fixed area serves those requests.
 
-A build check refuses a global that is made at its first use (`cmake/CheckLazyGlobals.cmake`).
+A build check refuses a global that is made at its first use (`cmake/CheckForbiddenCode.cmake`).
 
 ## Contexts
 

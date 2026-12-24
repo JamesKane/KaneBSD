@@ -13,6 +13,7 @@ import KernelFoundation
         // The address is where the kernel was linked to run. Where the loader does not map
         // the kernel there, the list is as far from it as the running code is.
         let address = handoff.metadata &+ handoff.runningAt &- handoff.linkedAt
+        // Sound: the caller vouches for the memory at that address.
         unsafe start = UnsafeRawPointer(bitPattern: UInt(address))
     }
 
@@ -41,6 +42,7 @@ import KernelFoundation
     }
 
     public func report() {
+        // Sound: only compared.
         guard unsafe start != nil else { return log("  no metadata") }
         var files = 0
         var name: Record?

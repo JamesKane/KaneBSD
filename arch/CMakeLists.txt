@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: BSD-2-Clause
-kane_swift_module(arch-swift MODULE Arch SOURCES EarlyConsole.swift Handoff.swift LoaderMetadata.swift
+kane_swift_module(arch-swift MODULE Arch LAYER 1 SOURCES EarlyConsole.swift Handoff.swift LoaderMetadata.swift
     ../contract/abi/generated/Constants-CLoader.swift
   INCLUDES "${CMAKE_CURRENT_SOURCE_DIR}/include" ${KANE_LOADER_INCLUDES}
-  IMPORTS foundation-swift
+  IMPORTS foundation-swift C_IMPORTS ArchC CFoundation CLoader
   DEPENDS "${KANE_FREEBSD_STAMP}")
 add_dependencies(arch-swift abi-layout)
 

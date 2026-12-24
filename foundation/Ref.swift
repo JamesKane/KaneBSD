@@ -51,12 +51,13 @@ public protocol Counted: ~Copyable {
 
     /// Moves a new object to memory of its own. Nil, and the object is gone, when there is none.
     public init?(_ object: consuming Object) {
+        // Sound: the memory is new, large enough for an Object, and gets one at once.
         guard let place = unsafe allocate(Object.self) else { return nil }
-        // Sound: the memory is new, and large enough for an Object.
         unsafe place.initialize(to: object)
         unsafe pointer = place
     }
 
+    // Sound: only stored. `share` has counted the reference.
     private init(sharing pointer: UnsafeMutablePointer<Object>) { unsafe self.pointer = pointer }
 
     public var object: Object {

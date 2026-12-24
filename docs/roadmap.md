@@ -2,7 +2,7 @@
 
 *Draft of 2026-12-24.* What is built, in what order, and where a low-level design (LLD) is worth writing before the code. This is the only place milestones are listed.
 
-**Now: M0. Steps 1 to 6 are done, and step 7, the build checks, is next.**
+**Now: M1. M0 is done: its exit test passed on 2026-12-24 on all three ISAs, in QEMU. M1's work gets ordered steps first.**
 
 ## How to read this
 
@@ -96,9 +96,9 @@ D1, D2 and D13 are settled. The charter's other decisions are proposed, and each
 | 4 | **Measure the contract.** *Done, 2026-12-24: `./kb measure`, and the lists in [`contract/`](contract/README.md).* Trace the oracle from boot to installing a package: system calls, `sysctl` names, `ioctl` numbers, device nodes. Check the lists in | — A tool and its output. They corrected M4 and M5 below |
 | 5 | **ABI module and generators.** *Done, 2026-12-24: `./kb abi`, and [`contract/abi`](lld/abi-import.md).* FreeBSD's headers imported unchanged, layouts pinned, `ioctl` constants and the syscall table generated | ✎ [**`abi-import`**](lld/abi-import.md) (I). ⚗ first: which headers the C importer accepts, and what unions, bit-fields and trailing arrays turn into |
 | 6 | **Foundation types.** *Done, 2026-12-24: [`foundation/`](lld/foundation.md).* Locks that own their value, context tokens, counted references, method tables, `Errno`, text output, addresses, flags | ✎ [**`foundation`**](lld/foundation.md) (I). Everything is written against these. ⚗ first: each shape compiled at `-Onone` and `-Osize`, and its code read |
-| 7 | **Build checks.** No reference counting linked, `unsafe` ceilings, layer imports, C header comments | — [01](design/01-types.md) lists them |
+| 7 | **Build checks.** *Done, 2026-12-24: the table in [01](design/01-types.md#build-checks).* No reference counting linked, `unsafe` ceilings, layer imports, C header comments | — [01](design/01-types.md) lists them |
 
-**Exit test.** On three ISAs, `loader.efi` starts our kernel in QEMU and it prints its parsed boot metadata. The oracle runs `/rescue/sh` under the same harness. Planting a class, an `unsafe` in a zero-ceiling module and an upward import each fail the build.
+**Exit test.** On three ISAs, `loader.efi` starts our kernel in QEMU and it prints its parsed boot metadata. The oracle runs `/rescue/sh` under the same harness. Planting a class, an `unsafe` in a zero-ceiling module and an upward import each fail the build. *Passed, 2026-12-24.*
 
 ## M1: Core kernel
 

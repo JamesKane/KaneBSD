@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: BSD-2-Clause
-kane_swift_module(kernel-swift MODULE Kernel SOURCES EarlyMemory.swift FoundationTest.swift Main.swift PaddingTest.swift
-  IMPORTS foundation-swift arch-swift abi-swift)
+kane_swift_module(kernel-swift MODULE Kernel LAYER 7 SOURCES EarlyMemory.swift FoundationTest.swift Main.swift PaddingTest.swift
+  IMPORTS foundation-swift arch-swift abi-swift C_IMPORTS ArchC CFoundation CFreeBSD)
 
 # FreeBSD's loader refuses a kernel that has no dynamic section, and lld writes one into
 # a fixed-address image only when a shared library is linked. So there is an empty one,
@@ -23,3 +23,7 @@ target_link_options(kernel PRIVATE --gc-sections --orphan-handling=error -z max-
   -T "${_script}")
 set_target_properties(kernel PROPERTIES LINKER_LANGUAGE C LINK_DEPENDS "${_script};${_empty}")
 add_dependencies(kernel empty-library)
+add_custom_command(TARGET kernel POST_BUILD
+  COMMAND ${CMAKE_COMMAND} "-DNM=${KANE_TOOLCHAIN}/usr/bin/llvm-nm" "-DKERNEL=$<TARGET_FILE:kernel>"
+    -P "${PROJECT_SOURCE_DIR}/cmake/CheckLinked.cmake" VERBATIM)
+set_property(TARGET kernel APPEND PROPERTY LINK_DEPENDS "${PROJECT_SOURCE_DIR}/cmake/CheckLinked.cmake")

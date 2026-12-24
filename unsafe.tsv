@@ -1,0 +1,14 @@
+file	lines
+arch/EarlyConsole.swift	1
+arch/LoaderMetadata.swift	6
+contract/abi/Record.swift	9
+foundation/Cell.swift	7
+foundation/Context.swift	3
+foundation/Late.swift	11
+foundation/Ref.swift	8
+foundation/SpinLock.swift	3
+foundation/Text.swift	2
+image/EarlyMemory.swift	2
+image/FoundationTest.swift	3
+image/Main.swift	2
+image/PaddingTest.swift	1

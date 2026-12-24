@@ -14,7 +14,25 @@ _check_test(BoxedErrors boxed-errors.refuses-untyped-throw BoxedByUntypedThrow.s
 set_tests_properties(boxed-errors.refuses-untyped-throw PROPERTIES
   PASS_REGULAR_EXPRESSION "BoxedByUntypedThrow\\.swift:5\n")
 _check_test(BoxedErrors boxed-errors.accepts-typed TypedErrors.swift)
-_check_test(LazyGlobals lazy-globals.refuses-first-use LazyGlobal.swift)
-set_tests_properties(lazy-globals.refuses-first-use PROPERTIES
-  PASS_REGULAR_EXPRESSION "LazyGlobal\\.swift:8\n")
-_check_test(LazyGlobals lazy-globals.accepts-constants StaticGlobals.swift)
+foreach(_case
+    "LazyGlobal|LazyGlobal\\.swift:8 uses a global that is made at its first use"
+    "Class|useyS2iFTo counts references .alloc_ref"
+    "CapturingClosure|CapturingClosure\\.swift:3 counts references"
+    "ArrayLiteral|sumySiSaySiGF uses Array"
+    "Text|lenySiSSF uses String"
+    "Existential|Existential\\.swift:5 uses `any Protocol`"
+    "FloatingPoint|FloatingPoint\\.swift:2 uses floating point")
+  string(REPLACE "|" ";" _case "${_case}")
+  list(GET _case 0 _file)
+  list(GET _case 1 _text)
+  _check_test(ForbiddenCode forbidden-code.refuses-${_file} ${_file}.swift)
+  set_tests_properties(forbidden-code.refuses-${_file} PROPERTIES PASS_REGULAR_EXPRESSION "${_text}")
+endforeach()
+_check_test(ForbiddenCode forbidden-code.accepts-constants StaticGlobals.swift)
+
+# A kernel that keeps one function of the runtime.
+file(CONFIGURE OUTPUT runtime.S CONTENT ".globl kernel_main, swift_retain\nkernel_main:\nswift_retain:\n")
+add_library(check-runtime OBJECT "${CMAKE_CURRENT_BINARY_DIR}/runtime.S")
+add_test(NAME linked.refuses-the-runtime COMMAND ${CMAKE_COMMAND} "-DNM=${KANE_TOOLCHAIN}/usr/bin/llvm-nm"
+  "-DKERNEL=$<TARGET_OBJECTS:check-runtime>" -P "${PROJECT_SOURCE_DIR}/cmake/CheckLinked.cmake")
+set_tests_properties(linked.refuses-the-runtime PROPERTIES PASS_REGULAR_EXPRESSION "runtime:[ \n]+swift_retain")

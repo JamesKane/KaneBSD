@@ -116,6 +116,7 @@ let usage = """
         for isa in isas {
             print("== \(isa)")
             try configure(isa)
+            if isa == isas[0] { try Checks.run(isa) }  // the source is the same for all
             try execute("cmake", ["--build", "--preset", isa.rawValue])
         }
     }

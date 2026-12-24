@@ -114,8 +114,8 @@ The third is how FreeBSD already works, and it is what a loadable module needs. 
 
 - `-strict-memory-safety` is an error everywhere. Every unsafe use is marked `unsafe`.
 - A pointer is wrapped in a `@safe` type whose **initialiser is `@unsafe`** and documents the contract. The obligation sits where the pointer is made, not where it is used.
-- A file, `unsafe.tsv`, gives each module a ceiling on its `unsafe` lines. A check fails when a count is above **or below** its row, so the file is always current. The row is zero for L2, L4, L5 and L6.
-- Each `unsafe` expression has a comment that says why it is sound. The same counter checks that it is there.
+- A file, `unsafe.tsv`, gives each source file a ceiling on its `unsafe` lines. A check fails when a count is above **or below** its row, so the file is always current. L2, L4, L5 and L6 have none, with one module as the exception: `ABI`, which turns raw memory into FreeBSD's structures so that the rest of L6 need not.
+- Each `unsafe` expression has a `Sound:` comment above it, in the same declaration, that says why it is right. The same check looks for it.
 
 ## Hardware access
 
@@ -151,21 +151,24 @@ Swift 6.4 has no public form of interior mutability. The obvious substitute, a p
 
 ## Build checks
 
-Each rule above is enforced by the compiler, or by one of these. A rule and its check land in the same change. The first two and the last three exist. The others are M0's seventh step.
+Each rule above is enforced by the compiler, or by one of these. A rule and its check land in the same change. All of them exist, and each is also run on code that it must refuse.
 
-| Check | Enforces |
-|---|---|
-| No error is boxed in any kernel module (`cmake/CheckBoxedErrors.cmake`) | The error rules |
-| No global is made at its first use (`cmake/CheckLazyGlobals.cmake`) | `Late`, and no `swift_once` |
-| No reference-counting symbols survive the kernel link | Ownership-only kernel |
-| Source scan for `OptionSet`, and for checked atomic `add` and `subtract` | Flags and atomics rules |
-| `unsafe.tsv` counter | Unsafe ceilings and comments |
-| The module list gives each module only the layers below it | The layer rules of the [architecture](../architecture.md) |
-| `--orphan-handling=error` at link | Every section is placed on purpose |
-| Header-comment scan of C and assembly | Every such file says why |
-| `static_assert`s on every imported size and offset, computed for FreeBSD's own target | FreeBSD's layouts |
-| `./kb abi --check`, in `./kb test` | Imported headers are unchanged, and generated files are current |
-| The compile probes (`tests/probes`, run by `./kb probe`) | What this document says about the compiler is still true |
+| Check | Enforces | Where |
+|---|---|---|
+| No error is boxed in any kernel module | The error rules | `cmake/CheckBoxedErrors.cmake` |
+| The optimised code of each module has no reference counting, no `String` or `Array`, no `any Protocol`, no floating point, and no global made at its first use | The kernel tier, and `Late` | `cmake/CheckForbiddenCode.cmake` |
+| The linked kernel has none of Swift's runtime | The same, for what the standard library does inside | `cmake/CheckLinked.cmake` |
+| A module imports only its own layer and those below, and only what its `CMakeLists.txt` names | The layer rules of the [architecture](../architecture.md) | `cmake/KaneModule.cmake`, and the source checks |
+| `unsafe.tsv` has the exact number of `unsafe` lines of each file, L2, L4, L5 and L6 have none, and each use has a `Sound:` comment | Unsafe ceilings | Source checks |
+| No `OptionSet`, and no checked atomic `add` or `subtract` | Flags and atomics rules | Source checks |
+| Every C and assembly file opens with why it is not Swift, and code in them is in L1 or `ckpi` | The C boundary | Source checks |
+| Every Swift file belongs to a module | That none of these is skipped | Source checks |
+| `--orphan-handling=error` at link | Every section is placed on purpose | `image/CMakeLists.txt` |
+| `static_assert`s on every imported size and offset, computed for FreeBSD's own target | FreeBSD's layouts | `contract/abi/generated` |
+| `./kb abi --check`, in `./kb test` | Imported headers are unchanged, and generated files are current | `tools/Sources/kb/ABI.swift` |
+| The compile probes (`tests/probes`, run by `./kb probe`) | What this document says about the compiler is still true | `tests/probes` |
+
+The source checks are in `tools/Sources/KBCore/SourceChecks.swift`. `./kb build` makes them before it compiles anything. `cmake --build` alone does not.
 
 ## Text
 

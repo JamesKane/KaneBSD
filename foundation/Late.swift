@@ -6,7 +6,7 @@ import Synchronization
 ///
 /// Swift makes any other global that is not a plain constant at its first use, through
 /// `swift_once`. An interrupt that arrives during that use and needs the same global would
-/// wait for ever. The build refuses a module that has one (cmake/CheckLazyGlobals.cmake).
+/// wait for ever. The build refuses a module that has one (cmake/CheckForbiddenCode.cmake).
 @safe public struct Late<Value: ~Copyable>: ~Copyable, @unchecked Sendable {
     private let address: Atomic<UInt>
 
@@ -15,8 +15,8 @@ import Synchronization
 
     /// Makes the value, once. `EBUSY` when it was made before.
     public func start(_ value: consuming Value) throws(Errno) {
+        // Sound: the memory is new, large enough for a Value, and gets one before it is shown.
         guard let place = unsafe allocate(Value.self) else { throw .ENOMEM }
-        // Sound: the memory is new, and large enough for a Value.
         unsafe place.initialize(to: value)
         // Releasing: whoever loads the address below sees the value.
         guard address.compareExchange(expected: 0, desired: UInt(bitPattern: place), ordering: .releasing).exchanged else {

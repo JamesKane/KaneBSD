@@ -9,6 +9,9 @@ public func kernel_main(_ metadata: UInt64, _ kernelEnd: UInt64, _ runningAt: UI
     var console = EarlyConsole()
     console.write("KaneBSD: hello from Swift\n")
     handoff.report(to: &console)
+    // Sound: these are the addresses the loader passed, and its memory is still as it was.
+    unsafe LoaderMetadata(of: handoff).report(to: &console)
+    console.write(paddingIsClean() ? "  padding    clean\n" : "  padding    HOLDS OLD BYTES\n")
     console.write("KaneBSD: halted\n")
     while true { cpu_wait() }
 }

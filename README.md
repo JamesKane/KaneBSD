@@ -42,6 +42,7 @@ swiftly install      # once: the pinned Swift
 ./kb oracle          # build stock FreeBSD, and run a script on it
 ./kb compare         # run a script on stock and on our kernel, and compare
 ./kb measure         # trace what stock FreeBSD's programs ask of it, into docs/contract/
+./kb abi             # import FreeBSD's headers again, and generate from them
 ./kb test            # the tools, the build checks, the compiler probes and a boot
 ```
 

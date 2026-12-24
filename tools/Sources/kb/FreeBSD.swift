@@ -117,7 +117,7 @@ struct FreeBSD {
     }
 
     /// The source has to be the reference revision, with no tracked file changed.
-    private func checkSource() throws {
+    func checkSource() throws {
         let head = try capture("/usr/bin/git", ["-C", Self.source, "rev-parse", "HEAD"])
         guard head.succeeded, head.output.trimmingCharacters(in: .whitespacesAndNewlines) == revision else {
             throw Failure(message: "\(Self.source) is not at \(revision), which .freebsd-revision names")

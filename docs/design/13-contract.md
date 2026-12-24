@@ -63,8 +63,9 @@ A service never sees a raw argument, and L6 never contains logic that belongs to
 `contract/abi` holds FreeBSD's own headers, imported unchanged from the reference revision and recorded in `IMPORTS.tsv`. Swift sees their structures through the C importer, so a layout is never retyped by hand ([01](01-types.md)).
 
 - C `static_assert`s pin the size and the offsets of every structure that crosses the boundary, so a change in the reference revision fails the build and is not silently absorbed.
-- Constants that are macros with casts, such as `ioctl` numbers, do not import. A generator writes them out as typed C23 enums.
-- Structures with unions, bit-fields and trailing arrays get accessors written once, in this module.
+- Constants that are macros with casts, such as `ioctl` numbers, do not import. `./kb abi` writes them out as typed Swift constants, in one namespace for each header: devices reuse each other's numbers.
+- Unions and bit-fields import. Trailing arrays do not, and get accessors written once, in this module.
+- A structure is copied out only as a `Record`, whose memory was zeroed first. The low-level design is [`abi-import`](../lld/abi-import.md).
 
 This is the one place where a C header owns a layout for a better reason than a language limit: the contract is defined in C, by FreeBSD.
 

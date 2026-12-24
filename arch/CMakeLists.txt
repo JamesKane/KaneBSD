@@ -1,3 +1,10 @@
 # SPDX-License-Identifier: BSD-2-Clause
-kane_swift_module(arch-swift MODULE Arch SOURCES EarlyConsole.swift Handoff.swift
-  INCLUDES "${CMAKE_CURRENT_SOURCE_DIR}/include")
+kane_swift_module(arch-swift MODULE Arch SOURCES EarlyConsole.swift Handoff.swift LoaderMetadata.swift
+    ../contract/abi/generated/Constants-CLoader.swift
+  INCLUDES "${CMAKE_CURRENT_SOURCE_DIR}/include" ${KANE_LOADER_INCLUDES}
+  DEPENDS "${KANE_FREEBSD_STAMP}")
+add_dependencies(arch-swift abi-layout)
+
+# -fno-builtin: or the compiler sees memset in the loop of memset, and calls it.
+add_library(arch-memory OBJECT memory.c)
+target_compile_options(arch-memory PRIVATE -fno-builtin)

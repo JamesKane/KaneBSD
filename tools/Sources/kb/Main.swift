@@ -12,6 +12,8 @@ let usage = """
       compare  build, then run <script> on stock FreeBSD and on our kernel, and compare
       measure  trace what stock FreeBSD's programs ask of their kernel, from boot to
                installing a package, into docs/contract/ (uses the network)
+      abi      import FreeBSD's headers and generate from them, into contract/abi/
+               (--check: only compare)
       probe    check what the designs assume about the compiler (--only <text>: some probes)
       test     build, then test the tools, the build checks, the probes and a boot
       clean    delete the build trees
@@ -43,6 +45,12 @@ let usage = """
             filter = arguments[index + 1]
             arguments.removeSubrange(index...index + 1)
         }
+        var checkOnly = false
+        if command == "abi", let index = arguments.firstIndex(of: "--check") {
+            checkOnly = true
+            arguments.remove(at: index)
+        }
+        if command == "abi", !arguments.isEmpty { throw Failure(message: "abi always covers every ISA") }
         var script = "tests/oracle/shell.sh"
         if command == "oracle" || command == "compare", let first = arguments.first, ISA(rawValue: first) == nil {
             script = arguments.removeFirst()
@@ -72,12 +80,18 @@ let usage = """
             for isa in isas { try compare(isa, script) }
         case "measure":
             for isa in isas { try measure(isa) }
+        case "abi":
+            // Only the compiler's command is needed. CMake writes that first, and then fails
+            // when a file that this command writes is missing.
+            for isa in isas { do { try configure(isa) } catch { _ = try ProbeRunner.command(for: isa) } }
+            try checkOnly ? ABI().check() : ABI().write()
         case "probe":
             for isa in isas { try configure(isa) }
             try probe(isas, only: filter)
         case "test":
             try execute("swift", ["test", "--quiet", "--package-path", "tools", "--scratch-path", "build/tools"])
             try build(isas)
+            try ABI().check()
             for isa in isas { try execute("ctest", ["--preset", isa.rawValue]) }
             try probe(isas, only: nil)
             try boot(isas)

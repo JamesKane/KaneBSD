@@ -1,3 +1,6 @@
 module ProbeC {
   header "probe.h"
 }
+module ProbeHost {
+  header "host.h"
+}

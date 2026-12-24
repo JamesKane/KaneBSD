@@ -1,0 +1,5 @@
+module CFreeBSD {
+  header "abi.h"
+  header "accessors.h"
+  export *
+}

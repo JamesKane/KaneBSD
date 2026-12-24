@@ -1,0 +1,4 @@
+module CLoader {
+  header "abi.h"
+  export *
+}

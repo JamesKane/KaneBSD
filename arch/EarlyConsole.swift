@@ -13,6 +13,10 @@ public struct EarlyConsole: ~Copyable {
         for index in 0..<text.utf8CodeUnitCount { write(byte: unsafe text.utf8Start[index]) }
     }
 
+    public mutating func write(bytes: Span<UInt8>) {
+        for index in bytes.indices { write(byte: bytes[index]) }
+    }
+
     public mutating func write(hex value: UInt64) {
         write("0x")
         for shift in stride(from: 60, through: 0, by: -4) {

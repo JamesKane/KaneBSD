@@ -1,0 +1,378 @@
+path	source	commit	licence
+contract/abi/freebsd/COPYRIGHT	freebsd-src/COPYRIGHT	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-4-Clause (by its text)
+contract/abi/freebsd/include/stdbool.h	freebsd-src/include/stdbool.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/include/stddef.h	freebsd-src/include/stddef.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/include/time.h	freebsd-src/include/time.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/include/xlocale/_time.h	freebsd-src/include/xlocale/_time.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/amd64/include/_bus.h	freebsd-src/sys/amd64/include/_bus.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/amd64/include/_limits.h	freebsd-src/sys/amd64/include/_limits.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	FreeBSD's COPYRIGHT (no text of its own)
+contract/abi/freebsd/sys/amd64/include/_pmap.h	freebsd-src/sys/amd64/include/_pmap.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause (by its text)
+contract/abi/freebsd/sys/amd64/include/_stdint.h	freebsd-src/sys/amd64/include/_stdint.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	FreeBSD's COPYRIGHT (no text of its own)
+contract/abi/freebsd/sys/amd64/include/_types.h	freebsd-src/sys/amd64/include/_types.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	FreeBSD's COPYRIGHT (no text of its own)
+contract/abi/freebsd/sys/amd64/include/efi.h	freebsd-src/sys/amd64/include/efi.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause (by its text)
+contract/abi/freebsd/sys/amd64/include/elf.h	freebsd-src/sys/amd64/include/elf.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	FreeBSD's COPYRIGHT (no text of its own)
+contract/abi/freebsd/sys/amd64/include/endian.h	freebsd-src/sys/amd64/include/endian.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	FreeBSD's COPYRIGHT (no text of its own)
+contract/abi/freebsd/sys/amd64/include/exec.h	freebsd-src/sys/amd64/include/exec.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/amd64/include/fpu.h	freebsd-src/sys/amd64/include/fpu.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/amd64/include/frame.h	freebsd-src/sys/amd64/include/frame.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/amd64/include/metadata.h	freebsd-src/sys/amd64/include/metadata.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	FreeBSD's COPYRIGHT (no text of its own)
+contract/abi/freebsd/sys/amd64/include/param.h	freebsd-src/sys/amd64/include/param.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-4-Clause
+contract/abi/freebsd/sys/amd64/include/pcb.h	freebsd-src/sys/amd64/include/pcb.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/amd64/include/pmap.h	freebsd-src/sys/amd64/include/pmap.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/amd64/include/pmc_mdep.h	freebsd-src/sys/amd64/include/pmc_mdep.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/amd64/include/proc.h	freebsd-src/sys/amd64/include/proc.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/amd64/include/procctl.h	freebsd-src/sys/amd64/include/procctl.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	FreeBSD's COPYRIGHT (no text of its own)
+contract/abi/freebsd/sys/amd64/include/profile.h	freebsd-src/sys/amd64/include/profile.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/amd64/include/pte.h	freebsd-src/sys/amd64/include/pte.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/amd64/include/ptrace.h	freebsd-src/sys/amd64/include/ptrace.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	FreeBSD's COPYRIGHT (no text of its own)
+contract/abi/freebsd/sys/amd64/include/reg.h	freebsd-src/sys/amd64/include/reg.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	FreeBSD's COPYRIGHT (no text of its own)
+contract/abi/freebsd/sys/amd64/include/segments.h	freebsd-src/sys/amd64/include/segments.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/amd64/include/sigframe.h	freebsd-src/sys/amd64/include/sigframe.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	FreeBSD's COPYRIGHT (no text of its own)
+contract/abi/freebsd/sys/amd64/include/signal.h	freebsd-src/sys/amd64/include/signal.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	FreeBSD's COPYRIGHT (no text of its own)
+contract/abi/freebsd/sys/amd64/include/specialreg.h	freebsd-src/sys/amd64/include/specialreg.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	FreeBSD's COPYRIGHT (no text of its own)
+contract/abi/freebsd/sys/amd64/include/sysarch.h	freebsd-src/sys/amd64/include/sysarch.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	FreeBSD's COPYRIGHT (no text of its own)
+contract/abi/freebsd/sys/amd64/include/ucontext.h	freebsd-src/sys/amd64/include/ucontext.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	FreeBSD's COPYRIGHT (no text of its own)
+contract/abi/freebsd/sys/amd64/include/vdso.h	freebsd-src/sys/amd64/include/vdso.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	FreeBSD's COPYRIGHT (no text of its own)
+contract/abi/freebsd/sys/amd64/include/vm.h	freebsd-src/sys/amd64/include/vm.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/amd64/include/vmparam.h	freebsd-src/sys/amd64/include/vmparam.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-4-Clause
+contract/abi/freebsd/sys/arm64/include/_bus.h	freebsd-src/sys/arm64/include/_bus.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/arm64/include/_limits.h	freebsd-src/sys/arm64/include/_limits.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause (by its text)
+contract/abi/freebsd/sys/arm64/include/_stdint.h	freebsd-src/sys/arm64/include/_stdint.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause (by its text)
+contract/abi/freebsd/sys/arm64/include/_types.h	freebsd-src/sys/arm64/include/_types.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause (by its text)
+contract/abi/freebsd/sys/arm64/include/atomic.h	freebsd-src/sys/arm64/include/atomic.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause (by its text)
+contract/abi/freebsd/sys/arm64/include/cmn600_reg.h	freebsd-src/sys/arm64/include/cmn600_reg.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/arm64/include/cpufunc.h	freebsd-src/sys/arm64/include/cpufunc.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause (by its text)
+contract/abi/freebsd/sys/arm64/include/debug_monitor.h	freebsd-src/sys/arm64/include/debug_monitor.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause (by its text)
+contract/abi/freebsd/sys/arm64/include/efi.h	freebsd-src/sys/arm64/include/efi.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause (by its text)
+contract/abi/freebsd/sys/arm64/include/elf.h	freebsd-src/sys/arm64/include/elf.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause (by its text)
+contract/abi/freebsd/sys/arm64/include/endian.h	freebsd-src/sys/arm64/include/endian.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause (by its text)
+contract/abi/freebsd/sys/arm64/include/exec.h	freebsd-src/sys/arm64/include/exec.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	FreeBSD's COPYRIGHT (no text of its own)
+contract/abi/freebsd/sys/arm64/include/frame.h	freebsd-src/sys/arm64/include/frame.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause (by its text)
+contract/abi/freebsd/sys/arm64/include/metadata.h	freebsd-src/sys/arm64/include/metadata.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause (by its text)
+contract/abi/freebsd/sys/arm64/include/param.h	freebsd-src/sys/arm64/include/param.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause (by its text)
+contract/abi/freebsd/sys/arm64/include/pcb.h	freebsd-src/sys/arm64/include/pcb.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause (by its text)
+contract/abi/freebsd/sys/arm64/include/pmap.h	freebsd-src/sys/arm64/include/pmap.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause (by its text)
+contract/abi/freebsd/sys/arm64/include/pmc_mdep.h	freebsd-src/sys/arm64/include/pmc_mdep.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause (by its text)
+contract/abi/freebsd/sys/arm64/include/proc.h	freebsd-src/sys/arm64/include/proc.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause (by its text)
+contract/abi/freebsd/sys/arm64/include/procctl.h	freebsd-src/sys/arm64/include/procctl.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	FreeBSD's COPYRIGHT (no text of its own)
+contract/abi/freebsd/sys/arm64/include/profile.h	freebsd-src/sys/arm64/include/profile.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	MIT-CMU
+contract/abi/freebsd/sys/arm64/include/pte.h	freebsd-src/sys/arm64/include/pte.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause (by its text)
+contract/abi/freebsd/sys/arm64/include/ptrace.h	freebsd-src/sys/arm64/include/ptrace.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	FreeBSD's COPYRIGHT (no text of its own)
+contract/abi/freebsd/sys/arm64/include/reg.h	freebsd-src/sys/arm64/include/reg.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause (by its text)
+contract/abi/freebsd/sys/arm64/include/sigframe.h	freebsd-src/sys/arm64/include/sigframe.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	FreeBSD's COPYRIGHT (no text of its own)
+contract/abi/freebsd/sys/arm64/include/signal.h	freebsd-src/sys/arm64/include/signal.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause (by its text)
+contract/abi/freebsd/sys/arm64/include/sysarch.h	freebsd-src/sys/arm64/include/sysarch.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause (by its text)
+contract/abi/freebsd/sys/arm64/include/ucontext.h	freebsd-src/sys/arm64/include/ucontext.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause (by its text)
+contract/abi/freebsd/sys/arm64/include/vdso.h	freebsd-src/sys/arm64/include/vdso.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause (by its text)
+contract/abi/freebsd/sys/arm64/include/vfp.h	freebsd-src/sys/arm64/include/vfp.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause (by its text)
+contract/abi/freebsd/sys/arm64/include/vm.h	freebsd-src/sys/arm64/include/vm.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause (by its text)
+contract/abi/freebsd/sys/arm64/include/vmparam.h	freebsd-src/sys/arm64/include/vmparam.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause (by its text)
+contract/abi/freebsd/sys/bsm/audit.h	freebsd-src/sys/bsm/audit.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/bsm/audit_kevents.h	freebsd-src/sys/bsm/audit_kevents.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/dev/hwpmc/hwpmc_amd.h	freebsd-src/sys/dev/hwpmc/hwpmc_amd.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/dev/hwpmc/hwpmc_arm64.h	freebsd-src/sys/dev/hwpmc/hwpmc_arm64.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause (by its text)
+contract/abi/freebsd/sys/dev/hwpmc/hwpmc_cmn600.h	freebsd-src/sys/dev/hwpmc/hwpmc_cmn600.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/dev/hwpmc/hwpmc_core.h	freebsd-src/sys/dev/hwpmc/hwpmc_core.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/dev/hwpmc/hwpmc_dmc620.h	freebsd-src/sys/dev/hwpmc/hwpmc_dmc620.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/dev/hwpmc/hwpmc_ibs.h	freebsd-src/sys/dev/hwpmc/hwpmc_ibs.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/dev/hwpmc/hwpmc_perf.h	freebsd-src/sys/dev/hwpmc/hwpmc_perf.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/dev/hwpmc/hwpmc_rapl.h	freebsd-src/sys/dev/hwpmc/hwpmc_rapl.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/dev/hwpmc/hwpmc_riscv.h	freebsd-src/sys/dev/hwpmc/hwpmc_riscv.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause (by its text)
+contract/abi/freebsd/sys/dev/hwpmc/hwpmc_tsc.h	freebsd-src/sys/dev/hwpmc/hwpmc_tsc.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/dev/hwpmc/hwpmc_uncore.h	freebsd-src/sys/dev/hwpmc/hwpmc_uncore.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/dev/hwpmc/pmc_events.h	freebsd-src/sys/dev/hwpmc/pmc_events.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/dev/hwpmc/pmu_dmc620_reg.h	freebsd-src/sys/dev/hwpmc/pmu_dmc620_reg.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/dev/pci/pcireg.h	freebsd-src/sys/dev/pci/pcireg.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/fs/devfs/devfs.h	freebsd-src/sys/fs/devfs/devfs.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/geom/geom.h	freebsd-src/sys/geom/geom.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/geom/geom_ctl.h	freebsd-src/sys/geom/geom_ctl.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/net/altq/if_altq.h	freebsd-src/sys/net/altq/if_altq.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause (by its text)
+contract/abi/freebsd/sys/net/bpf.h	freebsd-src/sys/net/bpf.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/net/dlt.h	freebsd-src/sys/net/dlt.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause (by its text)
+contract/abi/freebsd/sys/net/ethernet.h	freebsd-src/sys/net/ethernet.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	FreeBSD's COPYRIGHT (no text of its own)
+contract/abi/freebsd/sys/net/if.h	freebsd-src/sys/net/if.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/net/if_arp.h	freebsd-src/sys/net/if_arp.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/net/if_bridgevar.h	freebsd-src/sys/net/if_bridgevar.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-4-Clause
+contract/abi/freebsd/sys/net/if_clone.h	freebsd-src/sys/net/if_clone.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/net/if_dl.h	freebsd-src/sys/net/if_dl.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/net/if_gif.h	freebsd-src/sys/net/if_gif.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/net/if_gre.h	freebsd-src/sys/net/if_gre.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/net/if_lagg.h	freebsd-src/sys/net/if_lagg.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	permissive (by its text)
+contract/abi/freebsd/sys/net/if_media.h	freebsd-src/sys/net/if_media.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-4-Clause
+contract/abi/freebsd/sys/net/if_mib.h	freebsd-src/sys/net/if_mib.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	permissive (by its text)
+contract/abi/freebsd/sys/net/if_tap.h	freebsd-src/sys/net/if_tap.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/net/if_tun.h	freebsd-src/sys/net/if_tun.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	FreeBSD's COPYRIGHT (no text of its own)
+contract/abi/freebsd/sys/net/if_types.h	freebsd-src/sys/net/if_types.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/net/if_var.h	freebsd-src/sys/net/if_var.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/net/if_vlan_var.h	freebsd-src/sys/net/if_vlan_var.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	permissive (by its text)
+contract/abi/freebsd/sys/net/ifq.h	freebsd-src/sys/net/ifq.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/net/route.h	freebsd-src/sys/net/route.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/net/vnet.h	freebsd-src/sys/net/vnet.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/netinet/icmp6.h	freebsd-src/sys/netinet/icmp6.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/netinet/icmp_var.h	freebsd-src/sys/netinet/icmp_var.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/netinet/if_ether.h	freebsd-src/sys/netinet/if_ether.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/netinet/in.h	freebsd-src/sys/netinet/in.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/netinet/in_pcb.h	freebsd-src/sys/netinet/in_pcb.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/netinet/in_systm.h	freebsd-src/sys/netinet/in_systm.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/netinet/ip.h	freebsd-src/sys/netinet/ip.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/netinet/ip6.h	freebsd-src/sys/netinet/ip6.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/netinet/ip_carp.h	freebsd-src/sys/netinet/ip_carp.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/netinet/ip_icmp.h	freebsd-src/sys/netinet/ip_icmp.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/netinet/ip_mroute.h	freebsd-src/sys/netinet/ip_mroute.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/netinet/ip_var.h	freebsd-src/sys/netinet/ip_var.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/netinet/tcp.h	freebsd-src/sys/netinet/tcp.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/netinet/tcp_fsm.h	freebsd-src/sys/netinet/tcp_fsm.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/netinet/tcp_seq.h	freebsd-src/sys/netinet/tcp_seq.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/netinet/tcp_var.h	freebsd-src/sys/netinet/tcp_var.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/netinet/udp.h	freebsd-src/sys/netinet/udp.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/netinet/udp_var.h	freebsd-src/sys/netinet/udp_var.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/netinet6/in6.h	freebsd-src/sys/netinet6/in6.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/netinet6/in6_var.h	freebsd-src/sys/netinet6/in6_var.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/netinet6/ip6_mroute.h	freebsd-src/sys/netinet6/ip6_mroute.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/netinet6/nd6.h	freebsd-src/sys/netinet6/nd6.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/netlink/netlink.h	freebsd-src/sys/netlink/netlink.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/netlink/netlink_bitset.h	freebsd-src/sys/netlink/netlink_bitset.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/netlink/netlink_generic.h	freebsd-src/sys/netlink/netlink_generic.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/netlink/netlink_route.h	freebsd-src/sys/netlink/netlink_route.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/netlink/netlink_sysevent.h	freebsd-src/sys/netlink/netlink_sysevent.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/netlink/route/common.h	freebsd-src/sys/netlink/route/common.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/netlink/route/ifaddrs.h	freebsd-src/sys/netlink/route/ifaddrs.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/netlink/route/interface.h	freebsd-src/sys/netlink/route/interface.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/netlink/route/neigh.h	freebsd-src/sys/netlink/route/neigh.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/netlink/route/nexthop.h	freebsd-src/sys/netlink/route/nexthop.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/netlink/route/route.h	freebsd-src/sys/netlink/route/route.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/riscv/include/_bus.h	freebsd-src/sys/riscv/include/_bus.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/riscv/include/_limits.h	freebsd-src/sys/riscv/include/_limits.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause (by its text)
+contract/abi/freebsd/sys/riscv/include/_stdint.h	freebsd-src/sys/riscv/include/_stdint.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause (by its text)
+contract/abi/freebsd/sys/riscv/include/_types.h	freebsd-src/sys/riscv/include/_types.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause (by its text)
+contract/abi/freebsd/sys/riscv/include/efi.h	freebsd-src/sys/riscv/include/efi.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	FreeBSD's COPYRIGHT (no text of its own)
+contract/abi/freebsd/sys/riscv/include/elf.h	freebsd-src/sys/riscv/include/elf.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause (by its text)
+contract/abi/freebsd/sys/riscv/include/endian.h	freebsd-src/sys/riscv/include/endian.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause (by its text)
+contract/abi/freebsd/sys/riscv/include/exec.h	freebsd-src/sys/riscv/include/exec.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	FreeBSD's COPYRIGHT (no text of its own)
+contract/abi/freebsd/sys/riscv/include/frame.h	freebsd-src/sys/riscv/include/frame.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause (by its text)
+contract/abi/freebsd/sys/riscv/include/metadata.h	freebsd-src/sys/riscv/include/metadata.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/riscv/include/param.h	freebsd-src/sys/riscv/include/param.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause (by its text)
+contract/abi/freebsd/sys/riscv/include/pcb.h	freebsd-src/sys/riscv/include/pcb.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause (by its text)
+contract/abi/freebsd/sys/riscv/include/pmap.h	freebsd-src/sys/riscv/include/pmap.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause (by its text)
+contract/abi/freebsd/sys/riscv/include/pmc_mdep.h	freebsd-src/sys/riscv/include/pmc_mdep.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause (by its text)
+contract/abi/freebsd/sys/riscv/include/proc.h	freebsd-src/sys/riscv/include/proc.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause (by its text)
+contract/abi/freebsd/sys/riscv/include/procctl.h	freebsd-src/sys/riscv/include/procctl.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	FreeBSD's COPYRIGHT (no text of its own)
+contract/abi/freebsd/sys/riscv/include/profile.h	freebsd-src/sys/riscv/include/profile.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	MIT-CMU
+contract/abi/freebsd/sys/riscv/include/pte.h	freebsd-src/sys/riscv/include/pte.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause (by its text)
+contract/abi/freebsd/sys/riscv/include/ptrace.h	freebsd-src/sys/riscv/include/ptrace.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	FreeBSD's COPYRIGHT (no text of its own)
+contract/abi/freebsd/sys/riscv/include/reg.h	freebsd-src/sys/riscv/include/reg.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause (by its text)
+contract/abi/freebsd/sys/riscv/include/sigframe.h	freebsd-src/sys/riscv/include/sigframe.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	FreeBSD's COPYRIGHT (no text of its own)
+contract/abi/freebsd/sys/riscv/include/signal.h	freebsd-src/sys/riscv/include/signal.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause (by its text)
+contract/abi/freebsd/sys/riscv/include/sysarch.h	freebsd-src/sys/riscv/include/sysarch.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause (by its text)
+contract/abi/freebsd/sys/riscv/include/ucontext.h	freebsd-src/sys/riscv/include/ucontext.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause (by its text)
+contract/abi/freebsd/sys/riscv/include/vdso.h	freebsd-src/sys/riscv/include/vdso.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause (by its text)
+contract/abi/freebsd/sys/riscv/include/vm.h	freebsd-src/sys/riscv/include/vm.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause (by its text)
+contract/abi/freebsd/sys/riscv/include/vmparam.h	freebsd-src/sys/riscv/include/vmparam.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause (by its text)
+contract/abi/freebsd/sys/security/audit/audit_ioctl.h	freebsd-src/sys/security/audit/audit_ioctl.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause (by its text)
+contract/abi/freebsd/sys/sys/_align.h	freebsd-src/sys/sys/_align.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/_bitset.h	freebsd-src/sys/sys/_bitset.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/_bus_dma.h	freebsd-src/sys/sys/_bus_dma.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/_callout.h	freebsd-src/sys/sys/_callout.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/_clock_id.h	freebsd-src/sys/sys/_clock_id.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/_cpuset.h	freebsd-src/sys/sys/_cpuset.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/_decls.h	freebsd-src/sys/sys/_decls.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/_domainset.h	freebsd-src/sys/sys/_domainset.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/_endian.h	freebsd-src/sys/sys/_endian.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/_eventhandler.h	freebsd-src/sys/sys/_eventhandler.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/_exterr.h	freebsd-src/sys/sys/_exterr.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/_iovec.h	freebsd-src/sys/sys/_iovec.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/_lock.h	freebsd-src/sys/sys/_lock.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/_maxphys.h	freebsd-src/sys/sys/_maxphys.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	FreeBSD's COPYRIGHT (no text of its own)
+contract/abi/freebsd/sys/sys/_mutex.h	freebsd-src/sys/sys/_mutex.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/_null.h	freebsd-src/sys/sys/_null.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/_offsetof.h	freebsd-src/sys/sys/_offsetof.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/_param.h	freebsd-src/sys/sys/_param.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/_pctrie.h	freebsd-src/sys/sys/_pctrie.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/_pthreadtypes.h	freebsd-src/sys/sys/_pthreadtypes.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/_pv_entry.h	freebsd-src/sys/sys/_pv_entry.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/_rangeset.h	freebsd-src/sys/sys/_rangeset.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/_rwlock.h	freebsd-src/sys/sys/_rwlock.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/_semaphore.h	freebsd-src/sys/sys/_semaphore.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/_seqc.h	freebsd-src/sys/sys/_seqc.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	FreeBSD's COPYRIGHT (no text of its own)
+contract/abi/freebsd/sys/sys/_sigaltstack.h	freebsd-src/sys/sys/_sigaltstack.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/_sigset.h	freebsd-src/sys/sys/_sigset.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/_sigval.h	freebsd-src/sys/sys/_sigval.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/_smr.h	freebsd-src/sys/sys/_smr.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/_sockaddr_storage.h	freebsd-src/sys/sys/_sockaddr_storage.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/_stdint.h	freebsd-src/sys/sys/_stdint.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/_sx.h	freebsd-src/sys/sys/_sx.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/_task.h	freebsd-src/sys/sys/_task.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/_termios.h	freebsd-src/sys/sys/_termios.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/_timespec.h	freebsd-src/sys/sys/_timespec.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/_timeval.h	freebsd-src/sys/sys/_timeval.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/_types.h	freebsd-src/sys/sys/_types.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/_ucontext.h	freebsd-src/sys/sys/_ucontext.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/_uexterror.h	freebsd-src/sys/sys/_uexterror.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/_uio.h	freebsd-src/sys/sys/_uio.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/_umtx.h	freebsd-src/sys/sys/_umtx.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/_visible.h	freebsd-src/sys/sys/_visible.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/_winsize.h	freebsd-src/sys/sys/_winsize.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/acl.h	freebsd-src/sys/sys/acl.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/aio.h	freebsd-src/sys/sys/aio.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/atomic_common.h	freebsd-src/sys/sys/atomic_common.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/auxv.h	freebsd-src/sys/sys/auxv.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/bitcount.h	freebsd-src/sys/sys/bitcount.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/bitset.h	freebsd-src/sys/sys/bitset.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/bus.h	freebsd-src/sys/sys/bus.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/callout.h	freebsd-src/sys/sys/callout.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/caprights.h	freebsd-src/sys/sys/caprights.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/capsicum.h	freebsd-src/sys/sys/capsicum.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/cdefs.h	freebsd-src/sys/sys/cdefs.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/ck.h	freebsd-src/sys/sys/ck.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	FreeBSD's COPYRIGHT (no text of its own)
+contract/abi/freebsd/sys/sys/condvar.h	freebsd-src/sys/sys/condvar.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/conf.h	freebsd-src/sys/sys/conf.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/consio.h	freebsd-src/sys/sys/consio.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/counter.h	freebsd-src/sys/sys/counter.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/cpuctl.h	freebsd-src/sys/sys/cpuctl.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/cpuset.h	freebsd-src/sys/sys/cpuset.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/devctl.h	freebsd-src/sys/sys/devctl.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/devicestat.h	freebsd-src/sys/sys/devicestat.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/dirent.h	freebsd-src/sys/sys/dirent.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/disk.h	freebsd-src/sys/sys/disk.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	Beerware
+contract/abi/freebsd/sys/sys/disk/bsd.h	freebsd-src/sys/sys/disk/bsd.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause (by its text)
+contract/abi/freebsd/sys/sys/disk/gpt.h	freebsd-src/sys/sys/disk/gpt.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause (by its text)
+contract/abi/freebsd/sys/sys/disk/mbr.h	freebsd-src/sys/sys/disk/mbr.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause (by its text)
+contract/abi/freebsd/sys/sys/disk_zone.h	freebsd-src/sys/sys/disk_zone.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/disklabel.h	freebsd-src/sys/sys/disklabel.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/diskmbr.h	freebsd-src/sys/sys/diskmbr.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/domainset.h	freebsd-src/sys/sys/domainset.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/efi-freebsd.h	freebsd-src/sys/sys/efi-freebsd.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/efi.h	freebsd-src/sys/sys/efi.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause (by its text)
+contract/abi/freebsd/sys/sys/efiio.h	freebsd-src/sys/sys/efiio.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause (by its text)
+contract/abi/freebsd/sys/sys/elf.h	freebsd-src/sys/sys/elf.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/elf32.h	freebsd-src/sys/sys/elf32.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/elf64.h	freebsd-src/sys/sys/elf64.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/elf_common.h	freebsd-src/sys/sys/elf_common.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/elf_generic.h	freebsd-src/sys/sys/elf_generic.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/epoch.h	freebsd-src/sys/sys/epoch.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/errno.h	freebsd-src/sys/sys/errno.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/event.h	freebsd-src/sys/sys/event.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/eventfd.h	freebsd-src/sys/sys/eventfd.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/exec.h	freebsd-src/sys/sys/exec.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/extattr.h	freebsd-src/sys/sys/extattr.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/exterr_cat.h	freebsd-src/sys/sys/exterr_cat.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/exterrvar.h	freebsd-src/sys/sys/exterrvar.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/fbio.h	freebsd-src/sys/sys/fbio.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/fcntl.h	freebsd-src/sys/sys/fcntl.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/file.h	freebsd-src/sys/sys/file.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/filedesc.h	freebsd-src/sys/sys/filedesc.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/filio.h	freebsd-src/sys/sys/filio.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/font.h	freebsd-src/sys/sys/font.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/gpt.h	freebsd-src/sys/sys/gpt.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/imgact_elf.h	freebsd-src/sys/sys/imgact_elf.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/inotify.h	freebsd-src/sys/sys/inotify.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/ioccom.h	freebsd-src/sys/sys/ioccom.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/ipc.h	freebsd-src/sys/sys/ipc.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/jail.h	freebsd-src/sys/sys/jail.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/kassert.h	freebsd-src/sys/sys/kassert.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/kbio.h	freebsd-src/sys/sys/kbio.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	FreeBSD's COPYRIGHT (no text of its own)
+contract/abi/freebsd/sys/sys/kenv.h	freebsd-src/sys/sys/kenv.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/kerneldump.h	freebsd-src/sys/sys/kerneldump.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/ktr_class.h	freebsd-src/sys/sys/ktr_class.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/ktrace.h	freebsd-src/sys/sys/ktrace.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/limits.h	freebsd-src/sys/sys/limits.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/linker.h	freebsd-src/sys/sys/linker.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/lock.h	freebsd-src/sys/sys/lock.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/lock_profile.h	freebsd-src/sys/sys/lock_profile.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/lockstat.h	freebsd-src/sys/sys/lockstat.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/mbuf.h	freebsd-src/sys/sys/mbuf.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/mdioctl.h	freebsd-src/sys/sys/mdioctl.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/memrange.h	freebsd-src/sys/sys/memrange.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	FreeBSD's COPYRIGHT (no text of its own)
+contract/abi/freebsd/sys/sys/mman.h	freebsd-src/sys/sys/mman.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/module.h	freebsd-src/sys/sys/module.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/mount.h	freebsd-src/sys/sys/mount.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/mqueue.h	freebsd-src/sys/sys/mqueue.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/msg.h	freebsd-src/sys/sys/msg.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	FreeBSD's COPYRIGHT (no text of its own)
+contract/abi/freebsd/sys/sys/mutex.h	freebsd-src/sys/sys/mutex.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/osd.h	freebsd-src/sys/sys/osd.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/param.h	freebsd-src/sys/sys/param.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/pciio.h	freebsd-src/sys/sys/pciio.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/pmc.h	freebsd-src/sys/sys/pmc.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/poll.h	freebsd-src/sys/sys/poll.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/power.h	freebsd-src/sys/sys/power.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/priority.h	freebsd-src/sys/sys/priority.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-4-Clause
+contract/abi/freebsd/sys/sys/proc.h	freebsd-src/sys/sys/proc.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/procctl.h	freebsd-src/sys/sys/procctl.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/procdesc.h	freebsd-src/sys/sys/procdesc.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/ptrace.h	freebsd-src/sys/sys/ptrace.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/queue.h	freebsd-src/sys/sys/queue.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/random.h	freebsd-src/sys/sys/random.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/reboot.h	freebsd-src/sys/sys/reboot.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/resource.h	freebsd-src/sys/sys/resource.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/resourcevar.h	freebsd-src/sys/sys/resourcevar.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/rman.h	freebsd-src/sys/sys/rman.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	MIT
+contract/abi/freebsd/sys/sys/rtprio.h	freebsd-src/sys/sys/rtprio.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-4-Clause
+contract/abi/freebsd/sys/sys/rwlock.h	freebsd-src/sys/sys/rwlock.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/sched.h	freebsd-src/sys/sys/sched.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	(BSD-4-Clause AND BSD-2-Clause)
+contract/abi/freebsd/sys/sys/select.h	freebsd-src/sys/sys/select.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/selinfo.h	freebsd-src/sys/sys/selinfo.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/sem.h	freebsd-src/sys/sys/sem.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	FreeBSD's COPYRIGHT (no text of its own)
+contract/abi/freebsd/sys/sys/seqc.h	freebsd-src/sys/sys/seqc.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause (by its text)
+contract/abi/freebsd/sys/sys/shm.h	freebsd-src/sys/sys/shm.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-4-Clause
+contract/abi/freebsd/sys/sys/sigio.h	freebsd-src/sys/sys/sigio.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/signal.h	freebsd-src/sys/sys/signal.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/signalvar.h	freebsd-src/sys/sys/signalvar.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/smr_types.h	freebsd-src/sys/sys/smr_types.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/socket.h	freebsd-src/sys/sys/socket.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/socketvar.h	freebsd-src/sys/sys/socketvar.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/sockio.h	freebsd-src/sys/sys/sockio.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/specialfd.h	freebsd-src/sys/sys/specialfd.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/stat.h	freebsd-src/sys/sys/stat.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/statvfs.h	freebsd-src/sys/sys/statvfs.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	permissive (by its text)
+contract/abi/freebsd/sys/sys/stdint.h	freebsd-src/sys/sys/stdint.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/sx.h	freebsd-src/sys/sys/sx.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/syscall.h	freebsd-src/sys/sys/syscall.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	FreeBSD's COPYRIGHT (no text of its own)
+contract/abi/freebsd/sys/sys/sysctl.h	freebsd-src/sys/sys/sysctl.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/sysent.h	freebsd-src/sys/sys/sysent.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/syslimits.h	freebsd-src/sys/sys/syslimits.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/systm.h	freebsd-src/sys/sys/systm.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/thr.h	freebsd-src/sys/sys/thr.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/time.h	freebsd-src/sys/sys/time.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/timerfd.h	freebsd-src/sys/sys/timerfd.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/timespec.h	freebsd-src/sys/sys/timespec.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/timex.h	freebsd-src/sys/sys/timex.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	permissive (by its text)
+contract/abi/freebsd/sys/sys/tree.h	freebsd-src/sys/sys/tree.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/tty.h	freebsd-src/sys/sys/tty.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/ttycom.h	freebsd-src/sys/sys/ttycom.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/ttyqueue.h	freebsd-src/sys/sys/ttyqueue.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/types.h	freebsd-src/sys/sys/types.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/ucontext.h	freebsd-src/sys/sys/ucontext.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/ucred.h	freebsd-src/sys/sys/ucred.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/uio.h	freebsd-src/sys/sys/uio.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/umtx.h	freebsd-src/sys/sys/umtx.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/un.h	freebsd-src/sys/sys/un.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/unistd.h	freebsd-src/sys/sys/unistd.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/unpcb.h	freebsd-src/sys/sys/unpcb.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/user.h	freebsd-src/sys/sys/user.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/uuid.h	freebsd-src/sys/sys/uuid.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/vdso.h	freebsd-src/sys/sys/vdso.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/sys/vmmeter.h	freebsd-src/sys/sys/vmmeter.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/sys/wait.h	freebsd-src/sys/sys/wait.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/vm/_vm_radix.h	freebsd-src/sys/vm/_vm_radix.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/vm/pmap.h	freebsd-src/sys/vm/pmap.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/vm/vm.h	freebsd-src/sys/vm/vm.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	(BSD-3-Clause AND MIT-CMU)
+contract/abi/freebsd/sys/vm/vm_map.h	freebsd-src/sys/vm/vm_map.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	(BSD-3-Clause AND MIT-CMU)
+contract/abi/freebsd/sys/vm/vm_param.h	freebsd-src/sys/vm/vm_param.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	(BSD-3-Clause AND MIT-CMU)
+contract/abi/freebsd/sys/x86/include/_limits.h	freebsd-src/sys/x86/include/_limits.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/x86/include/_stdint.h	freebsd-src/sys/x86/include/_stdint.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-4-Clause
+contract/abi/freebsd/sys/x86/include/_types.h	freebsd-src/sys/x86/include/_types.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-4-Clause
+contract/abi/freebsd/sys/x86/include/elf.h	freebsd-src/sys/x86/include/elf.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/x86/include/endian.h	freebsd-src/sys/x86/include/endian.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/x86/include/fpu.h	freebsd-src/sys/x86/include/fpu.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause (by its text)
+contract/abi/freebsd/sys/x86/include/frame.h	freebsd-src/sys/x86/include/frame.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/x86/include/metadata.h	freebsd-src/sys/x86/include/metadata.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause (by its text)
+contract/abi/freebsd/sys/x86/include/procctl.h	freebsd-src/sys/x86/include/procctl.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause
+contract/abi/freebsd/sys/x86/include/ptrace.h	freebsd-src/sys/x86/include/ptrace.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/x86/include/reg.h	freebsd-src/sys/x86/include/reg.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/x86/include/segments.h	freebsd-src/sys/x86/include/segments.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/x86/include/sigframe.h	freebsd-src/sys/x86/include/sigframe.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/x86/include/signal.h	freebsd-src/sys/x86/include/signal.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/x86/include/specialreg.h	freebsd-src/sys/x86/include/specialreg.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/x86/include/sysarch.h	freebsd-src/sys/x86/include/sysarch.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/x86/include/ucontext.h	freebsd-src/sys/x86/include/ucontext.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-3-Clause
+contract/abi/freebsd/sys/x86/include/vdso.h	freebsd-src/sys/x86/include/vdso.h	4ae5cb639ea414eaaeb52a31046da9b980a4ff73	BSD-2-Clause

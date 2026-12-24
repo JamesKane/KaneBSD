@@ -1,0 +1,214 @@
+# The headers that are FreeBSD's contract, in include order. `./kb abi` copies them and
+# what they include from ../freebsd-src, and generates from them. docs/lld/abi-import.md
+# has the design. A header is added when a milestone needs it.
+#
+#   module <Name>                        begins a clang module. What follows belongs to it
+#   <header>                             part of the contract
+#   define <macro>                       makes a header show more
+#   safe <structure>                     holds pointers, but its plain fields need no `unsafe`,
+#                                        in every module
+#   unnamed <number>                     an `ioctl` in docs/contract/ whose header is left out
+#   constants <Name> <header> <prefix>   macros as Swift constants, for those that do not
+#                                        import, and from headers that the module leaves out
+
+unnamed 0xc02069a0                      # IPSECGREQID, net/if_ipsec.h
+unnamed 0xc02069eb                      # SIOCG80211, net80211/ieee80211_ioctl.h
+unnamed 0xc02069fa                      # SIOCGETPFSYNCNV, net/if_pfsync.h
+
+safe kinfo_proc
+safe kevent
+safe sigaltstack
+safe xucred
+
+# What the loader passes. The boot code gets this, and nothing else of the contract. It must
+# share no structure with CFreeBSD: code that can see both modules would have to import both.
+module CLoader
+stdint.h                                # the compiler's own
+stddef.h
+machine/metadata.h
+constants LoaderRecord sys/linker.h MODINFO
+
+# Netlink gives names such as RTM_NEWADDR another value than net/route.h does.
+module CNetlink
+sys/param.h
+sys/socket.h
+netlink/netlink.h
+netlink/netlink_generic.h
+netlink/netlink_route.h
+netlink/netlink_sysevent.h
+netlink/route/common.h
+
+module CFreeBSD
+
+define _WANT_KERNEL_ERRNO               # the errors that never leave the kernel, too
+
+constants CapsicumRight sys/capsicum.h CAP_
+
+# Types, time, errors, signals, start of a program
+sys/types.h
+sys/param.h
+sys/errno.h
+sys/syslimits.h
+sys/time.h
+sys/timex.h
+sys/timespec.h
+sys/_clock_id.h
+sys/signal.h
+sys/ucontext.h
+machine/sigframe.h
+machine/frame.h
+machine/reg.h
+machine/sysarch.h
+sys/elf.h
+sys/imgact_elf.h
+sys/exec.h
+sys/auxv.h
+sys/vdso.h
+machine/vdso.h
+sys/linker.h
+sys/reboot.h
+sys/kenv.h
+sys/module.h
+
+# Files, terminals, disks
+sys/stat.h
+sys/statvfs.h
+sys/mount.h
+sys/dirent.h
+sys/fcntl.h
+sys/unistd.h
+sys/uio.h
+sys/limits.h
+sys/mman.h
+sys/file.h
+sys/filio.h
+sys/ioccom.h
+sys/sockio.h
+sys/ttycom.h
+sys/_termios.h
+sys/_winsize.h
+sys/tty.h
+sys/fbio.h                              # consio.h needs it
+sys/consio.h
+sys/kbio.h
+sys/memrange.h
+sys/disk.h
+sys/disklabel.h
+sys/gpt.h
+sys/diskmbr.h
+sys/devicestat.h
+sys/mdioctl.h
+
+# Events
+sys/event.h
+sys/poll.h
+sys/select.h
+sys/selinfo.h
+sys/eventfd.h
+sys/timerfd.h
+sys/inotify.h
+sys/aio.h
+sys/specialfd.h
+sys/procdesc.h
+
+# Processes, threads, rights
+sys/user.h
+sys/proc.h
+sys/resource.h
+sys/resourcevar.h
+sys/wait.h
+sys/procctl.h
+sys/ptrace.h
+sys/ktrace.h
+sys/umtx.h
+sys/thr.h
+sys/rtprio.h
+sys/sched.h
+sys/priority.h
+sys/cpuset.h
+sys/_cpuset.h
+sys/domainset.h
+sys/capsicum.h
+sys/caprights.h
+sys/acl.h
+sys/extattr.h
+sys/jail.h
+sys/ucred.h
+sys/sysctl.h
+sys/vmmeter.h
+vm/vm_param.h
+vm/vm.h
+sys/exterrvar.h
+sys/_exterr.h
+sys/exterr_cat.h
+sys/sysent.h
+sys/syscall.h
+sys/ipc.h
+sys/sem.h
+sys/shm.h
+sys/msg.h
+sys/mqueue.h
+sys/_semaphore.h
+sys/random.h
+bsm/audit.h
+bsm/audit_kevents.h
+security/audit/audit_ioctl.h
+
+# Devices
+sys/bus.h
+sys/devctl.h
+sys/rman.h
+sys/pciio.h
+dev/pci/pcireg.h
+sys/power.h
+sys/cpuctl.h
+sys/pmc.h
+sys/efiio.h
+sys/conf.h
+fs/devfs/devfs.h
+geom/geom.h
+geom/geom_ctl.h
+
+# Network
+sys/socket.h
+sys/socketvar.h
+sys/un.h
+sys/unpcb.h
+net/if.h
+net/if_dl.h
+net/if_types.h
+net/if_media.h
+net/if_mib.h
+net/if_arp.h
+net/ethernet.h
+net/route.h
+net/bpf.h
+net/if_vlan_var.h
+net/if_lagg.h
+net/if_bridgevar.h
+net/if_tun.h
+net/if_tap.h
+net/if_clone.h
+net/if_gre.h
+net/if_gif.h
+netinet/in.h
+netinet/in_systm.h
+netinet/ip.h
+netinet/ip6.h
+netinet/ip_icmp.h
+netinet/icmp6.h
+netinet/tcp.h
+netinet/tcp_fsm.h
+netinet/tcp_seq.h
+netinet/udp.h
+netinet/in_pcb.h
+netinet/tcp_var.h
+netinet/udp_var.h
+netinet/ip_var.h
+netinet/icmp_var.h
+netinet/if_ether.h
+netinet/ip_carp.h
+netinet/ip_mroute.h
+netinet6/in6_var.h
+netinet6/nd6.h
+netinet6/ip6_mroute.h

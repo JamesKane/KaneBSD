@@ -1,6 +1,6 @@
 # LLD: `abi-import`
 
-*Draft of 2026-12-24, for the owner's review. No code is written yet.* M0 step 5. High-level design: [13 The FreeBSD contract](../design/13-contract.md), and [01](../design/01-types.md#the-c-boundary) for the C boundary.
+*Accepted by the owner and built on 2026-12-24. [What the code changed](#what-the-code-changed) in the draft is at the end.* M0 step 5. High-level design: [13 The FreeBSD contract](../design/13-contract.md), and [01](../design/01-types.md#the-c-boundary) for the C boundary.
 
 **Purpose.** Give Swift every structure, constant and system call of FreeBSD's contract from FreeBSD's own files, so that none is retyped by hand, and make a silent difference from stock impossible.
 
@@ -30,29 +30,33 @@ contract/abi/
 ├── freebsd/            FreeBSD's files, byte-identical, under their own paths
 │   ├── sys/…           with sys/amd64/include, sys/arm64/include, sys/riscv/include, sys/x86/include
 │   └── include/…       the four that sys/ includes: time.h, termios.h, stdbool.h, xlocale/_time.h
-├── headers.txt         the curated list: what the contract needs, in include order
-├── include/
+├── headers.txt         the curated list: what each module holds, in include order
+├── include/<module>/   one directory for each clang module: CFreeBSD, CNetlink, CLoader
 │   ├── abi.h           generated from headers.txt
 │   ├── accessors.h     ours: `static inline` access to what does not import
 │   └── module.modulemap
 ├── generated/          Swift and C written by `./kb abi`, checked in
-└── *.swift             ours: Record, Ioctl, typed views
+└── *.swift             ours: Record, Ioctl, the addresses a program passes
 ```
 
-- `headers.txt` is written by hand. The rest of `freebsd/` is its closure: 385 files and 3 MB for the three ISAs. A header is added when a milestone needs it, not before.
+- `headers.txt` is written by hand. The rest of `freebsd/` is its closure: 377 files and 3 MB for the three ISAs. A header is added when a milestone needs it, not before.
 - `IMPORTS.tsv` gets a row for each file, with its licence. The licences found are BSD (2, 3 and 4 clauses), MIT, MIT-CMU and Beerware. None is GPL or CDDL. Files with no licence text of their own are recorded as covered by FreeBSD's `COPYRIGHT`, and the twelve that mention four clauses are marked.
 - `<machine/…>` and `<x86/…>` have no fixed path in FreeBSD's tree. The build makes a directory with links to the right ones in `build/<isa>/abi/`.
 
-## Two clang modules
+## Three clang modules
 
 | Module | Contains | Imported by |
 |---|---|---|
-| `CLoader` | The loader's metadata: `sys/linker.h`, `machine/metadata.h` and what they need | `arch` (L1) |
-| `CFreeBSD` | The whole curated list | The Swift module `ABI`, and through it L6 only |
+| `CLoader` | `machine/metadata.h` alone. The constants of `sys/linker.h` come as generated Swift | `arch` (L1) |
+| `CFreeBSD` | The curated list, less netlink | The Swift module `ABI`, and through it L6 only |
+| `CNetlink` | The netlink headers. They give `RTM_NEWADDR` and others another value than `net/route.h` does | What renders netlink, in L6 |
 
-A structure that is in both is one type to Swift. This was tested. On-disk formats, such as UFS's, are not part of this module. The filesystem's own module will import them the same way.
+- **Two headers that give one macro different values may not share a module**: the later one would win without a word. The generator refuses it.
+- **A structure that two modules have is one type to Swift, but code that can see both modules must import both**, even when it can see one only through another import. So `CLoader`, which everything can see through `arch`, shares no structure with `CFreeBSD`. What uses `CNetlink` imports both.
 
-Flags for both, in `cmake/toolchain.cmake`: `-nostdlibinc` for all C and Swift, and `-D__FreeBSD__=16` for code that imports these modules. `_KERNEL` is never defined: what it adds is not contract, and it needs files that a kernel configuration generates.
+On-disk formats, such as UFS's, are not part of this module. The filesystem's own module will import them the same way.
+
+`-nostdlibinc` is in `cmake/toolchain.cmake`, for all C and Swift. `__FreeBSD__` is defined at the top of each `abi.h`, so that no importer can forget it. `_KERNEL` is never defined: what it adds is not contract, and it needs files that a kernel configuration generates.
 
 ## What is generated
 
@@ -61,9 +65,9 @@ Flags for both, in `cmake/toolchain.cmake`: `-nostdlibinc` for all C and Swift, 
 | File | From | Contents |
 |---|---|---|
 | `Ioctls.swift` | `ioctl` macros, evaluated by clang | Constants of type `Ioctl`, in one namespace for each header, since numbers repeat |
-| `Constants.swift` | Macros that do not import, by the families listed in `headers.txt` | Capsicum rights first. A family is added when it is needed |
+| `Constants-<module>.swift` | Macros that do not import, by the families listed in `headers.txt` | Capsicum's rights and the loader's record types. A family is added when it is needed |
 | `Syscalls.swift` | `syscalls.master` | For each call: number, name, argument types with their direction, capability-mode marking, audit event, and the release for compatibility calls |
-| `layout.<isa>.c` | Sizes, alignments and offsets, computed with **FreeBSD's target** | `static_assert`s, compiled with **ours**. This is the check that would have caught the audit structures |
+| `layout-<module>.c` | Sizes, alignments and offsets, computed with **FreeBSD's target** | `static_assert`s, compiled with **ours**. This is the check that would have caught the audit structures |
 
 ```swift
 // [kernel] sketch
@@ -90,8 +94,8 @@ struct Record<T: BitwiseCopyable>: ~Copyable {
 
 - Inside `fill`, only fields are assigned. The language does not promise that assigning a whole structure leaves its padding alone.
 - The experiment ran this shape on amd64 at `-Onone`, `-O` and `-Osize` over memory filled with `0xAA`. No old byte survived.
-- It becomes a test that runs on all three ISAs with every structure we copy out, and it checks each byte.
-- On the way in, a structure is copied once from userland into a local, and then parsed. The curated set has no `bool` field, whose invalid values would be undefined behaviour in Swift. The generator refuses one if it appears.
+- The kernel builds one such structure over old bytes at every boot, on all three ISAs, and checks each byte. When the structure is assigned whole instead, the test fails on all three. Each structure we copy out joins it.
+- On the way in, a structure is copied once from userland into a local, and then parsed. The curated set has no `bool` field, whose invalid values would be undefined behaviour in Swift. Look again when a header is added.
 
 ## Keeping `unsafe` out of L6
 
@@ -103,14 +107,14 @@ struct __attribute__((swift_attr("safe"))) kinfo_proc;
 
 The attribute carries over to the real definition, and the header stays unchanged. Its plain fields then need no `unsafe`, and its pointer and union fields still do. Those get typed accessors in `ABI`, written once, where `unsafe` is allowed and counted. Clang's API notes would be the usual tool. They had no effect in the experiment. The cause is not known.
 
-Trailing arrays and the register arrays get `static inline` functions in `accessors.h` that return a pointer. `ABI` turns that into a `Span` with the length the structure states, checked against the buffer.
+Trailing arrays and the register arrays get `static inline` functions in `accessors.h` that return a pointer. The code that needs one turns that into a `Span` with the length the structure states, checked against the buffer.
 
 ## When something fails
 
 | Failure | What happens |
 |---|---|
 | The reference moves and a layout changes | The generated files differ, and the diff shows which |
-| A flag or macro changes a layout only for us | `layout.<isa>.c` does not compile |
+| A flag or macro changes a layout only for us | `layout-<module>.c` does not compile |
 | A header of the build machine is picked up | It is not found, and the build stops |
 | A new macro cannot be evaluated | The generator names it and stops. It never leaves one out silently |
 
@@ -122,7 +126,7 @@ Trailing arrays and the register arrays get `static inline` functions in `access
 4. `Ioctls`, `Constants` and `Syscalls`, with the comparison against `sys/syscall.h`.
 5. `Record` and the accessors, with the padding test.
 
-**Done when** all three ISAs build with the layout checks, every `ioctl` number in `docs/contract/` has a name or is listed as left out, and a changed offset, a host header and a stale generated file each fail the build or the tests. Three measured numbers have no name today: they belong to wireless, `pfsync` and IPsec interfaces, which `ifconfig` asks every interface about.
+**Done when** (*all of it is, 2026-12-24*) all three ISAs build with the layout checks, every `ioctl` number in `docs/contract/` has a name or is listed as left out, and a changed offset, a host header and a stale generated file each fail the build or the tests. Three measured numbers have no name. `headers.txt` lists them, and the generator checks that it lists exactly those. They belong to wireless, `pfsync` and IPsec interfaces, which `ifconfig` asks every interface about.
 
 ## Left out
 
@@ -130,12 +134,15 @@ Trailing arrays and the register arrays get `static inline` functions in `access
 - Decoding and dispatch (`syscall-path`, M2), and rendering `sysctl` structures (`sysctl-projection`, M4).
 - Old layouts for binaries from before FreeBSD 14, as charter D4 proposes.
 
-## For the owner to decide
+## What the owner decided
 
-1. **Generated files are checked in**, which adds some thousands of lines to the repository, instead of being made at each build. Recommended, for the diff when the reference moves.
-2. **The curated list grows by milestone**, instead of importing everything at once. Recommended: everything would be more than 1,000 files, most of them for hardware we do not have.
+1. **Generated files are checked in**, which adds some thousands of lines to the repository, instead of being made at each build. This is for the diff when the reference moves.
+2. **The curated list grows by milestone**, instead of importing everything at once. Everything would be more than 1,000 files, most of them for hardware we do not have.
 
-## Changes to the high-level designs, once this is accepted
+## What the code changed
 
-- [01](../design/01-types.md): constants with casts become generated Swift, not C23 enums. The two compiler flags, and the padding rule.
-- [13](../design/13-contract.md): the same for `ioctl` numbers, and that they need a namespace.
+- **Clang's own dump of a layout is wrong for a structure with `__packed` at its end**: it is written before the attribute is read. The generator takes only names from it, and asks the compiler for every size and offset.
+- One module became three, for the reasons above. Both were found by using the import, not by the experiment.
+- `safe` declarations go into every module. Where two have a structure, Swift uses whichever it met first.
+- The first structure in the kernel needed `memset`, so `arch/memory.c` has it and its relatives. It also made Swift emit its stack check, which ends in a panic we do not have. The check is off until M1.
+- The boot code reads the loader's metadata with `CLoader`, on all three ISAs.

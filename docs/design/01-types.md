@@ -18,6 +18,8 @@ Embedded Swift is itself an experimental feature, so "no experimental features" 
 
 **`-ffreestanding` is not passed to Swift's C importer.** With it, LLVM inlines no C function into Swift, because the two then differ in which library functions the compiler may assume. Every device-register access would become a call. C files of our own are still compiled with it.
 
+**`-nostdlibinc` is passed to both.** Without it, clang looks in the build machine's `/usr/include`, on a bare-metal target too.
+
 ### Why 6.4.4
 
 Compared with 6.4.0 on 2026-12-24:
@@ -127,11 +129,13 @@ The third is how FreeBSD already works, and it is what a loadable module needs. 
 | Job | Owner |
 |---|---|
 | Layouts fixed by FreeBSD's ABI: `struct stat`, `kinfo_proc`, `ifreq`, the loader's metadata | **FreeBSD's own headers, imported unchanged**, with C `static_assert`s on size and offsets. This is the main reason a C header owns layouts here: the contract is already written in C |
-| Constants Swift must see | Typed C23 enums. A macro with a cast, such as an `ioctl` number, does not import, so a generator writes them out from FreeBSD's headers |
+| Constants Swift must see | Typed C23 enums for our own. FreeBSD's plain macros import. Those with a cast, such as `ioctl` numbers, do not, and `./kb abi` writes them out as Swift ([`abi-import`](../lld/abi-import.md)) |
 | Layouts shared with assembly | A C header with `#define`d offsets, checked by `static_assert` |
 | Data that assembly reads | A C global, written from Swift |
 | Large zeroed tables and stacks | Assembly `.bss`. A large Swift global is initialised lazily at `-Onone` |
 | C calls Swift | Declared in a header, implemented with `@c @implementation`, keeping the C name |
+
+**Swift does not clear the padding of a C structure it makes.** Whatever was in that memory stays, at `-Osize`. So a structure leaves the kernel only as a `Record`, built in place in zeroed memory. No function that copies out accepts a structure.
 
 Every `.c`, `.h` and `.S` file of ours opens with why it is not Swift. "It was easier" is not a reason. The list of such files is re-audited at each toolchain release.
 
@@ -145,7 +149,7 @@ Swift 6.4 has no interior mutability, so a lock cannot own the value it guards t
 
 ## Build checks
 
-Each rule above is enforced by the compiler, or by one of these. A rule and its check land in the same change. The first and the last exist. The others are M0's seventh step.
+Each rule above is enforced by the compiler, or by one of these. A rule and its check land in the same change. The first and the last three exist. The others are M0's seventh step.
 
 | Check | Enforces |
 |---|---|
@@ -156,6 +160,8 @@ Each rule above is enforced by the compiler, or by one of these. A rule and its 
 | The module list gives each module only the layers below it | The layer rules of the [architecture](../architecture.md) |
 | `--orphan-handling=error` at link | Every section is placed on purpose |
 | Header-comment scan of C and assembly | Every such file says why |
+| `static_assert`s on every imported size and offset, computed for FreeBSD's own target | FreeBSD's layouts |
+| `./kb abi --check`, in `./kb test` | Imported headers are unchanged, and generated files are current |
 | The compile probes (`tests/probes`, run by `./kb probe`) | What this document says about the compiler is still true |
 
 ## Text

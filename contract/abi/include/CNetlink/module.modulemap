@@ -1,0 +1,4 @@
+module CNetlink {
+  header "abi.h"
+  export *
+}

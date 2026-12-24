@@ -426,7 +426,7 @@ private func showZones() {
 
 private func showThreads() {
     var count: UInt64 = 0
-    forEachThread { thread in
+    forEachDumpThread { thread in
         count += 1
         var line = ConsoleLine()
         line.add("  ")

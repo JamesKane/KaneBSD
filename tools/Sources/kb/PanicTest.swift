@@ -27,7 +27,7 @@ struct PanicTest {
         PanicTest(name: "nested", expected: [PanicReport.nested]),
         PanicTest(name: "trap", expected: ["or a check of the compiler's\n", "breakSwiftRule", "kernel_main", PanicReport.end]),
         // Its dump is written on the emergency stack.
-        PanicTest(name: "overflow", expected: ["panic: stack overflow\n", "overflowStack", PanicReport.end],
+        PanicTest(name: "overflow", expected: ["panic: stack overflow in thread overflower\n", "overflowStack", PanicReport.end],
                   dumped: ["overflowStack"]),
     ]
 
@@ -46,6 +46,9 @@ struct PanicTest {
         if isa == .amd64 && !(part("CPU 1,").contains(": stopped") && part("CPU 1,").contains("secondary_main")) {
             missing.append("CPU 1, stopped, with secondary_main")
         }
+        // A thread that sleeps: its saved registers lead to where it left the CPU.
+        let reaper = cpus.first { $0.hasPrefix("thread ") && $0.contains(" reaper,") } ?? ""
+        if !reaper.contains("reap") || !reaper.contains("reschedule") { missing.append("the reaper's backtrace") }
         if !part("messages").contains("KaneBSD: hello from Swift") { missing.append("the messages") }
         if text.contains("damaged:") || text.contains("cut short") || text.contains("did not stop") {
             missing.append("a whole dump")
@@ -79,7 +82,7 @@ struct PanicTest {
         let names = symbolPlaces(calls, kernel: kernel, isa: isa).joined().joined(separator: "\n")
         var missing: [String] = []
         var expected = ["CPU 0: the debugger's", "\(mapped): 0x", "0x1000: not mapped as RAM", "that CPU has not stopped",
-                        "no such command", "no threads yet", "frames, read without locks",
+                        "no such command", " swapper state 1 on CPU 0", "frames, read without locks",
                         "zones, read without locks", "KaneBSD: hello from Swift", "refused: the kernel has panicked"]
         expected.append(isa == .amd64 ? "CPU 1: stopped at 0x" : "CPU 1: takes no interrupts")
         expected.append(isa == .amd64 ? "  rip 0x" : isa == .arm64 ? "  elr 0x" : "  sepc 0x")

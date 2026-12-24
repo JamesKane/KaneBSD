@@ -111,7 +111,7 @@ private func stop(_ trap: Trap, _ frame: TrapFrame) -> Never {
     case .machineCheck: panicHere("machine check")
     case .nonMaskable: panicHere("non-maskable interrupt")
     case .doubleFault: panicHere("double fault")
-    case .stackOverflow: panicHere("stack overflow")
+    case .stackOverflow: stackOverflowPanic(trappedAt: frame.programCounter, frame: frame.framePointer)
     case .systemCall: panicHere("system call")
     case .interrupt(let source): panicHere("interrupt \(source.vector) before there are handlers")
     case .unknown(let code, let value): panicHere("unknown trap \(hex: code), value \(hex: value)")

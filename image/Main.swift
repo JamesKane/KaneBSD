@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-2-Clause
 import Arch
 import ArchC
+import CFoundation
 import Core
 import KernelFoundation
 import KernelLinked
@@ -39,7 +40,17 @@ public func kernel_main(_ metadata: UInt64, _ kernelEnd: UInt64, _ imagePhysical
         panic("no memory for the timers")
     }
     testTimers(&context)
-    panicForTest(listed)
+    // Interrupts are on from here on.
+    do throws(Errno) { try startThreads(&context) } catch { panic("no threads: error \(error.rawValue)") }
+    if let seed = listed.number(of: "debug.kane.preempt_seed"), seed != 0 {
+        log("  random preemption, seed \(seed)")
+        setPreemptSeed(seed)
+    }
+    panicForTest(listed, &context)
+    testThreads(listed, &context)
+    testLocks(&context)
+    // Nothing else is to run any more.
+    _ = interrupts_mask()
     log("KaneBSD: halted")
     while true { cpu_wait() }
 }

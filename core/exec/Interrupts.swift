@@ -16,10 +16,11 @@ func timerInterrupt(_ context: inout InInterrupt) {
 
 func interCpuInterrupt(_ kinds: InterCpuSet, _ context: inout InInterrupt) {
     if kinds.contains(.shootDown) { answerShootDowns(&context) }
+    let world = KernelWorld()
+    guard Int(cpuId(&context)) < world.cpuCount else { return }
     // Another CPU armed a timer here, or set the slice.
-    if kinds.contains(.timers), Int(cpuId(&context)) < KernelWorld().cpuCount {
-        Exec(KernelWorld()).setHardwareTimer(&context)
-    }
+    if kinds.contains(.timers) { Exec(world).setHardwareTimer(&context) }
+    if kinds.contains(.reschedule), threadsAreRunning() { Exec(world).askedToReschedule(&context) }
 }
 
 /// This CPU has to stop, for a panic or the debugger. It may be in an NMI, so there is no

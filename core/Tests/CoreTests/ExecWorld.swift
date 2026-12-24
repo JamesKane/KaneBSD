@@ -18,6 +18,9 @@ final class ExecState {
     var interrupts: [(cpu: Int, kind: InterCpu)] = []
     var exited: [ThreadRef] = []
     var fired: [TimerRef] = []
+    /// What happens while the thread that switches away is gone. It must switch back.
+    var onSwitch: (() -> Void)?
+    var random: UInt64?
     fileprivate var lending: UnsafeMutablePointer<Lending<HostWorld>>?
     fileprivate var threads: [UInt64: UnsafeMutablePointer<ThreadCore<HostWorld>>] = [:]
     fileprivate var timers: [UInt64: UnsafeMutablePointer<TimerNode<HostWorld>>] = [:]
@@ -150,12 +153,17 @@ struct HostWorld: ExecWorld {
         precondition(state.held.isEmpty)
         let left = state.current[state.cpu]
         state.current[state.cpu] = next
-        return left
+        guard let meanwhile = state.onSwitch else { return left }
+        state.onSwitch = nil
+        meanwhile()
+        precondition(state.current[state.cpu] == left, "it did not switch back")
+        // The thread that was left for the one that goes on.
+        return next
     }
     func now() -> UInt64 { state.clock }
     func setTimer(at: UInt64?) { state.hardwareTimer[state.cpu] = at }
     func idleWait(_ context: inout Masked) {}
-    func random() -> UInt64? { nil }
+    func random() -> UInt64? { state.random }
     func fire(_ timer: TimerRef, _ context: inout InInterrupt) { state.fired.append(timer) }
     var lending: Lending<HostWorld> { @_unsafeSelfDependentResult borrow { state.lending!.pointee } }
     func exited(_ thread: ThreadRef, _ context: inout Masked) { state.exited.append(thread) }

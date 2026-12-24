@@ -60,9 +60,27 @@ public struct DumpThread: Sendable {
     public init() {}
 }
 
-/// Every thread there is. Empty until the threads exist. It takes no lock: the other CPUs
-/// are stopped when it is called.
-public func forEachThread(_ body: (DumpThread) -> Void) {}
+#if hasFeature(Embedded)
+/// Every thread there is. It takes no lock: the other CPUs are stopped when it is called.
+func forEachDumpThread(_ body: (DumpThread) -> Void) {
+    // Sound: the caller has stopped the others.
+    unsafe forEachStoppedThread { thread in
+        var found = DumpThread()
+        found.id = UInt32(bitPattern: thread.id)
+        found.name = thread.name.bytes
+        found.state = UInt32(truncatingIfNeeded: thread.core.state.load(.relaxed))
+        if let cpu = CpuField.cpu(thread.core.onCpu.load(.relaxed)) { found.cpu = UInt32(cpu) }
+        let top = thread.stackTop.load(ordering: .relaxed)
+        if top != 0 {
+            let stack = stack_of(top - 8)
+            (found.stackLow, found.stackHigh) = (stack.low, stack.high)
+            // Its top word is where a switch leaves the stack pointer.
+            found.savedStackPointer = readKernelWord(top - 8) ?? 0
+        }
+        body(found)
+    }
+}
+#endif
 
 /// What the header says beyond the sizes of the parts.
 public struct DumpHeader: Sendable {
@@ -652,7 +670,7 @@ private struct KernelDumpSource: DumpSource {
         }
     }
 
-    func forEachThread(_ body: (DumpThread) -> Void) { Core.forEachThread(body) }
+    func forEachThread(_ body: (DumpThread) -> Void) { forEachDumpThread(body) }
 
     func copyPanic(to: UnsafeMutableRawPointer, capacity: Int) -> Int {
         guard let found = DumpWriter.lastPanic(written: ring.written, capacity: ring.capacity, { messageByte($0, ring) })

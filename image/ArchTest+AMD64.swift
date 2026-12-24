@@ -181,6 +181,7 @@ private func onNonMaskable(_ frame: inout TrapFrame) {
 }
 
 private func onBeforeReturn(_ frame: inout TrapFrame) {
+    if threadsAreRunning() { return Exec(KernelWorld()).beforeReturn() }
     checkHandlerState()
     returns.wrappingAdd(1, ordering: .relaxed)
 }

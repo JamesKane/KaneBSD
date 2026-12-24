@@ -44,7 +44,7 @@ public struct SpinLock<Value: ~Copyable>: ~Copyable {
 - A lock's rank, and the debug check of it, need to know the current CPU. They arrive together in M1, with `threads`.
 - Locks that sleep, and shared-exclusive ones, take `inout Sleepable` and lend it to their closure again. They need a scheduler, and belong to `threads` too.
 
-**Where the value lives.** In a `Cell`, internal to this module, which declares raw storage with `@_rawLayout`. Its address is used only inside `withUnsafePointer(to:)`. Swift's own `Atomic` is built on the same attribute. No other type uses it, and when SE-0556's `Cell` ships, this one is replaced.
+**Where the value lives.** In a `Cell`, which declares raw storage with `@_rawLayout`. Its address is used only inside `withUnsafePointer(to:)`. Swift's own `Atomic` is built on the same attribute. No other type uses it, and when SE-0556's `Cell` ships, this one is replaced.
 
 ## Globals
 

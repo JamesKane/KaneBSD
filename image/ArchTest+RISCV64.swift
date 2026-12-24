@@ -106,6 +106,7 @@ private func testInterrupt(_ source: InterruptSource, _ frame: inout TrapFrame, 
 }
 
 private func testBeforeReturn(_ frame: inout TrapFrame) {
+    if threadsAreRunning() { return Exec(KernelWorld()).beforeReturn() }
     if !interrupts_masked() { unmasked.wrappingAdd(1, ordering: .relaxed) }
     returnsChecked.wrappingAdd(1, ordering: .relaxed)
 }

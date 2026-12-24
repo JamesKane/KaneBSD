@@ -94,6 +94,7 @@ private func onInterrupt(_ source: InterruptSource, _ frame: inout TrapFrame, _ 
 }
 
 private func beforeReturn(_ frame: inout TrapFrame) {
+    if threadsAreRunning() { return Exec(KernelWorld()).beforeReturn() }
     noteMask()
     returns.wrappingAdd(1, ordering: .relaxed)
     // The software interrupt that arrived at EL0.

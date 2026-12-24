@@ -56,11 +56,33 @@ private let deepest = Atomic<Int>(.max)
     log("  went on after the debugger")
 }
 
-func panicForTest(_ loader: borrowing LoaderMetadata) {
-    if loader.isSet("kane.test", to: "panic") { panicOnPurpose(42) }
+/// The overflow is on a thread of its own, whose name the panic must say, and whose stack the
+/// backtrace must walk.
+private struct Overflower: ThreadBody {
+    struct Nothing: Counted, ~Copyable {
+        let references = RefCount()
+    }
+    static func run(_ object: consuming Ref<Nothing>, _ context: inout Sleepable) { log("  \(overflowStack(0))") }
+}
+
+private func overflowOnThread(_ context: inout Sleepable) {
+    guard let nothing = Ref(Overflower.Nothing()) else { panic("no memory") }
+    do throws(Errno) {
+        try spawn(Overflower.self, nothing, "overflower", priority: 120, &context).join(&context)
+    } catch {
+        panic("spawn: \(error)")
+    }
+}
+
+func panicForTest(_ loader: borrowing LoaderMetadata, _ context: inout Sleepable) {
+    if loader.isSet("kane.test", to: "panic") {
+        // Meanwhile the reaper runs and goes to sleep, so the dump has a thread that switched.
+        sleepThread(until: platform.value.now() + platform.value.frequency / 100, &context)
+        panicOnPurpose(42)
+    }
     if loader.isSet("kane.test", to: "stack") { overrunStack() }
     if loader.isSet("kane.test", to: "trap") { breakSwiftRule() }
-    if loader.isSet("kane.test", to: "overflow") { log("  \(overflowStack(0))") }
+    if loader.isSet("kane.test", to: "overflow") { overflowOnThread(&context) }
     if loader.isSet("kane.test", to: "locked") {
         Console.whileHeld { panic("test: a panic with the console lock held") }
     }

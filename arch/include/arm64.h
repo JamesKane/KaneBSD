@@ -343,16 +343,17 @@ arm64_write_ttbr0(uint64_t root)
 	    "r"(root) : "memory");
 }
 
+/* IRQ and FIQ, as interrupts_mask() takes both. */
 static inline void
 arm64_interrupts_on(void)
 {
-	__asm__ volatile("msr daifclr, #2; isb" : : : "memory");
+	__asm__ volatile("msr daifclr, #3; isb" : : : "memory");
 }
 
 static inline void
 arm64_interrupts_off(void)
 {
-	__asm__ volatile("msr daifset, #2" : : : "memory");
+	__asm__ volatile("msr daifset, #3" : : : "memory");
 }
 
 static inline uint32_t

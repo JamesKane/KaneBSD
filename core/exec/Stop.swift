@@ -121,6 +121,8 @@ public func beginPanic() -> Bool {
     }
 }
 
+public func hasPanicked() -> Bool { panicker.load(ordering: .relaxed) != 0 }
+
 var panickedCpu: UInt32? {
     let first = panicker.load(ordering: .relaxed)
     return first == 0 ? nil : first - 1

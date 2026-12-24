@@ -247,7 +247,7 @@ import Testing
     @Test func aSliceThatIsOverIsAskedForOnce() {
         setSlice(150)
         fireDue(at: 150)
-        #expect(world[cpu: 0].needsReschedule.load(.relaxed) == 1 && hardware == nil)
+        #expect(world[cpu: 0].needsReschedule.load(.relaxed) == Asked.slice && hardware == nil)
         // Not yet asked for: the hardware must still bring it.
         var context = Sleepable()
         setSlice(120)

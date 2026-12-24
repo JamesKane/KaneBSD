@@ -5,6 +5,7 @@ arch/CpuWords.swift	1
 arch/EarlyConsole.swift	1
 arch/LoaderMetadata.swift	31
 arch/PerCpu.swift	2
+arch/Stack.swift	7
 arch/StartCpu+AMD64.swift	7
 arch/StartCpu+ARM64.swift	2
 arch/StartCpu+RISCV64.swift	3
@@ -14,13 +15,17 @@ arch/Trap+RISCV64.swift	1
 arch/Trap.swift	3
 contract/abi/Record.swift	9
 core/Debugger.swift	11
-core/Dump.swift	31
+core/Dump.swift	32
+core/exec/Exit.swift	5
 core/exec/KernelWorld.swift	3
 core/exec/Pinned.swift	1
 core/exec/Platform.swift	3
+core/exec/SharedLock.swift	3
+core/exec/SleepLock.swift	6
 core/exec/Stop.swift	6
-core/exec/Thread.swift	16
+core/exec/Thread.swift	42
 core/exec/Timer.swift	14
+core/exec/WaitList.swift	1
 core/mem/Allocate.swift	46
 core/mem/Frames.swift	33
 core/mem/KernelSpace.swift	27
@@ -29,7 +34,7 @@ core/mem/MemoryRuns.swift	9
 core/mem/PageTableWalker.swift	4
 core/mem/ShootDown.swift	15
 core/mem/Zone.swift	4
-foundation/Cell.swift	7
+foundation/Cell.swift	9
 foundation/Console.swift	10
 foundation/Context.swift	6
 foundation/Late.swift	11
@@ -49,4 +54,6 @@ image/MemoryTest.swift	13
 image/PaddingTest.swift	1
 image/PanicTest.swift	1
 image/PlatformTest.swift	1
+image/Services.swift	1
+image/ThreadTest.swift	2
 image/TimerTest.swift	10

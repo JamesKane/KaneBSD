@@ -20,7 +20,7 @@ private func enter(_ frame: inout TrapFrame, overflowed: Bool) {
     }
     if overflowed {
         deliver(.stackOverflow, &frame, isOnThreadStack: false)
-        panic("stack overflow", trappedAt: frame.sepc, frame: frame.s.0)
+        stackOverflowPanic(trappedAt: frame.sepc, frame: frame.s.0)
     }
     let trap = decode(cause: frame.scause, value: frame.stval, status: frame.sstatus)
     if case .page = trap, frame.sstatus & UInt64(RISCV_SSTATUS_SPP) != 0 {

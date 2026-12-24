@@ -243,9 +243,12 @@ func forEachZoneWithoutLocks(_ body: (StaticString, Int, ZoneCounts) -> Void) {
     while true {
         // Sound: the caller takes over what `allocate` asks of it.
         if let item = unsafe zone.allocate() { return unsafe item }
-        // There is no sleeping yet, so this spins, and the times are not real ones. With
-        // `threads` it sleeps 10 ms.
-        for _ in 0..<100_000 { processor_pause() }
+        // 10 ms. Before there are threads this spins, and the times are not real ones.
+        if threadsAreRunning() {
+            sleepThread(until: platform.value.now() &+ platform.value.frequency / 100, &context)
+        } else {
+            for _ in 0..<100_000 { processor_pause() }
+        }
         tries &+= 1
         if tries == 1000 { log("zone \(zone.name): waiting for memory for 10 s") }
     }

@@ -36,7 +36,7 @@ file(RELATIVE_PATH _expected_source "${CMAKE_CURRENT_SOURCE_DIR}" "${_expected}"
 
 kane_swift_module(kernel-swift MODULE Kernel LAYER 7 SOURCES "${_expected_source}" ArchTest+AMD64.swift ArchTest+ARM64.swift ArchTest+RISCV64.swift
     ConsoleTest.swift FoundationTest.swift KernelSpaceTest.swift Main.swift MemoryTest.swift
-    PaddingTest.swift PanicTest.swift PlatformTest.swift Services.swift TimerTest.swift
+    LockTest.swift PaddingTest.swift PanicTest.swift PlatformTest.swift Services.swift ThreadTest.swift TimerTest.swift
   INCLUDES "${CMAKE_CURRENT_SOURCE_DIR}/include"
   IMPORTS foundation-swift arch-swift machine-swift core-swift abi-swift C_IMPORTS ArchC CFoundation CFreeBSD KernelLinked)
 

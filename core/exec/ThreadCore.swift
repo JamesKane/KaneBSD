@@ -53,6 +53,8 @@ public struct ThreadCore<W: ExecWorld>: ~Copyable {
     public let runPrevious: W.Plain
     /// The priority under which it was inserted.
     public let queuedPriority: W.Plain
+    /// What is left of its time slice, after it was preempted. 0: it gets a whole one.
+    public let sliceLeft: W.Plain
 
     // Guarded by the lock of the object on whose wait list it is.
     public let waitNext: W.Plain
@@ -84,6 +86,7 @@ public struct ThreadCore<W: ExecWorld>: ~Copyable {
         runNext = world.makePlain("run next", 0)
         runPrevious = world.makePlain("run previous", 0)
         queuedPriority = world.makePlain("queued priority", 0)
+        sliceLeft = world.makePlain("slice left", 0)
         waitNext = world.makePlain("wait next", 0)
         waitPrevious = world.makePlain("wait previous", 0)
         isListed = world.makePlain("is listed", 0)

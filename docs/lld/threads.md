@@ -1,6 +1,6 @@
 # LLD: `threads`
 
-*Accepted by the owner on 2026-12-24, with every recommendation at its end. Not built yet.* M1. High-level design: [05 Execution](../design/05-execution.md). It builds on [`kernel-layout`](kernel-layout.md) and [`kernel-memory`](kernel-memory.md).
+*Accepted by the owner on 2026-12-24, with every recommendation at its end. Built, except starting the other CPUs and the models. So far it has run on one CPU.* M1. High-level design: [05 Execution](../design/05-execution.md). It builds on [`kernel-layout`](kernel-layout.md) and [`kernel-memory`](kernel-memory.md).
 
 **Purpose.** Run threads on every CPU: switch between them, put them to sleep and wake them, lend priority, end them, and start the CPUs. Give the rest of the kernel locks that sleep, timers, and the first lock-order table.
 
@@ -103,7 +103,7 @@ A wait list is plain data, inside the value that a spin lock guards. So the cond
 
 ```swift
 // [kernel] sketch
-struct Pipe: Waitable { var bytes: Ring; var waiters: WaitList }
+struct Pipe: Waitable { var bytes: Ring; let waiters: WaitList }
 
 let count = try pipe.wait(&context, reason: "piperd", deadline: nil) { pipe, spinning in
     pipe.bytes.isEmpty ? nil : pipe.bytes.take()        // nil: sleep, and look again after waking
@@ -134,6 +134,7 @@ So once a wait has ended, no list and no heap has the thread. Nothing that comes
 - The exchanges of `wait` are relaxed. What the waker wrote reaches the sleeper through the run queue's lock, and, if it asks again, through the object's.
 - A list is not sorted, because a sleeper's priority may change. The best is looked for when waking, as in stock's sleep queues.
 - Interrupt handlers may wake. They have no `Sleepable` and cannot sleep.
+- The race is `Exec.wait`, over any lock and any world; `SpinLock.wait` is a shell around it. A deadline is a value of the counter.
 - `reason` is what `ps` shows. It has at most 8 characters, as stock's.
 
 ## Changing a priority
@@ -254,6 +255,8 @@ public protocol SchedulerPolicy: ~Copyable {
 ```
 
 - M1's policy: 64 lists by priority with a bitmap, first come first served within one, 100 ms of time each, as stock's round-robin default.
+- **A preempted thread keeps what is left of its time**, and gets it back when it is picked again; if none is left, it goes to the end of its list. With a whole slice at each pick, a better thread that wakes often would keep the others of that priority waiting for ever. A thread that sleeps or yields begins with a whole one.
+- Two priorities in the same list, so within four, count as equal: neither preempts the other.
 - **The slice** is a time in the run queue, under its lock, set in step 3 of a switch, and when an equal thread is inserted. The hardware is set to the earlier of it and the first timer, **after the queue's lock is released**, since timers come before run queues. For another CPU, that is a `.timers` interrupt. At the slice's end the CPU does `reschedule(.yield)`.
 - **Placement**: the last CPU if it is idle, else an idle one, else the last. If a thread goes into a busy CPU's queue and may move, one idle CPU is interrupted, to come and take it.
 - **An idle CPU**, with interrupts masked, looks at its own queue, then once at the others', and then waits for an interrupt. So a wake-up in between is not lost: `sti; hlt` on amd64, and `wfi` with interrupts masked elsewhere. The idle thread never sleeps and does no other work.
@@ -422,8 +425,8 @@ Each model also checks, at every step, that no thread is in two run queues or ru
 |---|---|---|
 | Shared, before the others: **done** | `World`, `ThreadCore`, `TimerHeap`, `Exec`, `InterCpu`; the kernel's world, in `Thread` | |
 | Checker: **done** | The three things above, in `check/Check/`, each with small models of its own | |
-| Threads and scheduler | `Thread`, `Switch`, `RunQueue`, `WaitList`, `Exit`, `Pinned`; the preemption check; the boot thread | |
-| Locks | `Lending`, `SleepLock`, `SharedLock` | Its kernel tests need threads |
+| Threads and scheduler: **done** | `Thread`, `Switch`, `RunQueue`, `WaitList`, `Exit`, `Pinned`; the preemption check; the boot thread | |
+| Locks: **done** | `Lending`, `SleepLock`, `SharedLock` | Its kernel tests need threads |
 | Timers: **done** | `Timer`, `Clock` | |
 | CPUs | `StartCpus` | Threads |
 | Models | `check/Models/`, by someone who wrote none of the above | The code of each |

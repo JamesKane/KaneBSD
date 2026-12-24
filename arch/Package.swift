@@ -6,6 +6,7 @@ import PackageDescription
 
 let package = Package(
     name: "arch",
+    products: [.library(name: "Arch", targets: ["Arch"])],
     dependencies: [.package(path: "../foundation")],
     targets: [
         .target(name: "Arch", dependencies: [.product(name: "KernelFoundation", package: "foundation")], path: ".",

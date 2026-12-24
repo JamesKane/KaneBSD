@@ -2,7 +2,7 @@
 
 *Draft of 2026-12-24.* What is built, in what order, and where a low-level design (LLD) is worth writing before the code. This is the only place milestones are listed.
 
-**Now: M1. M0 is done: its exit test passed on 2026-12-24 on all three ISAs, in QEMU. The four low-level designs come first, then the code.**
+**Now: M1. M0 is done: its exit test passed on 2026-12-24 on all three ISAs, in QEMU. The four low-level designs are accepted, and the code has begun.**
 
 ## How to read this
 
@@ -120,7 +120,7 @@ D1, D2, D5, D8, D10 and D13 are settled. The charter's other decisions are propo
 |---|---|---|
 | 1 | Console and panic; the model checker | 2026-12-24 |
 | 2 | The four low-level designs, reviewed one by one and together | 2026-12-24 |
-| 3 | The shared interfaces, as code that compiles and is tested | |
+| 3 | The shared interfaces, as code that compiles and is tested | Done, except those that only the threads need |
 | 4 | Entry, traps, per-CPU data and context switch, on each ISA; the machine graph; the checker's three additions | |
 | 5 | Frames and zones; page tables and shoot-down; controllers, timers and clocks; debugger, dump and its reader | |
 | 6 | Threads and wait lists; locks that sleep; scheduler and timers; starting CPUs | |

@@ -416,18 +416,26 @@ public final class Model {
         }
         let i = active(c)
         let fiber = fibers[i]
-        let op = fiber.pending!
-        fiber.pending = nil
-        switch op {
+        switch fiber.pending! {
         case .switchTo(let next, let ends):
+            fiber.pending = nil
             switchThreads(i, to: next, ends: ends)
         case .halt(let enable):
+            fiber.pending = nil
             halt(i, enable: enable)
             step(fiber, 0)
         default:
-            step(fiber, perform(op, i, action.variant))
+            performPending(fiber, i, action.variant)
             resume(i)
         }
+    }
+
+    /// Apart from `apply`, so that nothing holds the operation when its thread goes on: its
+    /// closure may be one that must not outlive the call it was passed to.
+    @inline(never) private func performPending(_ fiber: Fiber, _ i: Int, _ variant: Int) {
+        let op = fiber.pending!
+        fiber.pending = nil
+        step(fiber, perform(op, i, variant))
     }
 
     private func step(_ fiber: Fiber, _ result: UInt64) {

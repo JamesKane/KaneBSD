@@ -5,6 +5,8 @@ arch/LoaderMetadata.swift	15
 arch/PerCpu.swift	2
 arch/Trap.swift	3
 contract/abi/Record.swift	9
+core/exec/Pinned.swift	1
+core/mem/Frames.swift	1
 foundation/Cell.swift	7
 foundation/Console.swift	10
 foundation/Context.swift	6

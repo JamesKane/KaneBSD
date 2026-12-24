@@ -2,7 +2,7 @@
 kane_swift_module(kernel-swift MODULE Kernel LAYER 7 SOURCES ArchTest+AMD64.swift ArchTest+ARM64.swift ArchTest+RISCV64.swift
     ConsoleTest.swift EarlyMemory.swift FoundationTest.swift Main.swift
     PaddingTest.swift PanicTest.swift Services.swift
-  IMPORTS foundation-swift arch-swift abi-swift C_IMPORTS ArchC CFoundation CFreeBSD)
+  IMPORTS foundation-swift arch-swift core-swift abi-swift C_IMPORTS ArchC CFoundation CFreeBSD)
 
 # FreeBSD's loader refuses a kernel that has no dynamic section, and lld writes one into
 # a fixed-address image only when a shared library is linked. So there is an empty one,
@@ -19,7 +19,7 @@ add_custom_target(empty-library DEPENDS "${_empty}")
 file(GLOB _assembly CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/arch/${KANE_ISA}/*.S")
 add_executable(kernel ${_assembly})
 target_include_directories(kernel PRIVATE "${PROJECT_SOURCE_DIR}/arch/include")
-target_link_libraries(kernel PRIVATE kernel-swift foundation-swift arch-swift abi-swift arch-memory --as-needed "${_empty}")
+target_link_libraries(kernel PRIVATE kernel-swift core-swift foundation-swift arch-swift abi-swift arch-memory --as-needed "${_empty}")
 set(_script "${CMAKE_CURRENT_SOURCE_DIR}/kernel.ld")
 # --hash-style=sysv: the loader looks symbols up in the old hash table only.
 # --orphan-handling: every section is placed on purpose, or the link fails.

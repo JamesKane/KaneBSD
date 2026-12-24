@@ -131,7 +131,7 @@ log("nvme\(unit): timeout at \(hex: address)")
 
 - The line is built in a fixed buffer of 120 bytes on the stack, and then handed on whole, so lines from two CPUs do not mix. A longer line is cut, and ends in `…`.
 - Numbers, `hex:`, static text, byte spans and `Errno` can be interpolated. A type of ours adds itself with an extension. Bytes from outside have control characters replaced.
-- It replaces the `TextOutput` protocol of [01](../design/01-types.md#text). The early console is one receiver, and M1's message buffer the next.
+- It replaces the `TextOutput` protocol of [01](../design/01-types.md#text). The early console is one receiver, and the message buffer another.
 
 ## Tests
 

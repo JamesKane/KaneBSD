@@ -356,12 +356,14 @@ Written and tested first, by one hand:
 **The models run the kernel's code**, generic over a world that the kernel and the checker each supply. The part that both this and [`kernel-memory`](kernel-memory.md#tests) need is one protocol:
 
 ```swift
-public protocol World {
+public protocol World {                         // core/exec/World.swift has it in full
     associatedtype Word: ~Copyable              // atomic: load, store, exchange, compareExchange, add, or, with orderings
     associatedtype Plain: ~Copyable             // guarded by a lock or by masking: load, store
     associatedtype Lock: ~Copyable              // has a rank, and guards the Plain words that its comment names
+    func makeWord(…), makePlain(…), makeLock(…) // the checker must know each location, so the world makes them
     func withLock<C: Context & ~Copyable, R>(_ lock: borrowing Lock, _ context: inout C, _ body: (inout Spinning) -> R) -> R
     func masked<R>(_ body: (inout Masked) -> R) -> R
+    func pinned<C: Context & ~Copyable, R>(_ context: inout C, _ body: (inout Pinned) -> R) -> R
     func cpu(_ context: inout some StaysPut & ~Copyable) -> Int
     func cpuHint() -> Int                       // may be out of date
     func wait(_ word: borrowing Word, until: (UInt64) -> Bool)      // acquiring. Every loop that only waits
@@ -380,7 +382,7 @@ public protocol ExecWorld: World {
 - `Lock` is a `SpinLock` that holds nothing. Its tokens and ranks are the same as everywhere.
 - `switchTo` saves one thread's registers and reads the other's. The checker treats these as plain accesses, so an `onCpu` that is stored without releasing is found, as a data race at the switch.
 
-**The checker has to learn three things first.** Today a thread there is bound to its CPU for life, a handler cannot lead to a switch, and nothing waits for an interrupt:
+**The checker has three things for this**, beside its atomics and plain variables:
 
 | New | Meaning |
 |---|---|

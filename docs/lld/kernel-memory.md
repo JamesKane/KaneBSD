@@ -220,12 +220,14 @@ These are part of the one table in [`threads`](threads.md#lock-order), and are t
 
 ```swift
 public protocol MemoryWorld: World {                    // words, locks, masking, interrupts: see threads
-    func invalidate(_ range: PageRange)                 // here. The checker keeps a table of what each CPU has cached
-    func item(_ cpu: Int, _ which: Int, _ index: Int) -> Plain      // a place in a magazine; its count is one too
+    func invalidateHere(_ range: PageRange)             // and all of it. The checker keeps a table of what each CPU has cached
+    var remoteInvalidation: RemoteInvalidation { get }  // and invalidateOthers(range, cpus)
+    func load(_ magazine: Magazine, _ word: Int) -> UInt64          // a place in a magazine, plain; its count is one too
+    func store(_ magazine: Magazine, _ word: Int, _ value: UInt64)
 }
 ```
 
-What a magazine holds, and its count, are the world's `Plain` words. So the checker can let an interrupt arrive between any two of them.
+What a magazine holds, and its count, are plain words of the world. So the checker can let an interrupt arrive between any two of them.
 
 The checker's TLB is a set for each CPU: the model may add an entry to it at any moment while the page table has one, and fails if a CPU has one for memory that has been reused. Each planted bug must be found:
 

@@ -2,7 +2,7 @@
 
 *Draft of 2026-12-24.* What is built, in what order, and where a low-level design (LLD) is worth writing before the code. This is the only place milestones are listed.
 
-**Now: M0. Steps 1 to 4 are done, and step 5, the ABI module, is next.**
+**Now: M0. Steps 1 to 4 are done, and step 5, the ABI module, is current: its experiment is done, and its design [`abi-import`](lld/abi-import.md) awaits review.**
 
 ## How to read this
 

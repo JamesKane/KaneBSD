@@ -58,7 +58,8 @@ FreeBSD has rules about what may happen where: no sleeping in an interrupt filte
 | `Sleepable` | A thread holding no spin lock and in no epoch section | Blocking locks, allocation that waits, power-up | — |
 | `InEpoch` | Code inside an epoch section | Reading epoch-protected structures | `Sleepable` |
 | `InInterrupt` | A primary interrupt handler | Acknowledging the device, waking a thread | `Sleepable` |
-| `Pinned` | Code that must stay on its CPU | Per-CPU data | — |
+| `Pinned` | Code that must stay on its CPU, with interrupts on | Per-CPU data; waiting for other CPUs | `Sleepable` |
+| `Masked` | Code that has masked interrupts for a moment | Per-CPU data, further spin locks | `Sleepable` |
 | `FenceSignal` | Code between publishing a fence and finishing it | Completing the fence; allocation from pools reserved beforehand | `Sleepable` |
 | `Spinning` | Code inside a spin lock, which makes it | Further spin locks | `Sleepable` |
 
@@ -66,7 +67,7 @@ A function that may sleep takes `inout Sleepable`, and a lock takes the context 
 
 ### Lock order
 
-One table, here, when the locks exist. Each lock type carries a rank, a debug build checks the order on every acquire, and a change that adds a lock adds its row.
+One table, in [`threads`](../lld/threads.md#lock-order). Each lock carries a rank, a debug build checks the order on every acquire, and a change that adds a lock adds its row.
 
 ## Interrupts
 
@@ -79,7 +80,7 @@ One table, here, when the locks exist. Each lock type carries a rank, a debug bu
 
 | FreeBSD | Here |
 |---|---|
-| `callout(9)` | One timer wheel for each CPU. A timer is owned (`~Copyable`): dropping it cancels it and waits, so a timer cannot fire into freed state. This removes the `callout_drain` class of bugs |
+| `callout(9)` | One heap of timers for each CPU. A timer is owned (`~Copyable`), and must be stopped before the object that has it ends. Stopping waits until it is not running, so it needs `inout Sleepable`. Dropping an armed one is a panic, never a timer that fires into freed state ([`threads`](../lld/threads.md#time)) |
 | `taskqueue(9)` | Work queues. A work item belongs to a lease, and ending the lease drains it |
 | `kthread`, `kproc` | Kernel threads, joined through an owned handle |
 | Sleep queues, `msleep`, `cv_wait` | Wait queues with a typed reason, which is what `ps` and `procstat` show as the wait message |

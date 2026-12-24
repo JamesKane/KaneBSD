@@ -15,7 +15,7 @@ FreeBSD's virtual memory system descends from Mach: `vm_map` and its entries, `v
 
 ## Frames
 
-A frame is a physical page. Its record is small and of fixed size, checked at build time.
+A frame is a physical page. Its record is small and of fixed size, checked at build time. The low-level design is [`kernel-memory`](../lld/kernel-memory.md). It has the first of these states, and later milestones add theirs.
 
 ```swift
 // [kernel] sketch
@@ -56,7 +56,7 @@ Kernel subsystems that cache things (vnodes, the buffer cache, ZFS's ARC) regist
 ## Kernel allocation
 
 - **A zone allocator** in the shape of UMA: one zone for each type, per-CPU caches, slabs from the frame allocator. `vmstat -z` and `vmstat -m` read zone and type statistics through `sysctl`. They are rendered from our zones, under FreeBSD's names where a zone has the same meaning.
-- **Every allocation can fail, and says so.** It returns an optional or throws ([01](01-types.md)). An allocation that may wait needs `inout Sleepable` ([05](05-execution.md)). That replaces `M_WAITOK` and `M_NOWAIT` flags with something the compiler checks.
+- **Every allocation can fail, and says so.** It returns an optional or throws ([01](01-types.md)). An allocation that may wait needs `inout Sleepable` ([05](05-execution.md)). One that does not wait may be made in an interrupt handler too, which stock forbids. That replaces `M_WAITOK` and `M_NOWAIT` flags with something the compiler checks.
 - **Zeroed large tables and stacks** are placed in `.bss` by assembly, not made by Swift globals.
 - **Kernel stacks** have guard pages. Overflow is a clean panic with the thread's name.
 - **Failure injection.** A test build can make any allocation fail on a schedule ([14](14-verification.md)).
@@ -101,4 +101,3 @@ One buffer type serves the GPU, display, video, NPU and network: an object, a fo
 - ZFS keeps its own large cache, which must size itself against the page daemon. Is the shrinker enough, or should a native ZFS use the page cache directly ([11](11-storage.md#zfs))?
 - How much of the `vm.*` tree is read by programs, as opposed to by people. Measure before rendering.
 - Large pages in device views, and their interaction with quarantine.
-- Kernel address-space layout on each ISA, which depends on what the loader accepts ([02](02-arch-boot.md)).

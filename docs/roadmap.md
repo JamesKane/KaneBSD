@@ -105,14 +105,27 @@ D1, D2, D5, D8, D10 and D13 are settled. The charter's other decisions are propo
 
 | Work | LLD first? |
 |---|---|
-| Entry, traps, per-CPU data, the kernel's address-space map on each ISA | ✎ **`kernel-layout`** (I). One table per ISA. Assembly, the walker and the dump reader must agree on it. Needs M0 step 2 |
-| Frame allocator, page tables, TLB shoot-down, kernel zones | ✎ **`kernel-memory`** (I, C). Frame record, per-CPU caches, who may wait for a shoot-down and with what held |
-| Threads, context switch, preemption, wait queues, priority lending, lock ranks, starting CPUs | ✎ **`threads`** (I, C). The wake-up and exit races, and the first rows of the lock-order table |
-| Machine graph from ACPI's fixed tables or a devicetree. No bytecode yet | ✎ **`machine-graph`** (I). The node and edge tables, and what "started" means. QEMU's devices only, but in the shape boards need |
+| Entry, traps, per-CPU data, the kernel's address-space map on each ISA | ✎ **[`kernel-layout`](lld/kernel-layout.md)**, accepted (I). One table per ISA. Assembly, the walker and the dump reader must agree on it. Needs M0 step 2 |
+| Frame allocator, page tables, TLB shoot-down, kernel zones | ✎ **[`kernel-memory`](lld/kernel-memory.md)**, accepted (I, C). Frame record, per-CPU caches, who may wait for a shoot-down and with what held |
+| Threads, context switch, preemption, wait queues, priority lending, lock ranks, starting CPUs | ✎ **[`threads`](lld/threads.md)**, accepted (I, C). The wake-up and exit races, and the first rows of the lock-order table |
+| Machine graph from ACPI's fixed tables or a devicetree. No bytecode yet | ✎ **[`machine-graph`](lld/machine-graph.md)**, accepted (I). The node and edge tables, and what "started" means. QEMU's devices only, but in the shape boards need |
 | Interrupt controllers, timers, clocks. The boot test that a spin lock turns interrupts on again, on amd64 and arm64 too | — Public specifications, and FreeBSD's drivers |
 | Console, panic, kernel debugger, crash dump and its reader. With panic, turn Swift's stack check back on (`cmake/toolchain.cmake`) | — Plain work. Do it first: everything after depends on it |
-| Model checker | — A host tool. VectraOS has one in Swift (`lib/check`): look at it, and its licence, before writing another |
+| Model checker | — *Built, 2026-12-24*, in `check/`, from the one in VectraOS. `threads` needs three things more of it: threads that move between CPUs, preemption, and waiting for an interrupt |
 | Scheduler: one simple policy, behind the interface | — Fairness and CPU classes wait for real hardware (M6) |
+
+**Steps.** What stands on one line can be done side by side.
+
+| Step | Work | Done |
+|---|---|---|
+| 1 | Console and panic; the model checker | 2026-12-24 |
+| 2 | The four low-level designs, reviewed one by one and together | 2026-12-24 |
+| 3 | The shared interfaces, as code that compiles and is tested | |
+| 4 | Entry, traps, per-CPU data and context switch, on each ISA; the machine graph; the checker's three additions | |
+| 5 | Frames and zones; page tables and shoot-down; controllers, timers and clocks; debugger, dump and its reader | |
+| 6 | Threads and wait lists; locks that sleep; scheduler and timers; starting CPUs | |
+| 7 | The models of `threads` and `kernel-memory`, written by whoever did not write that code | |
+| 8 | The exit test | |
 
 **Exit test.** Self-tests for memory, threads, locks and timers pass on three ISAs with 4 CPUs, also with random preemption and with allocations failing on a schedule. The checker finds every planted bug in the models of `threads` and `kernel-memory`.
 

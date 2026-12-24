@@ -19,7 +19,7 @@ Here the dependencies are edges. The graph is complete, and checked, before the 
 struct Block {
     let id: BlockId
     let kind: BlockKind              // what it is: .nvme, .uart(.ns16550), .gpu(.maliCsf), ...
-    let registers: RegisterRanges    // up to a small fixed number of ranges
+    let registers: RangeSlice        // into the graph's table of ranges. Some blocks have more than twenty
     let edges: EdgeRange             // into the graph's edge table
 }
 
@@ -58,7 +58,7 @@ The graph is stored in flat tables indexed by small integers, not in linked obje
 
 1. **Parse.** ACPI's fixed tables and its namespace, or the devicetree, become one neutral description. Both parsers are **lib** code with no `unsafe`: they take a byte span and return values or an error. They are fuzzed on the host ([14](14-verification.md)).
 2. **Correct.** A table of corrections, keyed by machine identity (SMBIOS strings, the devicetree's root `compatible`, ACPI's OEM identifiers), edits the description. This is the only place a board's name appears.
-3. **Resolve.** Every reference becomes an edge to an existing node. A reference to nothing, a dependency cycle and an overlapping register range are errors, reported together.
+3. **Resolve.** Every reference becomes an edge to an existing node. A reference to nothing and a dependency cycle are errors, reported together, and keep the blocks concerned from starting. Overlapping register ranges are reported only: real boards have them.
 4. **Freeze.** The static part of the graph does not change after boot. Buses that enumerate at run time (PCI, USB) add blocks under their bridge through the same checks.
 
 ### ACPI
@@ -96,7 +96,7 @@ Each correction names the machine, the fault, and how we know. FreeBSD keeps the
 
 A driver declares the block kinds it handles and what it needs. The graph already knows what each block needs, so:
 
-- a driver starts when every provider on its block's edges is ready;
+- a driver starts when every provider on its block's edges is ready ([`machine-graph`](../lld/machine-graph.md#what-started-means) says what that means for each kind of edge);
 - drivers with no path between them start concurrently;
 - a provider that fails marks what depends on it as *blocked by* it, by name. Nothing waits on a timeout.
 

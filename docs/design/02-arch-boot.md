@@ -64,10 +64,11 @@ Measured in M0 with the reference revision's unmodified `loader.efi`, under UEFI
 | Fixed address (`ET_EXEC`). `ET_DYN` means a module: "can't load module before kernel" | Tried on amd64 |
 | A `PT_DYNAMIC` segment that is not empty. Without one: "can't load 'kernel'", and no reason given | Tried on amd64 |
 | Symbols are looked up through `DT_HASH`, so the image needs the old hash table (`--hash-style=sysv`) | Source |
-| The entry point is not at the start of a page | Source |
+| The entry address is not inside page 0. Any other address will do, also the start of a page | Source, and tried on all three |
+| Read-only data, code and writable data may be three segments | Tried on all three |
 | Only `PT_LOAD` segments are loaded, and the loader zeroes what lies beyond the file's data | Source |
 
-lld writes a dynamic section into a fixed-address image only when a shared library is linked, so the build links an empty one, as stock does. Our image has two loadable segments: headers, read-only data and code (read, execute), then data (read, write).
+lld writes a dynamic section into a fixed-address image only when a shared library is linked, so the build links an empty one, as stock does. Our image has two loadable segments today: headers, read-only data and code (read, execute), then data (read, write). M1 makes it three ([`kernel-layout`](../lld/kernel-layout.md)).
 
 | | amd64 | arm64 | riscv64 |
 |---|---|---|---|
@@ -77,7 +78,7 @@ lld writes a dynamic section into a fixed-address image only when a shared libra
 | Metadata pointer | `4(%rsp)`, 32 bits, less `KERNBASE` | `x0`, a linked address | `a0`, a linked address |
 | End of the kernel | `8(%rsp)`, in the same form | Metadata only | Metadata only |
 
-- **The metadata pointer is not usable as it arrives on arm64 and riscv64.** It is an address in the kernel's linked range, and nothing maps that range yet. Until our tables are on, subtract the linked base and add the running one.
+- **The metadata pointer is not usable as it arrives on arm64 and riscv64.** It is an address in the kernel's linked range, and nothing maps that range yet. So M1's entry code there makes a small table of its own first, in assembly, and jumps to the linked address. Swift then finds the pointer right as it arrives ([`kernel-layout`](../lld/kernel-layout.md#from-the-loader-to-swift)).
 - **amd64 needs the symbol `kernphys`.** With it, the loader leaves the kernel where it was loaded and maps it there. Without it, the loader copies the kernel to physical 2 MiB. Both start; we have the symbol.
 
 ### The CPU at entry
@@ -105,6 +106,8 @@ The entry code masks interrupts itself on every ISA and brings its own stack. It
 8. **L4.** Drivers start concurrently as their inputs appear.
 9. **L5.** The root is mounted, from what `vfs.root.mountfrom` or the loader names.
 10. **L6.** `init` runs as PID 1, found the way FreeBSD finds it (`init_path`).
+
+The exact order of M1, for the first CPU and the others, is in [`kernel-layout`](../lld/kernel-layout.md#the-order-of-the-boot).
 
 Each stage takes the previous stage's result as a value and returns its own. A stage cannot run early, because it cannot name what it needs.
 

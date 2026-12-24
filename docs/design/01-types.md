@@ -105,7 +105,7 @@ The third is how FreeBSD already works, and it is what a loadable module needs. 
 
 - Shared kernel objects (a vnode, a process, a credential) carry an intrusive atomic count. A `~Copyable` reference type holds one count and gives it back in its `deinit`, so a forgotten release does not compile and a double release cannot be written.
 - Owned collections are `UniqueArray` and `UniqueBox`. Fixed ones are `InlineArray`. Views are `Span` and `MutableSpan`.
-- Stored callbacks are a `@convention(c)` function and a context word, never a capturing closure.
+- Stored callbacks are a `@convention(c)` function and a context word, never a capturing closure. Where one has an `inout` parameter, which C has not, it is `@convention(thin)` and captures nothing. An ordinary stored function is counted at each call.
 - **Lifetimes end at the last use, not at the end of the scope.** Anything that must outlive a wait, a DMA transfer or a thread that borrows it gets an explicit use afterwards (`_ = consume x`), or is used inside a closure-scoped call. Closure scope is the default for locks, pinned CPUs and powered handles.
 - A failed `guard` can end a lifetime before its `else` branch runs. Join threads before judging them.
 - A method on a large global is `mutating`. A non-mutating one can copy the whole value.

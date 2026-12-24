@@ -9,8 +9,6 @@ struct PanicTest {
     var name: String
     /// Text that the symbolised report holds.
     var expected: [String]
-    /// Where it works so far.
-    var isas: Set<ISA> = Set(ISA.allCases)
 
     static let all = [
         PanicTest(name: "panic", expected: [
@@ -24,14 +22,13 @@ struct PanicTest {
             "panic: test: a panic with the console lock held\n", "panicForTest", "kernel_main", PanicReport.end,
         ]),
         PanicTest(name: "nested", expected: [PanicReport.nested]),
-        PanicTest(name: "trap", expected: ["or a check of the compiler's\n", "breakSwiftRule", "kernel_main", PanicReport.end],
-                  isas: [.amd64, .arm64]),
-        PanicTest(name: "overflow", expected: ["panic: stack overflow\n", "overflowStack", PanicReport.end], isas: [.amd64, .arm64]),
+        PanicTest(name: "trap", expected: ["or a check of the compiler's\n", "breakSwiftRule", "kernel_main", PanicReport.end]),
+        PanicTest(name: "overflow", expected: ["panic: stack overflow\n", "overflowStack", PanicReport.end]),
     ]
 
     /// Boots each ISA's kernel once for each way, all side by side.
     static func run(_ isas: [ISA]) throws {
-        let boots = isas.flatMap { isa in all.filter { $0.isas.contains(isa) }.map { (isa: isa, test: $0, machine: Machine(isa: isa, name: "panic-\($0.name)")) } }
+        let boots = isas.flatMap { isa in all.map { (isa: isa, test: $0, machine: Machine(isa: isa, name: "panic-\($0.name)")) } }
         for boot in boots { try boot.machine.lock() }
         let endings = Mutex<[String: Result<Machine.Ending, Failure>]>([:])
         DispatchQueue.concurrentPerform(iterations: boots.count) { index in
@@ -50,7 +47,7 @@ struct PanicTest {
         let found = endings.withLock { $0 }
         var failures: [String] = []
         for isa in isas {
-            for test in all where test.isas.contains(isa) {
+            for test in all {
                 switch found["\(isa) \(test.name)"]! {
                 case .failure(let failure):
                     failures.append("\(isa): the '\(test.name)' kernel: \(failure.message)")
@@ -65,7 +62,7 @@ struct PanicTest {
         }
         if !failures.isEmpty { throw Failure(message: failures.joined(separator: "\n\n")) }
         for isa in isas {
-            print("panics on \(isa): \(all.filter { $0.isas.contains(isa) }.map(\.name).joined(separator: ", ")) as expected")
+            print("panics on \(isa): \(all.map(\.name).joined(separator: ", ")) as expected")
         }
     }
 }

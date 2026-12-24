@@ -94,6 +94,22 @@ import KernelFoundation
         return false
     }
 
+    #if arch(riscv64)
+    /// The hart that the loader ran on, as firmware told it. Nil when it did not.
+    public func bootHart() -> HardwareId? {
+        // Sound: only compared.
+        guard unsafe start != nil else { return nil }
+        // MODINFOMD_BOOT_HARTID of sys/riscv/include/metadata.h, which is not imported.
+        let wanted = LoaderRecord.MODINFO_METADATA | 0x1004
+        var hart = UInt64.max
+        _ = forEach { record in
+            if record.type == wanted, record.size == 8 { hart = load(UInt64.self, at: record.offset) }
+        }
+        // The loader writes all ones when firmware would not say.
+        return hart == .max ? nil : HardwareId(hart)
+    }
+    #endif
+
     /// The random bytes that the loader got from the firmware (`entropy_efi_seed`), folded
     /// into one word. Nil when there are none.
     public func entropy() -> UInt64? {

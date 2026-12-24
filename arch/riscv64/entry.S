@@ -8,6 +8,9 @@
  * translation off, in S-mode. a0 is the metadata, a linked address. The loader has zeroed
  * .bss.
  */
+#include "percpu.h"
+#include "riscv64.h"
+
 #define	TABLE		0x01		/* V */
 #define	LEAF		0xcf		/* D A X W R V */
 #define	SATP_SV39	(8 << 60)
@@ -88,6 +91,18 @@ linked:
 	csrw	stvec, t0		/* until there are vectors */
 	lla	sp, boot_stack_top
 	addi	sp, sp, -16		/* the top words are kept for the switch */
+	/* CPU 0's area. Its id is 0, as .bss is. */
+	lla	tp, cpu0_area
+	sd	tp, PERCPU_SELF(tp)
+	lla	t0, boot_stack_top - 16		/* below the word that keeps sp */
+	sd	t0, PERCPU_KERNEL_STACK_TOP(tp)
+	lla	t0, riscv_emergency_stack_top
+	sd	t0, PERCPU_EMERGENCY_STACK_TOP(tp)
+	csrw	sscratch, zero
+	li	t0, RISCV_SSTATUS_FS_VS | RISCV_SSTATUS_SUM
+	csrc	sstatus, t0
+	lla	t0, trap_vector
+	csrw	stvec, t0
 	mv	fp, zero
 	mv	ra, zero
 	li	a1, 0
@@ -114,6 +129,8 @@ kernphys:
 
 	.section .bss.boot_tables, "aw", @nobits
 	.balign	4096
+	.globl	boot_tables
+	.hidden	boot_tables
 boot_tables:
 	.skip	TABLES_SIZE
 
@@ -126,4 +143,18 @@ boot_tables:
 boot_stack_bottom:
 	.skip	16384
 boot_stack_top:
+
+	.section .bss.riscv_emergency_stack, "aw", @nobits
+	.balign	32768
+	.globl	riscv_emergency_stack_bottom, riscv_emergency_stack_top
+	.hidden	riscv_emergency_stack_bottom, riscv_emergency_stack_top
+	.skip	16384
+riscv_emergency_stack_bottom:
+	.skip	16384
+riscv_emergency_stack_top:
+
+	.section .bss.cpu0_area, "aw", @nobits
+	.balign	4096
+cpu0_area:
+	.skip	4096
 	.section .note.GNU-stack, "", @progbits

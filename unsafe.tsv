@@ -1,12 +1,14 @@
 file	lines
 arch/CpuTable.swift	2
 arch/EarlyConsole.swift	1
-arch/LoaderMetadata.swift	15
+arch/LoaderMetadata.swift	16
 arch/PerCpu.swift	2
 arch/StartCpu+AMD64.swift	7
 arch/StartCpu+ARM64.swift	2
+arch/StartCpu+RISCV64.swift	3
 arch/Trap+AMD64.swift	1
 arch/Trap+ARM64.swift	6
+arch/Trap+RISCV64.swift	1
 arch/Trap.swift	3
 contract/abi/Record.swift	9
 core/exec/Pinned.swift	1
@@ -21,6 +23,7 @@ foundation/SpinLock.swift	4
 foundation/Text.swift	1
 image/ArchTest+AMD64.swift	15
 image/ArchTest+ARM64.swift	9
+image/ArchTest+RISCV64.swift	18
 image/ConsoleTest.swift	10
 image/EarlyMemory.swift	2
 image/FoundationTest.swift	3

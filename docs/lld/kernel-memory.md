@@ -1,6 +1,6 @@
 # LLD: `kernel-memory`
 
-*Accepted by the owner on 2026-12-24, with every recommendation at its end. Not built yet.* M1. High-level design: [06 Memory](../design/06-memory.md). It builds on [`kernel-layout`](kernel-layout.md), and `threads` builds on it.
+*Accepted by the owner on 2026-12-24, with every recommendation at its end. Being built.* M1. High-level design: [06 Memory](../design/06-memory.md). It builds on [`kernel-layout`](kernel-layout.md), and `threads` builds on it.
 
 **Purpose.** Hand out physical memory, map it for the kernel, and give the rest of the kernel an allocator that works from any code and on every CPU at once. Say who may wait, for what, and with what held.
 
@@ -21,6 +21,7 @@
 | File | Contents | Runs on the host too |
 |---|---|---|
 | `core/mem/BootMemory.swift` | The memory map, cleaned and cut | Yes |
+| `core/mem/MemoryRuns.swift` | The cleaned map as a value, which steps 1 to 5 hand on. *Built* | Yes |
 | `core/mem/Buddy.swift` | The buddy algorithm, over any store of records. *Built* | Yes |
 | `core/mem/Frames.swift` | Frame records, states, domains | States only |
 | `core/mem/PageTableWalker.swift` | Map, unmap, look up; generic over `PageTableLayout` | Yes, on tables in ordinary memory |

@@ -5,7 +5,15 @@
 //
 // Everything that threads share must be a location made by the model: a Swift
 // variable shared between threads is invisible to the checker. A thread may keep
-// its own variables, and may write one that only the final check reads.
+// its own variables, and may write one that only the final check reads. They are
+// on its stack, so they go with it from CPU to CPU, and no missing order is found
+// in them: what must be seen to arrive is a `Plain` or an `Atomic`.
+//
+// Threads and CPUs: `thread` makes a thread on a CPU of its own. `stoppedThread`
+// and `makeCPU` make them apart, and `switchTo` moves them. Thread numbers and
+// CPU numbers each count from 0, and are the same while only `thread` is used.
+// What says `on thread` or `to thread` means the CPU made with that thread, or
+// started with it.
 
 public enum LoadOrdering: Sendable {
     case relaxed, acquiring, sequentiallyConsistent
@@ -253,16 +261,53 @@ extension Model {
     @discardableResult
     public func thread(_ name: String = "", _ body: @escaping () -> Void) -> Int {
         precondition(!started, "threads are made in the setup closure")
-        threads.append((name, body))
+        threads.append((name, body, nil))
+        cpus.append((threads.count - 1, true))
         return threads.count - 1
     }
 
-    /// Gives a thread's CPU an interrupt handler. The interrupt arrives `times`
-    /// times by itself, at any step while interrupts are on, and whenever
-    /// `sendInterrupt` asks. The handler runs with interrupts off.
+    /// A thread that no CPU runs yet. It runs when it is switched to, or as the
+    /// first thread of a CPU. Every thread must end, except one with `mayRemain`:
+    /// that one may be left stopped, or waiting for an interrupt, if `mayRemain`
+    /// returns true when nothing more can happen. So an idle thread says whether
+    /// its CPU's work is over. It reads only `value`s.
+    public func stoppedThread(_ name: String = "", mayRemain: (() -> Bool)? = nil,
+                              _ body: @escaping () -> Void) -> Int {
+        precondition(!started, "threads are made in the setup closure")
+        threads.append((name, body, mayRemain))
+        apart = true
+        return threads.count - 1
+    }
+
+    /// A CPU, which starts in `first`, a stopped thread. Returns its number.
+    @discardableResult
+    public func makeCPU(first: Int) -> Int {
+        precondition(!started, "CPUs are made in the setup closure")
+        precondition(threads.indices.contains(first) && !cpus.contains { $0.first == first }, "no thread, or taken")
+        cpus.append((first, false))
+        return cpus.count - 1
+    }
+
+    /// Gives a CPU an interrupt handler. The interrupt arrives `times` times by
+    /// itself, at any step while interrupts are on, and whenever `sendInterrupt`
+    /// asks. The handler runs with interrupts off.
+    public func interrupt(onCPU cpu: Int, times: Int = 0, _ handler: @escaping () -> Void) {
+        precondition(!started && handlers[cpu] == nil, "one handler for each CPU, made in the setup closure")
+        handlers[cpu] = (times, handler)
+    }
+
     public func interrupt(on thread: Int, times: Int = 0, _ handler: @escaping () -> Void) {
-        precondition(!started && handlers[thread] == nil, "one handler for each thread, made in the setup closure")
-        handlers[thread] = (times, handler)
+        interrupt(onCPU: home(thread), times: times, handler)
+    }
+
+    /// The preemption check: `hook` runs after every handler has returned, in
+    /// the interrupted thread and before its next step, with interrupts off. It
+    /// may switch. The thread then goes on where it was, with interrupts on
+    /// again, on whichever CPU switched to it. A CPU whose thread has finished
+    /// runs no hook.
+    public func afterInterrupt(_ hook: @escaping () -> Void) {
+        precondition(!started && self.hook == nil, "one hook, made in the setup closure")
+        self.hook = hook
     }
 
     /// Judges a state where every thread has finished: nil if it is right.
@@ -292,9 +337,57 @@ extension Model {
 
     /// An inter-processor interrupt. Sends to a CPU that has one pending merge,
     /// as they do in hardware. Releasing, the handler sees what came before.
-    public func sendInterrupt(to thread: Int, ordering: StoreOrdering = .releasing) {
-        _ = submit(.send(thread, ordering.strength))
+    public func sendInterrupt(toCPU cpu: Int, ordering: StoreOrdering = .releasing) {
+        _ = submit(.send(cpu, ordering.strength))
     }
+
+    public func sendInterrupt(to thread: Int, ordering: StoreOrdering = .releasing) {
+        sendInterrupt(toCPU: home(thread), ordering: ordering)
+    }
+
+    // MARK: Switching
+
+    /// This thread stops here, and `next` goes on, on this CPU and with what
+    /// this CPU has seen. Returns, when this thread goes on again, the thread
+    /// that was left for it. A thread that runs on a CPU, or has ended, cannot
+    /// be switched to. On a CPU with a handler, interrupts must be off. A new
+    /// thread starts with them as they are, and one that goes on has them as it
+    /// left them.
+    ///
+    /// It orders nothing between CPUs. It saves this thread's registers and
+    /// reads the other's, so it is a data race if nothing orders it after the
+    /// switch away from `next`.
+    @discardableResult
+    public func switchTo(_ next: Int) -> Int { Int(submit(.switchTo(next, ends: false))) }
+
+    /// Switches away for good: this thread has ended.
+    public func exit(to next: Int) -> Never {
+        _ = submit(.switchTo(next, ends: true))
+        preconditionFailure("an ended thread went on")
+    }
+
+    /// The number of the CPU that runs this now. It may be another after the
+    /// next step, if the thread can be preempted.
+    public func currentCPU() -> Int { query { _ in cpu(running) } }
+
+    public func currentThread() -> Int { query { $0.current } }
+
+    /// The thread last switched away from on this CPU. A thread that runs for
+    /// the first time finds here whom it has to finish.
+    public func switchedFrom() -> Int? {
+        let left = query { $0.left }
+        return left < 0 ? nil : left
+    }
+
+    // MARK: Waiting for an interrupt
+
+    /// Turns interrupts on and waits for one, as one step. One that is pending
+    /// already ends it. Its handler, and the hook, run before this returns.
+    public func idleWait() { _ = submit(.halt(enable: true)) }
+
+    /// Waits for an interrupt that is taken from now on: the second half of
+    /// `enableInterrupts()` and a wait in two steps, to plant that bug.
+    public func waitForInterrupt() { _ = submit(.halt(enable: false)) }
 
     /// Whether this run plants the bug `name`.
     public func mutated(_ name: String) -> Bool {

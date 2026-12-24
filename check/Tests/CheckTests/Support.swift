@@ -8,9 +8,12 @@ import Testing
 @discardableResult
 func verify(_ name: String, _ expected: Failure?, plant: Plant = Plant(),
             at location: SourceLocation = #_sourceLocation, _ setup: (Model) -> Void) -> Report {
+    let clock = ContinuousClock()
+    let began = clock.now
     let result = Checker.check(name, plant: plant, setup)
+    let time = clock.now - began
     if ProcessInfo.processInfo.environment["CHECK_COUNTS"] != nil {
-        print("COUNT \(result.failure.map { "\($0)" } ?? "ok") states=\(result.states) executions=\(result.executions) steps=\(result.trace.count) \(name)")
+        print("COUNT \(result.failure.map { "\($0)" } ?? "ok") states=\(result.states) executions=\(result.executions) steps=\(result.trace.count) time=\(time) \(name)")
     }
     #expect(result.failure == expected, "\(result)", sourceLocation: location)
     return result

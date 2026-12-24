@@ -13,6 +13,8 @@ public enum Failure: Equatable, Sendable {
     case race
     /// Threads that have not finished, and nothing can happen.
     case deadlock
+    /// A switch to a thread that runs on a CPU, or has ended.
+    case badSwitch
     /// An execution longer than `maxDepth`: most often a loop that should use `wait`.
     case tooDeep
     /// More than `maxStates` states: the case is not small enough.

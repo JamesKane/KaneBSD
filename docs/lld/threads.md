@@ -378,7 +378,7 @@ public protocol ExecWorld: World {
 
 - In the kernel, `Plain` is an `Atomic` used relaxed, so it is a plain load or store, without `unsafe`. In the checker it is a plain variable, and using it without its lock is a race that is found.
 - `Lock` is a `SpinLock` that holds nothing. Its tokens and ranks are the same as everywhere.
-- `switchTo` writes and reads the saved stack pointer. In the checker that is a relaxed word, so an `onCpu` that is stored without releasing is found.
+- `switchTo` saves one thread's registers and reads the other's. The checker treats these as plain accesses, so an `onCpu` that is stored without releasing is found, as a data race at the switch.
 
 **The checker has to learn three things first.** Today a thread there is bound to its CPU for life, a handler cannot lead to a switch, and nothing waits for an interrupt:
 

@@ -2,7 +2,7 @@
 
 *Draft of 2026-12-24.* What is built, in what order, and where a low-level design (LLD) is worth writing before the code. This is the only place milestones are listed.
 
-**Now: M1. M0 is done: its exit test passed on 2026-12-24 on all three ISAs, in QEMU. M1's work gets ordered steps first.**
+**Now: M1. M0 is done: its exit test passed on 2026-12-24 on all three ISAs, in QEMU. The four low-level designs come first, then the code.**
 
 ## How to read this
 
@@ -73,11 +73,10 @@ flowchart LR
 
 ## Decisions due
 
-D1, D2 and D13 are settled. The charter's other decisions are proposed, and each has a latest point at which it can stay open:
+D1, D2, D5, D8, D10 and D13 are settled. The charter's other decisions are proposed, and each has a latest point at which it can stay open:
 
 | Before | Settle | Because |
 |---|---|---|
-| M1 starts | D5 no reference counting, D8 dump format, D10 baselines | Every type, the debugger and the compiler flags follow |
 | M2 starts | D3 no 32-bit programs, D4 old system calls, D9 hooks for DTrace | The syscall generator and entry path follow |
 | M3 starts | D6, its first half: UFS first | The second half, ZFS, is Z0's to settle |
 | M6 starts | D7 own ACPI interpreter, D12 performance bar | First need for bytecode, and first valid measurements |

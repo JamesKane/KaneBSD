@@ -119,7 +119,7 @@ FreeBSD already has drivers for parts of these boards (`sys/riscv/spacemit`, `sy
 
 ## Decisions
 
-**Settled by the owner:** D1, D2 and D13, on 2026-12-24. The rest are **proposed**, and none of them is settled until the owner says so. Each row gives the recommendation and the main alternative. The [roadmap](roadmap.md#decisions-due) says when each is due.
+**Settled by the owner:** D1, D2, D5, D8, D10 and D13, on 2026-12-24. The rest are **proposed**, and none of them is settled until the owner says so. Each row gives the recommendation and the main alternative. The [roadmap](roadmap.md#decisions-due) says when each is due.
 
 | # | Proposal | Alternative |
 |---|---|---|
@@ -127,12 +127,12 @@ FreeBSD already has drivers for parts of these boards (`sys/riscv/spacemit`, `sy
 | D2 | **Settled.** The kernel is started by FreeBSD's unmodified `loader.efi`, and reads the metadata it passes. An installed FreeBSD then boots KaneBSD by replacing `/boot/kernel` | Our own UEFI loader. It gives control of the handoff and costs a second no-heap Swift tier and a visible difference in the boot path |
 | D3 | No 32-bit programs, on any ISA | Keep `COMPAT_FREEBSD32` on x86-64 and ARM64, as `GENERIC` does |
 | D4 | Keep compatibility system calls back to FreeBSD 14, the oldest release supported when the reference was pinned. Drop 4 to 13 | Keep all that `GENERIC` has. The old calls are small, but each is a path to test |
-| D5 | The kernel is ownership-only on Swift 6.4: no classes and no reference counting by the language. Retest when 6.5 ships ([01](design/01-types.md)) | Wait for 6.5 before writing kernel code |
+| D5 | **Settled.** The kernel is ownership-only on Swift 6.4: no classes and no reference counting by the language. Retest when 6.5 ships ([01](design/01-types.md)) | Wait for 6.5 before writing kernel code |
 | D6 | UFS is the first root filesystem. **How ZFS is supported is to be decided.** The direction preferred is a native implementation that is compatible where it counts: pools on disk, send streams, and the `/dev/zfs` interface that `zfs` and `zpool` use. It is written for this kernel, and does not carry a second operating system's kernel interface with it ([11](design/11-storage.md#zfs)) | Build OpenZFS from source, under CDDL, as a C module ([15](design/15-modules.md)). It works sooner, and brings its Solaris portability layer and a large FreeBSD-shaped interface with it. Or never support ZFS, which most FreeBSD installations use |
 | D7 | ACPI's tables and bytecode are read by our own Swift code, tested against ACPICA on the host | Link ACPICA, which is C under a permissive licence and well proven, as FreeBSD does |
-| D8 | Crash dumps are in our own format with our own reader. `kvm(3)` on a live kernel is not supported | Emit FreeBSD's minidump format. It would still not match FreeBSD's structures, so the tools would misread it |
+| D8 | **Settled.** Crash dumps are in our own format with our own reader. Until there is a disk driver (M3), a dump goes to reserved memory, and `./kb` takes it out of QEMU. `kvm(3)` on a live kernel is not supported | Emit FreeBSD's minidump format. It would still not match FreeBSD's structures, so the tools would misread it |
 | D9 | DTrace and `bhyve`'s kernel side come after the contract holds on real hardware. The hooks they need are designed in from the start | Leave them out for good, or build them early |
-| D10 | Baselines: x86-64 at the 2013 Mac Pro's Ivy Bridge level; ARM64 at ARMv8.2 with the features the Sky1 and SC8280XP share; RV64GC, with RVA22's extensions used where found | Higher baselines, which would drop the Mac Pro and the VisionFive 2 |
+| D10 | **Settled.** Baselines: x86-64 at the 2013 Mac Pro's Ivy Bridge level; ARM64 at ARMv8.2 with the features the Sky1 and SC8280XP share; RV64GC, with RVA22's extensions used where found | Higher baselines, which would drop the Mac Pro and the VisionFive 2 |
 | D11 | Graphics userland is FreeBSD's packages, unmodified: libdrm, Mesa and the compositors, on the DRM device interface under `/dev/dri`, with FreeBSD's request encoding and discovery. That interface is the contract for GPUs and displays ([09](design/09-accelerators.md)) | A native interface, which would need our own Mesa back ends |
 | D12 | Performance bar: no more than about 5% slower than stock in a micro-benchmark, or 1% in a broad one. Enforced from M7, after the first real machines run. Before that, every gap is published | Decide when there is something to measure |
 | D13 | **Settled.** Swift 6.4.4, pinned. Experimental features accepted: `Embedded` and `Lifetimes`. The comparison behind it is in [01](design/01-types.md#why-644) | 6.4.0, the version the idiom guide's probes ran on |

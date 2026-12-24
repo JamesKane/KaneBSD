@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: BSD-2-Clause
-kane_swift_module(kernel-swift MODULE Kernel LAYER 7 SOURCES EarlyMemory.swift FoundationTest.swift Main.swift PaddingTest.swift
+kane_swift_module(kernel-swift MODULE Kernel LAYER 7 SOURCES ConsoleTest.swift EarlyMemory.swift FoundationTest.swift Main.swift
+    PaddingTest.swift PanicTest.swift
   IMPORTS foundation-swift arch-swift abi-swift C_IMPORTS ArchC CFoundation CFreeBSD)
 
 # FreeBSD's loader refuses a kernel that has no dynamic section, and lld writes one into
@@ -18,7 +19,8 @@ target_link_libraries(kernel PRIVATE kernel-swift foundation-swift arch-swift ab
 set(_script "${CMAKE_CURRENT_SOURCE_DIR}/kernel.ld")
 # --hash-style=sysv: the loader looks symbols up in the old hash table only.
 # --orphan-handling: every section is placed on purpose, or the link fails.
-target_link_options(kernel PRIVATE --gc-sections --orphan-handling=error -z max-page-size=0x1000
+# --discard-locals: riscv64's local labels would else be what a backtrace's addresses are named.
+target_link_options(kernel PRIVATE --gc-sections --orphan-handling=error --discard-locals -z max-page-size=0x1000
   --hash-style=sysv --export-dynamic-symbol=kernphys --defsym=kernel_base=${KANE_KERNEL_BASE}
   -T "${_script}")
 set_target_properties(kernel PROPERTIES LINKER_LANGUAGE C LINK_DEPENDS "${_script};${_empty}")

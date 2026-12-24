@@ -5,7 +5,7 @@ import CFoundation
 /// The UART or firmware call that works before anything has been set up.
 ///
 /// It knows one address on each ISA, which is right in QEMU. Finding the console that a
-/// real machine has is M1's work, and so is a message buffer with a lock.
+/// real machine has is M1's work.
 @c @implementation
 public func console_write(_ bytes: UnsafePointer<UInt8>, _ count: Int) {
     for index in 0..<count {

@@ -1,0 +1,32 @@
+// SPDX-License-Identifier: BSD-2-Clause
+import ArchC
+import CFoundation
+import KernelFoundation
+
+/// The stacks that are known, for a panic's walk. There is one until M1 has threads.
+@c @implementation
+public func stack_of(_ address: UInt64) -> memory_range {
+    let low = boot_stack_low(), high = boot_stack_high()
+    guard address >= low, address < high else { return memory_range(low: 0, high: 0) }
+    return memory_range(low: low, high: high)
+}
+
+/// A value for the stack check's guard: from the firmware's random numbers where the loader
+/// brought some, and else only from the counter, which is far easier to guess.
+public func chooseStackGuard(_ loader: borrowing LoaderMetadata) -> UInt64 {
+    let entropy = loader.entropy()
+    var value = (entropy ?? 0) ^ cpu_counter()
+    // The end of splitmix64, so that each bit of the sources reaches every bit.
+    value = (value ^ value >> 30) &* 0xbf58_476d_1ce4_e5b9
+    value = (value ^ value >> 27) &* 0x94d0_49bb_1331_11eb
+    value ^= value >> 31
+    log(entropy == nil ? "  stack guard from the counter" : "  stack guard from the loader's entropy and the counter")
+    // The low byte is zero: a string that overruns cannot write it back.
+    return value & ~0xff
+}
+
+/// The compiler's stack check calls this when a function has overwritten its guard.
+@c(__stack_chk_fail)
+public func stackCheckFailed() -> Never {
+    panic("stack check failed")
+}

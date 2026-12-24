@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: BSD-2-Clause
 import CFoundation
 
-/// Writes one line to the console: `log("nvme\(unit): timeout at \(hex: address)")`.
+/// Writes one line to the message buffer and the console: `log("nvme\(unit): timeout at \(hex: address)")`.
 public func log(_ message: borrowing Message) {
     var line = message.line
     line.end()
     let bytes = line.bytes.span
-    // Sound: `count` never exceeds the size of the buffer, which is alive during the call.
-    bytes.extracting(first: line.count).withUnsafeBufferPointer { unsafe console_write($0.baseAddress!, $0.count) }
+    Console.write(bytes.extracting(first: line.count))
 }
 
 /// A line of text made by string interpolation, with no `String` and no heap.

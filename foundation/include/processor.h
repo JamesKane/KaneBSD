@@ -66,6 +66,25 @@ interrupts_masked(void)
 #endif
 }
 
+/* Stop this CPU until something wakes it. With interrupts masked, a loop of these halts it. */
+static inline void
+processor_wait(void)
+{
+#if defined(__linux__)
+#elif defined(__x86_64__)
+	__asm__ volatile("hlt");
+#elif defined(__aarch64__) || defined(__riscv)
+	__asm__ volatile("wfi");
+#endif
+}
+
+/* The frame pointer of the function this is inlined into. */
+__attribute__((__always_inline__)) static inline uint64_t
+processor_frame(void)
+{
+	return ((uint64_t)__builtin_frame_address(0));
+}
+
 /* Tell the CPU that this is a loop that waits for another one. */
 static inline void
 processor_pause(void)

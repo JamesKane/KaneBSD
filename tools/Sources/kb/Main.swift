@@ -15,7 +15,8 @@ let usage = """
       abi      import FreeBSD's headers and generate from them, into contract/abi/
                (--check: only compare)
       probe    check what the designs assume about the compiler (--only <text>: some probes)
-      test     build, then test the tools, the model checker, the build checks, the probes and a boot
+      test     build, then test the tools, the model checker, the build checks, the probes,
+               a boot and the ways a kernel panics
       clean    delete the build trees
 
     With no ISA named, a command covers all three. <script> is a file for /bin/sh, named
@@ -100,6 +101,7 @@ let usage = """
             for isa in isas { try execute("ctest", ["--preset", isa.rawValue]) }
             try probe(isas, only: nil)
             try boot(isas)
+            try PanicTest.run(isas)
         case "clean":
             for isa in isas { try? FileManager.default.removeItem(atPath: "build/\(isa)") }
         case "help", "--help", "-h":
@@ -124,11 +126,16 @@ let usage = """
 
     static func boot(_ isas: [ISA]) throws {
         for isa in isas {
-            let report = try Machine(isa: isa).boot(
-                kernel: "build/\(isa)/image/kernel", from: "KaneBSD: hello", to: "KaneBSD: halted",
-                timeout: .seconds(120))
-            print("== \(isa) booted\n\(report)")
-            if report.contains("FAILED") { throw Failure(message: "\(isa): a test in the kernel failed") }
+            let kernel = "build/\(isa)/image/kernel"
+            switch try Machine(isa: isa).boot(
+                kernel: kernel, from: "KaneBSD: hello", to: "KaneBSD: halted",
+                timeout: .seconds(120)) {
+            case .reached(let report):
+                print("== \(isa) booted\n\(report)")
+                if report.contains("FAILED") { throw Failure(message: "\(isa): a test in the kernel failed") }
+            case .panicked(let report):
+                throw Failure(message: "\(isa): the kernel panicked:\n\(symbolise(report, kernel: kernel, isa: isa))")
+            }
         }
     }
 

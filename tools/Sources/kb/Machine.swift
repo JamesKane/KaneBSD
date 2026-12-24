@@ -7,8 +7,10 @@ import KBCore
 struct Machine {
     static let firmware = "/usr/share/edk2"
     let isa: ISA
+    /// Tells apart machines of one ISA that run at the same time.
+    var name = "machine"
 
-    var directory: String { "build/\(isa)/machine" }
+    var directory: String { "build/\(isa)/\(name)" }
 
     private var efiName: String {
         switch isa {
@@ -41,9 +43,18 @@ struct Machine {
 
         """
 
-    /// Boots `kernel` from an EFI system partition that has only the loader and it, and
-    /// returns what it wrote, from its own first line to `ending`.
-    func boot(kernel: String, from beginning: String, to ending: String, timeout: Duration) throws -> String {
+    /// How a boot of our kernel ended.
+    enum Ending {
+        /// What it wrote, from its own first line to the one that was waited for.
+        case reached(String)
+        /// Its report of a panic. `symbolise` names the addresses in it.
+        case panicked(PanicReport)
+    }
+
+    /// Boots `kernel` from an EFI system partition that has only the loader and it, until
+    /// it writes `ending` or panics. `settings` are more lines for loader.conf.
+    func boot(kernel: String, settings: String = "", from beginning: String, to ending: String,
+              timeout: Duration) throws -> Ending {
         let files = FileManager.default
         try makeEmptyDirectory()
         let esp = "\(directory)/esp"
@@ -53,12 +64,20 @@ struct Machine {
         try files.copyItem(atPath: "\(loader.loaderDirectory)/boot", toPath: "\(esp)/boot")
         try files.createDirectory(atPath: "\(esp)/boot/kernel", withIntermediateDirectories: true)
         try files.copyItem(atPath: kernel, toPath: "\(esp)/boot/kernel/kernel")
-        try Self.loaderSettings.write(toFile: "\(esp)/boot/loader.conf", atomically: true, encoding: .utf8)
+        try (Self.loaderSettings + settings).write(toFile: "\(esp)/boot/loader.conf", atomically: true, encoding: .utf8)
 
-        return try run(drive: "read-only=on,file=fat:\(esp)", waitingFor: "'\(ending)'", timeout: timeout) { text in
+        var panickedAt: ContinuousClock.Instant?
+        return try run(drive: "read-only=on,file=fat:\(esp)", waitingFor: "'\(ending)'", timeout: timeout) { text -> Ending? in
+            if let report = PanicReport(console: text) {
+                // A report that stops in its middle is given a moment, and then taken as it is.
+                let first = panickedAt ?? .now
+                panickedAt = first
+                guard report.isComplete || .now - first > .seconds(2) else { return nil }
+                return .panicked(report)
+            }
             guard let start = text.range(of: beginning),
                   let end = text.range(of: ending, range: start.lowerBound..<text.endIndex) else { return nil }
-            return String(text[start.lowerBound..<end.upperBound])
+            return .reached(String(text[start.lowerBound..<end.upperBound]))
         }
     }
 
@@ -160,14 +179,17 @@ struct Machine {
     /// Empties the machine's directory, unless another `kb` is using it. The lock is
     /// held until this program ends. QEMU does not inherit it.
     private func makeEmptyDirectory() throws {
-        if !Self.locked.contains(directory) { try lockDirectory() }
+        try lock()
         try? FileManager.default.removeItem(atPath: directory)
         try FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true)
     }
 
     nonisolated(unsafe) private static var locked: Set<String> = []  // main thread only
 
-    private func lockDirectory() throws {
+    /// Takes the machine's directory, once. Several threads may boot machines whose
+    /// directories were all locked before they started.
+    func lock() throws {
+        if Self.locked.contains(directory) { return }
         try FileManager.default.createDirectory(atPath: "build/\(isa)", withIntermediateDirectories: true)
         let lock = open("\(directory).lock", O_RDWR | O_CREAT | O_CLOEXEC, 0o644)
         guard lock >= 0 else { throw Failure(message: "cannot open \(directory).lock") }
@@ -212,7 +234,10 @@ struct Machine {
         var running = true
         defer {
             if running {
-                process.terminate()
+                // Not `terminate`: a program started from a thread of Dispatch's inherits its
+                // blocked signals, SIGTERM among them. The machine has nothing left to do, and
+                // what it wrote to its disks is in this machine's hands already.
+                kill(process.processIdentifier, SIGKILL)
                 ended.wait()
             }
         }

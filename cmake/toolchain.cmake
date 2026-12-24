@@ -51,13 +51,16 @@ set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
 # Position-independent code links into either ELF form, so the loader experiment
 # (M0, step 2) can choose the form without changing how anything is compiled.
 # -nostdlibinc: a bare-metal target still searches /usr/include, and finds this machine's.
-set(_common -nostdlibinc -fPIE -fvisibility=hidden -ffunction-sections -fdata-sections -fno-omit-frame-pointer)
+# -fdirect-access-external-data: or the code reads the address of the stack guard from the
+# GOT. That holds the linked address, and arm64 and riscv64 start at another one.
+set(_common -nostdlibinc -fPIE -fvisibility=hidden -ffunction-sections -fdata-sections -fno-omit-frame-pointer
+  -fdirect-access-external-data)
 
 list(JOIN _common " " _common_text)
 list(JOIN KANE_C_FLAGS " " _isa_text)
 # Plain variables, not the usual _INIT ones. Those are copied into the cache once, and
 # a later edit of this file would then change nothing in a tree that exists already.
-set(CMAKE_C_FLAGS "-std=c23 -ffreestanding -Wall -Wextra -Werror ${_isa_text} ${_common_text}")
+set(CMAKE_C_FLAGS "-std=c23 -ffreestanding -Wall -Wextra -Werror -fstack-protector-strong ${_isa_text} ${_common_text}")
 set(CMAKE_ASM_FLAGS "${_isa_text} ${_common_text}")
 
 set(_swift
@@ -70,8 +73,6 @@ set(_swift
   # The run-time exclusivity check needs a runtime that a kernel does not have.
   -enforce-exclusivity=unchecked
   -Xfrontend -function-sections
-  # Its check ends in a panic, which M1 brings. It comes back then.
-  -Xfrontend -disable-stack-protector
   # Not -ffreestanding: with it, LLVM inlines no C function into Swift, and every
   # accessor for a device register becomes a call (tests/probes/InlineC.swift).
   -Xcc -std=c23)

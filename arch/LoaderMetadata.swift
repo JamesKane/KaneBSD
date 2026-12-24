@@ -5,6 +5,8 @@ import KernelFoundation
 /// loaded, the kernel first. sys/linker.h and each port's metadata.h define it.
 @safe public struct LoaderMetadata {
     private let start: UnsafeRawPointer?
+    /// What to add to an address in the list, to read there.
+    private let shift: UInt64
     /// A list longer than this is damaged. The loader's own is a few kilobytes.
     private static var limit: Int { 1 << 20 }
 
@@ -12,7 +14,15 @@ import KernelFoundation
     @unsafe public init(of handoff: Handoff) {
         // The address is where the kernel was linked to run. Where the loader does not map
         // the kernel there, the list is as far from it as the running code is.
-        let address = handoff.metadata &+ handoff.runningAt &- handoff.linkedAt
+        let moved = handoff.runningAt &- handoff.linkedAt
+        let address = handoff.metadata &+ moved
+        // The amd64 loader takes KERNBASE off the addresses in the list, as off the two it
+        // passes to the kernel (entry.S).
+        #if arch(x86_64)
+        shift = moved &+ 0xffff_ffff_8000_0000
+        #else
+        shift = moved
+        #endif
         // Sound: the caller vouches for the memory at that address.
         unsafe start = UnsafeRawPointer(bitPattern: UInt(address))
     }
@@ -39,6 +49,90 @@ import KernelFoundation
     private func load<T: BitwiseCopyable>(_ type: T.Type, at offset: Int) -> T {
         // Sound: `forEach` stays within the list, whose memory `init`'s caller vouches for.
         unsafe start!.loadUnaligned(fromByteOffset: offset, as: type)
+    }
+
+    /// The loader's memory at an address that the list holds.
+    private func bytes(at address: UInt64) -> UnsafeRawPointer? {
+        // Sound: the list's addresses are of what the loader left, as `init`'s caller vouches.
+        unsafe UnsafeRawPointer(bitPattern: UInt(address &+ shift))
+    }
+
+    /// Whether the loader's environment, which `loader.conf` fills, has `name` set to `value`.
+    public func isSet(_ name: StaticString, to value: StaticString) -> Bool {
+        // Sound: only compared.
+        guard unsafe start != nil else { return false }
+        var found: UInt64?
+        _ = forEach { record in
+            if record.type == LoaderRecord.MODINFO_METADATA | LoaderRecord.MODINFOMD_ENVP {
+                found = load(UInt64.self, at: record.offset)
+            }
+        }
+        // Sound: the environment is `name=value` strings, each with a zero byte at its end,
+        // and one more zero byte after the last.
+        guard let found, let environment = unsafe bytes(at: found) else { return false }
+        var offset = 0
+
+        /// Passes the bytes of `text`, when they are next.
+        func take(_ text: StaticString) -> Bool {
+            for index in 0..<text.utf8CodeUnitCount {
+                // Sound: a zero byte ends the match, so nothing past a string's end is read.
+                guard unsafe environment.load(fromByteOffset: offset, as: UInt8.self) == text.utf8Start[index] else { return false }
+                offset += 1
+            }
+            return true
+        }
+        /// The next byte, which is then passed.
+        func next() -> UInt8 {
+            defer { offset += 1 }
+            // Sound: the caller stops at the zero byte of a string, or of the environment.
+            return unsafe environment.load(fromByteOffset: offset, as: UInt8.self)
+        }
+
+        while offset < Self.limit {
+            let first = offset
+            if take(name), next() == 0x3d, take(value), next() == 0 { return true }
+            offset = first
+            if next() == 0 { return false }
+            while next() != 0 {}
+        }
+        return false
+    }
+
+    /// The random bytes that the loader got from the firmware (`entropy_efi_seed`), folded
+    /// into one word. Nil when there are none.
+    public func entropy() -> UInt64? {
+        // Sound: only compared.
+        guard unsafe start != nil else { return nil }
+        var isSeed = false
+        var address: UInt64?
+        var size: UInt64 = 0
+        _ = forEach { record in
+            switch record.type {
+            case LoaderRecord.MODINFO_NAME: isSeed = false
+            case LoaderRecord.MODINFO_TYPE: isSeed = isText("boot_entropy_platform", record)
+            case LoaderRecord.MODINFO_ADDR where isSeed: address = load(UInt64.self, at: record.offset)
+            case LoaderRecord.MODINFO_SIZE where isSeed: size = load(UInt64.self, at: record.offset)
+            default: break
+            }
+        }
+        // Sound: the record says that the loader put that many bytes there.
+        guard let address, size > 0, size <= UInt64(Self.limit), let seed = unsafe bytes(at: address) else { return nil }
+        var folded: UInt64 = 0xcbf2_9ce4_8422_2325
+        for offset in 0..<Int(size) {
+            // FNV-1a. Sound: inside the seed.
+            folded = unsafe (folded ^ UInt64(seed.load(fromByteOffset: offset, as: UInt8.self))) &* 0x100_0000_01b3
+        }
+        return folded
+    }
+
+    /// Whether the record holds `text` and its zero byte.
+    private func isText(_ text: StaticString, _ record: Record) -> Bool {
+        guard record.size == text.utf8CodeUnitCount + 1 else { return false }
+        for index in 0..<text.utf8CodeUnitCount {
+            // Sound: a StaticString's pointer is to that many bytes.
+            if unsafe load(UInt8.self, at: record.offset + index) != text.utf8Start[index] { return false }
+        }
+        return true
     }
 
     public func report() {

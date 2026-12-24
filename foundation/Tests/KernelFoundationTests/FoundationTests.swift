@@ -22,6 +22,8 @@ private let live = Atomic<Int>(0)
     live.wrappingSubtract(1, ordering: .relaxed)
     memory.deallocate()
 }
+// Only a panic asks, and a test cannot make one: it would end the tests.
+@_cdecl("stack_of") func hostStack(_ address: UInt64) -> memory_range { memory_range(low: 0, high: 0) }
 
 private struct Pair: ~Copyable { var a = 0, b = 0 }
 private let shared = Late<SpinLock<Pair>>()

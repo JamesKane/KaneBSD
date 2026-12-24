@@ -44,6 +44,9 @@ kernphys:
 
 	.section .bss.boot_stack, "aw", @nobits
 	.balign	16
+	.globl	boot_stack_bottom, boot_stack_top
+	.hidden	boot_stack_bottom, boot_stack_top
+boot_stack_bottom:
 	.skip	16384
 boot_stack_top:
 	.section .note.GNU-stack, "", @progbits

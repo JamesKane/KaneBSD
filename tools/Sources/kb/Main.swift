@@ -18,6 +18,7 @@ let usage = """
       probe    check what the designs assume about the compiler (--only <text>: some probes)
       test     build, then test the tools, the model checker, the build checks, the probes,
                a boot and the ways a kernel panics (--long: fuzz the parsers for a minute)
+      dump     <file>: read a crash dump of the kernel that is built
       clean    delete the build trees
 
     With no ISA named, a command covers all three. <script> is a file for /bin/sh, named
@@ -41,6 +42,16 @@ let usage = """
         var arguments = Array(CommandLine.arguments.dropFirst())
         guard !arguments.isEmpty else { throw Failure(message: "no command\n\(usage)") }
         let command = arguments.removeFirst()
+        if command == "dump" {
+            guard arguments.count == 1 || arguments.count == 2 else { throw Failure(message: "dump needs a file\n\(usage)") }
+            var isa: ISA?
+            if arguments.count == 2 {
+                guard let named = ISA(rawValue: arguments[1]) else { throw Failure(message: "'\(arguments[1])' is not an ISA") }
+                isa = named
+            }
+            print(try readDump(arguments[0], isa: isa))
+            return
+        }
         var filter: String?
         if command == "probe", let index = arguments.firstIndex(of: "--only") {
             guard index + 1 < arguments.count else { throw Failure(message: "--only needs a text") }
@@ -148,13 +159,16 @@ let usage = """
 
     private static func boot(_ machine: Machine, _ name: String) throws {
         let kernel = "build/\(machine.isa)/image/kernel"
+        // Memory for a dump, so that a panic can be looked at.
         switch try machine.boot(
-            kernel: kernel, from: "KaneBSD: hello", to: "KaneBSD: halted", timeout: .seconds(120)) {
+            kernel: kernel, settings: "debug.kane.dump_memory=\"64\"\n", from: "KaneBSD: hello", to: "KaneBSD: halted",
+            timeout: .seconds(120)) {
         case .reached(let report):
             print("== \(name) booted\n\(report)")
             if report.contains("FAILED") { throw Failure(message: "\(name): a test in the kernel failed") }
-        case .panicked(let report):
-            throw Failure(message: "\(name): the kernel panicked:\n\(symbolise(report, kernel: kernel, isa: machine.isa))")
+        case .panicked(let report, let dump):
+            let hint = dump.map { "\nits memory is in \($0): read it with ./kb dump \($0)" } ?? ""
+            throw Failure(message: "\(name): the kernel panicked:\n\(symbolise(report, kernel: kernel, isa: machine.isa))\(hint)")
         }
     }
 

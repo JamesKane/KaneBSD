@@ -99,6 +99,13 @@ public enum Console {
         return body()
     }
 
+    /// Where the message buffer is, how large, and how many bytes were ever written to it. For
+    /// the crash dump and the debugger, which cannot wait for the lock.
+    public static var messagePlace: (start: UInt64, capacity: UInt64, written: UInt64) {
+        let start = withUnsafeMutablePointer(to: &messages) { UInt64(UInt(bitPattern: $0)) }
+        return (start, UInt64(MemoryLayout<InlineArray<8192, UInt64>>.size), UInt64(written.load(ordering: .relaxed)))
+    }
+
     /// Copies the newest of the message buffer that fits, oldest first. Returns how much.
     public static func readMessages(into bytes: inout MutableSpan<UInt8>) -> Int {
         let interrupts = interrupts_mask()

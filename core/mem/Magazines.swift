@@ -278,15 +278,32 @@ extension ZoneCore {
     public func counts<S: ZoneStore>(_ world: W, _ store: S) -> ZoneCounts where S.World == W {
         var counts = ZoneCounts()
         world.masked { masked in
-            world.withLock(lock, &masked) { _ in
-                counts.allocations = allocations.load()
-                counts.frees = frees.load()
-                counts.failures = failures.load()
-                counts.slabs = slabs.load()
-                counts.used = used.load()
-                counts.cached = fullCount.load() * UInt64(capacity)
-            }
+            world.withLock(lock, &masked) { _ in counts = shared() }
         }
+        addCaches(world, store, &counts)
+        return counts
+    }
+
+    /// The same without the lock, for the debugger: a CPU that is stopped may hold it. The
+    /// numbers may be inexact.
+    func countsWithoutLock<S: ZoneStore>(_ world: W, _ store: S) -> ZoneCounts where S.World == W {
+        var counts = shared()
+        addCaches(world, store, &counts)
+        return counts
+    }
+
+    private func shared() -> ZoneCounts {
+        var counts = ZoneCounts()
+        counts.allocations = allocations.load()
+        counts.frees = frees.load()
+        counts.failures = failures.load()
+        counts.slabs = slabs.load()
+        counts.used = used.load()
+        counts.cached = fullCount.load() * UInt64(capacity)
+        return counts
+    }
+
+    private func addCaches<S: ZoneStore>(_ world: W, _ store: S, _ counts: inout ZoneCounts) where S.World == W {
         for cpu in 0..<CpuSet.capacity {
             // Sound: a cache stays. Its words are read while nobody uses the zone.
             guard let cache = unsafe store.cache(cpu, id) else { continue }
@@ -303,6 +320,5 @@ extension ZoneCore {
             if loaded != .none { counts.cached += UInt64(loaded.count(world)) }
             if previous != .none { counts.cached += UInt64(previous.count(world)) }
         }
-        return counts
     }
 }

@@ -1,6 +1,6 @@
 # LLD: `kernel-layout`
 
-*Accepted by the owner on 2026-12-24, with every recommendation at its end. Built, except the dump.* M1. High-level design: [02 Ports and boot](../design/02-arch-boot.md), [06 Memory](../design/06-memory.md).
+*Accepted by the owner on 2026-12-24, with every recommendation at its end. Built. The dump has no threads in it before there are any.* M1. High-level design: [02 Ports and boot](../design/02-arch-boot.md), [06 Memory](../design/06-memory.md).
 
 **Purpose.** Fix what assembly, Swift, the page-table walker and the dump reader must all agree on: where things are in the kernel's address space, what each CPU's registers point at, what a trap leaves on the stack, and what a crash dump contains.
 
@@ -307,6 +307,7 @@ A dump is a file of our own (D8), little-endian, written in one pass from start 
 - **What is saved** is decided in this order until there is no more room, and then sorted: the message buffer, the image's writable data, the per-CPU areas, stacks, the page tables of the kernel, the frame records, and then the zones' pages. Program memory is not.
 - **Where**: until M3 there is no disk driver. A boot setting, `debug.kane.dump_memory`, keeps a piece of RAM aside for it. The panic prints the physical address and size, and `./kb` takes it out of QEMU through its machine protocol (`pmemsave`).
 - **Writing it takes no lock and allocates nothing.** The other CPUs have been stopped first, by NMI on amd64 and by an interrupt elsewhere. A CPU that does not answer in one second is named, and the dump goes on: on arm64 and riscv64 one that has interrupts masked never answers, and what it was changing may be saved half done.
+- After the CPUs comes a table of the threads: id, name, state, CPU, saved stack pointer, stack. The header has the message buffer's address too. A second boot setting, `debug.kane.debugger=1`, lets a panic end in the debugger (`core/Debugger.swift`), on the console.
 - `./kb dump <file>` prints the panic, a symbolised backtrace for each CPU and each thread, and the message buffer. It checks the build ID against the kernel's ELF file, and refuses another one.
 
 ## Failures
@@ -332,7 +333,7 @@ A dump is a file of our own (D8), little-endian, written in one pass from start 
 |---|---|
 | Shared, before the others | `arch/CpuTable.swift` (`CpuSet` with 256 CPUs, our numbers and the hardware's, filled by `threads`), `arch/AddressMap.swift`, `arch/PageTable.swift` (the protocol), `arch/Trap.swift` (the enum and handlers), `arch/PerCpu.swift`, `arch/include/{percpu,trapframe,switch}.h`, `image/kernel.ld`. What `foundation` gains is listed in [`threads`](threads.md#what-this-adds-elsewhere) |
 | One for each ISA | `arch/<isa>/{entry,trap,switch,start}.S`, `arch/PageTable+<ISA>.swift`, `arch/Trap+<ISA>.swift` |
-| Dump | `core/Dump.swift`, `tools/Sources/KBCore/DumpReader.swift` |
+| Dump, debugger | `core/{Dump,Debugger}.swift`, `core/exec/Stop.swift`, `tools/Sources/KBCore/DumpReader.swift` |
 
 ## Left out
 

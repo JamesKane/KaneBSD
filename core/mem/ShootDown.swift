@@ -35,6 +35,8 @@ public struct ShootDownCpu<W: World>: ~Copyable {
     private let count: Int
     /// The CPUs that are on.
     private let on: InlineArray<4, W.Word>
+    /// Not 0 while the others are stopped, by a panic or the debugger.
+    private let alone: W.Word
     /// A second in the units of `clock`, after which a wait is reported.
     private let second: UInt64
     private let clock: @convention(thin) () -> UInt64
@@ -51,9 +53,19 @@ public struct ShootDownCpu<W: World>: ~Copyable {
         unsafe self.states = states
         self.count = count
         on = InlineArray { _ in world.makeWord("cpus on", 0) }
+        alone = world.makeWord("alone", 0)
         self.second = second
         self.clock = clock
     }
+
+    /// While `alone`, `shootDown` works on this CPU only: the others are stopped and do not
+    /// answer. Each drops all that it has cached before it goes on.
+    public func setAlone(_ isAlone: Bool) {
+        // Relaxed: the stop and the going on order it.
+        alone.store(isAlone ? 1 : 0, .relaxed)
+    }
+
+    public var isAlone: Bool { alone.load(.relaxed) != 0 }
 
     public var cpusOn: CpuSet {
         var words = InlineArray<4, UInt64>(repeating: 0)
@@ -108,6 +120,7 @@ public struct ShootDownCpu<W: World>: ~Copyable {
             world.fence()
             var others = cpusOn
             others.remove(UInt32(cpu))
+            if isAlone { others = CpuSet() }
             switch world.remoteInvalidation {
             case .direct:
                 if !others.isEmpty { world.invalidateOthers(range, others) }
@@ -191,9 +204,14 @@ public func joinShootDowns<C: StaysPut & ~Copyable>(_ context: inout C) {
 public func shootDown(_ range: PageRange, _ context: inout Sleepable) {
     #if KANE_DEBUG
     // Two CPUs that wait with interrupts off would wait for each other.
-    precondition(kernel.value.cpusOn.count < 2 || !interrupts_masked())
+    precondition(kernel.value.isAlone || kernel.value.cpusOn.count < 2 || !interrupts_masked())
     #endif
     kernel.value.shootDown(range, &context)
+}
+
+/// Before the CPUs are stopped, and after. Nothing is done before the shoot-down starts.
+func setShootDownsAlone(_ isAlone: Bool) {
+    if kernel.isStarted { kernel.value.setAlone(isAlone) }
 }
 
 func answerShootDowns(_ context: inout InInterrupt) {

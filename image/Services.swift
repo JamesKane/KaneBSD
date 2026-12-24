@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BSD-2-Clause
 import CFoundation
-import Synchronization
+import Core
 
-// Calls up from the foundation that have nobody to answer them yet. `core` takes them over
+// Calls up from the foundation. `core` answers those of a panic, and takes over the others
 // with the scheduler (docs/lld/threads.md, What this adds elsewhere).
 
 @c @implementation
@@ -11,11 +11,8 @@ public func interrupts_on_again() {}
 @c @implementation
 public func lock_check(_ rank: UInt8, _ taken: Bool) {}
 
-private let panics = Atomic<Bool>(false)
-
-/// While there is one CPU, a second panic is one during the first.
 @c @implementation
-public func panic_begins() -> Bool { !panics.exchange(true, ordering: .relaxed) }
+public func panic_begins() -> Bool { beginPanic() }
 
 @c @implementation
-public func panic_reported() {}
+public func panic_reported() { panicReported() }

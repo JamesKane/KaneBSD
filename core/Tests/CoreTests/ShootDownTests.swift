@@ -170,6 +170,22 @@ private func range(_ page: UInt64, _ pages: Int = 1) -> PageRange {
         #expect(harness.machine.sent.isEmpty && harness.machine.forgot[0] == [range(1)])
     }
 
+    /// While the others are stopped, by a panic or the debugger, they would not answer.
+    @Test(arguments: [RemoteInvalidation.interrupts, .direct]) func whileTheOthersAreStopped(_ mode: RemoteInvalidation) {
+        let harness = Harness(on: [0, 1, 2])
+        harness.machine.mode = mode
+        // Any wait would end in the failure "nobody answers".
+        harness.machine.progress = {}
+        harness.protocolUnderTest.setAlone(true)
+        harness.shootDown(range(4), from: 1)
+        #expect(harness.machine.sent.isEmpty && harness.machine.othersAsked.isEmpty)
+        #expect(harness.machine.forgot[1] == [range(4)] && harness.machine.forgot[0].isEmpty)
+        harness.protocolUnderTest.setAlone(false)
+        harness.machine.progress = { [unowned harness] in harness.deliver() }
+        harness.shootDown(range(5), from: 1)
+        #expect(mode == .direct ? harness.machine.othersAsked.count == 1 : harness.machine.sent == [0, 2])
+    }
+
     @Test func aLargeRangeForgetsEverything() {
         let harness = Harness(on: [0, 1])
         harness.shootDown(range(0, 32), from: 0)

@@ -224,6 +224,18 @@ public func forEachZone(_ body: (StaticString, ZoneCounts, _ frames: UInt64) -> 
     }
 }
 
+/// The same without any lock, for the debugger, with each zone's size. Nothing before the
+/// zones have started.
+func forEachZoneWithoutLocks(_ body: (StaticString, Int, ZoneCounts) -> Void) {
+    guard zones.isStarted else { return }
+    for id in 0..<UInt32(zones.value.count.load(ordering: .relaxed)) {
+        // Sound: a zone below the count is made. A CPU that was stopped while it made one
+        // leaves numbers of nothing, which are only shown.
+        unsafe body(zones.value[id].pointee.name, zones.value[id].pointee.size,
+                    zones.value[id].pointee.countsWithoutLock(KernelWorld(), KernelZones()))
+    }
+}
+
 /// Like `allocate`, and tries again until there is memory. Nothing reclaims any in M1, so
 /// this can be for ever.
 @unsafe public func allocateWaiting(_ zone: Zone, _ context: inout Sleepable) -> UnsafeMutableRawPointer {

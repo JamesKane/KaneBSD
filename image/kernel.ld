@@ -21,6 +21,8 @@ SECTIONS
   .dynstr : { *(.dynstr) }
   .rodata : { *(.rodata .rodata.*) }
   .fixups : { fixups_start = .; KEEP(*(.fixups)) fixups_end = .; }
+  /* The build ID, which the crash dump carries. */
+  .note.gnu.build-id : { kane_build_id = .; KEEP(*(.note.gnu.build-id)) }
 
   . = ALIGN(4096);
   kernel_text_start = .;

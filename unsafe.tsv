@@ -13,11 +13,14 @@ arch/Trap+ARM64.swift	6
 arch/Trap+RISCV64.swift	1
 arch/Trap.swift	3
 contract/abi/Record.swift	9
+core/Debugger.swift	11
+core/Dump.swift	31
 core/exec/KernelWorld.swift	3
 core/exec/Pinned.swift	1
 core/exec/Platform.swift	3
+core/exec/Stop.swift	6
 core/exec/Thread.swift	16
-core/mem/Allocate.swift	45
+core/mem/Allocate.swift	46
 core/mem/Frames.swift	33
 core/mem/KernelSpace.swift	27
 core/mem/Magazines.swift	38

@@ -37,7 +37,8 @@ file(RELATIVE_PATH _expected_source "${CMAKE_CURRENT_SOURCE_DIR}" "${_expected}"
 kane_swift_module(kernel-swift MODULE Kernel LAYER 7 SOURCES "${_expected_source}" ArchTest+AMD64.swift ArchTest+ARM64.swift ArchTest+RISCV64.swift
     ConsoleTest.swift FoundationTest.swift KernelSpaceTest.swift Main.swift MemoryTest.swift
     PaddingTest.swift PanicTest.swift PlatformTest.swift Services.swift
-  IMPORTS foundation-swift arch-swift machine-swift core-swift abi-swift C_IMPORTS ArchC CFoundation CFreeBSD)
+  INCLUDES "${CMAKE_CURRENT_SOURCE_DIR}/include"
+  IMPORTS foundation-swift arch-swift machine-swift core-swift abi-swift C_IMPORTS ArchC CFoundation CFreeBSD KernelLinked)
 
 # FreeBSD's loader refuses a kernel that has no dynamic section, and lld writes one into
 # a fixed-address image only when a shared library is linked. So there is an empty one,
@@ -60,7 +61,7 @@ set(_script "${CMAKE_CURRENT_SOURCE_DIR}/kernel.ld")
 # --orphan-handling: every section is placed on purpose, or the link fails.
 # --discard-locals: riscv64's local labels would else be what a backtrace's addresses are named.
 target_link_options(kernel PRIVATE --gc-sections --orphan-handling=error --discard-locals -z max-page-size=0x1000
-  --hash-style=sysv --export-dynamic-symbol=kernphys --defsym=kernel_base=${KANE_KERNEL_BASE}
+  --hash-style=sysv --build-id=sha1 --export-dynamic-symbol=kernphys --defsym=kernel_base=${KANE_KERNEL_BASE}
   -T "${_script}")
 set_target_properties(kernel PROPERTIES LINKER_LANGUAGE C LINK_DEPENDS "${_script};${_empty}")
 add_dependencies(kernel empty-library)

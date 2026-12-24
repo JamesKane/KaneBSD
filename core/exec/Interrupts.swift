@@ -14,7 +14,7 @@ func interCpuInterrupt(_ kinds: InterCpuSet, _ context: inout InInterrupt) {
 
 /// This CPU has to stop, for a panic or the debugger. It may be in an NMI, so there is no
 /// token, and no lock may be taken.
-func stopHere(_ frame: inout trap_frame) {}
+func stopHere(_ frame: inout trap_frame) { waitAsStopped(&frame) }
 
 /// Until `Platform` has started there is one CPU, and nobody to interrupt.
 func sendInterrupt(to cpu: Int, _ kind: InterCpu) {

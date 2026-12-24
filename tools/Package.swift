@@ -4,6 +4,8 @@ import PackageDescription
 
 let package = Package(
     name: "kb",
+    // For core's tests, which write dumps and read them back.
+    products: [.library(name: "KBCore", targets: ["KBCore"])],
     targets: [
         .target(name: "KBCore"),
         .executableTarget(name: "kb", dependencies: ["KBCore"]),

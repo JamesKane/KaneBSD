@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-2-Clause
 import Foundation
 import KBCore
+import Synchronization
 
 /// Boots a kernel in QEMU as a real machine does it: UEFI firmware, then FreeBSD's
 /// loader.efi, then the kernel in /boot/kernel. Every kernel gets the same machine.
@@ -52,14 +53,70 @@ struct Machine {
     enum Ending {
         /// What it wrote, from its own first line to the one that was waited for.
         case reached(String)
-        /// Its report of a panic. `symbolise` names the addresses in it.
-        case panicked(PanicReport)
+        /// Its report of a panic. `symbolise` names the addresses in it. `dump` is the file
+        /// with its crash dump, when it wrote one.
+        case panicked(PanicReport, dump: String?)
     }
 
     /// Boots `kernel` from an EFI system partition that has only the loader and it, until
     /// it writes `ending` or panics. `settings` are more lines for loader.conf.
     func boot(kernel: String, settings: String = "", from beginning: String, to ending: String,
               timeout: Duration) throws -> Ending {
+        let drive = try makeKernelDrive(kernel: kernel, settings: settings)
+        let expectsDump = settings.contains("debug.kane.dump_memory")
+        let socket = "\(directory)/qmp.sock"
+        var panickedAt: ContinuousClock.Instant?
+        return try run(drive: drive, waitingFor: "'\(ending)'", timeout: timeout,
+                       extra: ["-qmp", "unix:\(socket),server=on,wait=off"]) { text -> Ending? in
+            if let report = PanicReport(console: text) {
+                // A report that stops in its middle is given a moment, and then taken as it
+                // is. So is a dump's line, which comes after the report.
+                let first = panickedAt ?? .now
+                panickedAt = first
+                let place = DumpPlace(console: text)
+                let isWaiting = !report.isComplete || expectsDump && place == nil && !text.contains(DumpPlace.none)
+                guard !isWaiting || .now - first > .seconds(expectsDump ? 20 : 2) else { return nil }
+                return .panicked(report, dump: try place.map { try fetch($0, through: socket) })
+            }
+            guard let start = text.range(of: beginning),
+                  let end = text.range(of: ending, range: start.lowerBound..<text.endIndex) else { return nil }
+            return .reached(String(text[start.lowerBound..<end.upperBound]))
+        }
+    }
+
+    /// Takes the dump out of the machine's memory, into the machine's directory.
+    private func fetch(_ place: DumpPlace, through socket: String) throws -> String {
+        let file = "\(directory)/dump"
+        let monitor = try Connection(to: socket)
+        _ = try monitor.command("qmp_capabilities")
+        try monitor.command("pmemsave", "{\"val\": \(place.address), \"size\": \(place.size), \"filename\": \"\(file)\"}")
+        return file
+    }
+
+    /// Boots `kernel` and types on its serial line: each step waits for its text after the
+    /// place where the last one was, and then sends. Returns all the console, once `ending`
+    /// is there after the last step.
+    func converse(kernel: String, settings: String, steps: [(after: String, send: String)], ending: String,
+                  timeout: Duration) throws -> String {
+        let drive = try makeKernelDrive(kernel: kernel, settings: settings)
+        var step = 0
+        var passed = 0
+        let serial = SerialLine()
+        return try run(drive: drive, waitingFor: "'\(ending)' after what was typed", timeout: timeout,
+                       serialLine: serial) { text -> String? in
+            let rest = text.utf8.dropFirst(passed)
+            let wanted = step < steps.count ? steps[step].after : ending
+            guard let found = String(decoding: rest, as: UTF8.self).range(of: wanted) else { return nil }
+            guard step < steps.count else { return text }
+            passed += String(decoding: rest, as: UTF8.self)[..<found.upperBound].utf8.count
+            try serial.send(steps[step].send)
+            step += 1
+            return nil
+        }
+    }
+
+    /// An EFI system partition with the loader and `kernel`, as a drive of QEMU's.
+    private func makeKernelDrive(kernel: String, settings: String) throws -> String {
         let files = FileManager.default
         try makeEmptyDirectory()
         let esp = "\(directory)/esp"
@@ -70,27 +127,7 @@ struct Machine {
         try files.createDirectory(atPath: "\(esp)/boot/kernel", withIntermediateDirectories: true)
         try files.copyItem(atPath: kernel, toPath: "\(esp)/boot/kernel/kernel")
         try (Self.loaderSettings + settings).write(toFile: "\(esp)/boot/loader.conf", atomically: true, encoding: .utf8)
-
-        var extra: [String] = []
-        let ram = "\(directory)/ram"
-        defer { if memory != nil { try? files.removeItem(atPath: ram) } }
-        if let memory {
-            extra = ["-object", "memory-backend-file,id=ram,size=\(memory),mem-path=\(ram),share=on",
-                     "-machine", "memory-backend=ram"]
-        }
-        var panickedAt: ContinuousClock.Instant?
-        return try run(drive: "read-only=on,file=fat:\(esp)", waitingFor: "'\(ending)'", timeout: timeout, extra: extra) { text -> Ending? in
-            if let report = PanicReport(console: text) {
-                // A report that stops in its middle is given a moment, and then taken as it is.
-                let first = panickedAt ?? .now
-                panickedAt = first
-                guard report.isComplete || .now - first > .seconds(2) else { return nil }
-                return .panicked(report)
-            }
-            guard let start = text.range(of: beginning),
-                  let end = text.range(of: ending, range: start.lowerBound..<text.endIndex) else { return nil }
-            return .reached(String(text[start.lowerBound..<end.upperBound]))
-        }
+        return "read-only=on,file=fat:\(esp)"
     }
 
     /// Boots the stock installation from a disk, with `kernel` in place of its own if one is
@@ -213,7 +250,7 @@ struct Machine {
 
     /// Starts the machine and reads its console until `look` finds what it wants there.
     private func run<R>(drive: String, waitingFor what: String, timeout: Duration,
-                        extra: [String] = [], look: (String) throws -> R?) throws -> R {
+                        extra: [String] = [], serialLine: SerialLine? = nil, look: (String) throws -> R?) throws -> R {
         let machine = qemu
         let files = FileManager.default
         for file in [machine.code, machine.variables] where !files.fileExists(atPath: "\(Self.firmware)/\(file)") {
@@ -225,6 +262,19 @@ struct Machine {
         try copyFlash("\(Self.firmware)/\(machine.code)", to: code)
         try copyFlash("\(Self.firmware)/\(machine.variables)", to: variables)
 
+        let ram = "\(directory)/ram"
+        var more = extra
+        if let memory {
+            more += ["-object", "memory-backend-file,id=ram,size=\(memory),mem-path=\(ram),share=on",
+                     "-machine", "memory-backend=ram"]
+        }
+        defer { if memory != nil { try? files.removeItem(atPath: ram) } }
+        // A socket is for what is typed. QEMU waits for it before it starts the machine, so
+        // nothing is lost.
+        let socket = "\(directory)/serial.sock"
+        let console = serialLine == nil ? ["-serial", "file:\(serial)"]
+            : ["-chardev", "socket,id=console,path=\(socket),server=on", "-serial", "chardev:console"]
+
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
         process.arguments = [machine.program] + machine.arguments + [
@@ -234,8 +284,7 @@ struct Machine {
             "-drive", "if=none,id=disk,format=raw,\(drive)",
             "-device", "virtio-blk-pci,drive=disk,bootindex=0",
             "-device", "virtio-rng-pci",
-            "-serial", "file:\(serial)",
-        ] + extra
+        ] + console + more
         let messages = "\(directory)/qemu.log"
         try Data().write(to: URL(fileURLWithPath: messages))
         process.standardError = FileHandle(forWritingAtPath: messages)
@@ -255,9 +304,14 @@ struct Machine {
         }
         let deadline = ContinuousClock.now + timeout
         var text = ""
+        var isConnected = false
+        defer {
+            if let serialLine { _ = files.createFile(atPath: serial, contents: serialLine.received) }
+        }
         while running, ContinuousClock.now < deadline {
             running = ended.wait(timeout: .now() + .milliseconds(100)) == .timedOut
-            text = readableSerial(files.contents(atPath: serial) ?? Data())
+            if let serialLine, !isConnected { isConnected = serialLine.connect(to: socket) }
+            text = readableSerial(serialLine?.received ?? files.contents(atPath: serial) ?? Data())
             do {
                 if let found = try look(text) { return found }
             } catch let failure as Failure {
@@ -282,5 +336,102 @@ struct Machine {
         let handle = try FileHandle(forWritingTo: URL(fileURLWithPath: destination))
         defer { try? handle.close() }
         try handle.truncate(atOffset: 32 << 20)
+    }
+}
+
+/// A Unix socket of the machine's: QEMU's monitor, or its serial line. The path is relative,
+/// since a socket's path is short.
+final class Connection: Sendable {
+    private let descriptor: Int32
+    private let pending = Mutex<[UInt8]>([])
+
+    init(to path: String) throws {
+        var address = sockaddr_un()
+        address.sun_family = sa_family_t(AF_UNIX)
+        let bytes = Array(path.utf8)
+        guard bytes.count < MemoryLayout.size(ofValue: address.sun_path) else {
+            throw Failure(message: "the socket's path is too long: \(path)")
+        }
+        withUnsafeMutableBytes(of: &address.sun_path) { $0.copyBytes(from: bytes) }
+        descriptor = socket(AF_UNIX, Int32(SOCK_STREAM.rawValue) | Int32(SOCK_CLOEXEC.rawValue), 0)
+        var limit = timeval(tv_sec: 30, tv_usec: 0)
+        setsockopt(descriptor, SOL_SOCKET, SO_RCVTIMEO, &limit, socklen_t(MemoryLayout<timeval>.size))
+        let result = withUnsafePointer(to: &address) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                connect(descriptor, $0, socklen_t(MemoryLayout<sockaddr_un>.size))
+            }
+        }
+        guard descriptor >= 0, result == 0 else {
+            if descriptor >= 0 { close(descriptor) }
+            throw Failure(message: "cannot connect to \(path)")
+        }
+    }
+
+    deinit { close(descriptor) }
+
+    func send(_ text: String) throws {
+        let bytes = Array(text.utf8)
+        guard Glibc.send(descriptor, bytes, bytes.count, Int32(MSG_NOSIGNAL)) == bytes.count else {
+            throw Failure(message: "cannot write to the machine")
+        }
+    }
+
+    /// What has arrived, or nil when the other side is gone. Empty after a while with nothing.
+    func receive() -> [UInt8]? {
+        var buffer = [UInt8](repeating: 0, count: 4096)
+        let count = recv(descriptor, &buffer, buffer.count, 0)
+        if count < 0 && (errno == EAGAIN || errno == EINTR) { return [] }
+        return count > 0 ? Array(buffer[0..<count]) : nil
+    }
+
+    private func line() throws -> String {
+        while true {
+            let whole = pending.withLock { pending -> String? in
+                guard let end = pending.firstIndex(of: 0x0a) else { return nil }
+                let line = String(decoding: pending[..<end], as: UTF8.self)
+                pending.removeSubrange(...end)
+                return line
+            }
+            if let whole { return whole }
+            guard let found = receive(), !found.isEmpty else { throw Failure(message: "the machine's monitor does not answer") }
+            pending.withLock { $0 += found }
+        }
+    }
+
+    /// One command of QEMU's machine protocol, with its arguments as JSON.
+    @discardableResult
+    func command(_ name: String, _ arguments: String = "{}") throws -> String {
+        try send("{\"execute\": \"\(name)\", \"arguments\": \(arguments)}\n")
+        // Events and the greeting come between.
+        while true {
+            let answer = try line()
+            if answer.contains("\"error\"") { throw Failure(message: "\(name) failed: \(answer)") }
+            if answer.contains("\"return\"") { return answer }
+        }
+    }
+}
+
+/// The machine's serial line as a socket. A thread of its own takes what arrives, since a
+/// socket that is full stops the machine.
+final class SerialLine: Sendable {
+    private let bytes = Mutex<Data>(Data())
+    private let connection = Mutex<Connection?>(nil)
+
+    var received: Data { bytes.withLock { $0 } }
+
+    /// False while QEMU has not made the socket.
+    func connect(to path: String) -> Bool {
+        guard let made = try? Connection(to: path) else { return false }
+        connection.withLock { $0 = made }
+        // It ends when the machine does.
+        Thread.detachNewThread { [self] in
+            while let found = made.receive() { bytes.withLock { $0.append(contentsOf: found) } }
+        }
+        return true
+    }
+
+    func send(_ text: String) throws {
+        guard let found = connection.withLock({ $0 }) else { throw Failure(message: "the serial line is not connected") }
+        try found.send(text)
     }
 }

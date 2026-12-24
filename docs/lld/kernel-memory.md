@@ -1,6 +1,6 @@
 # LLD: `kernel-memory`
 
-*Accepted by the owner on 2026-12-24, with every recommendation at its end. Built, except the models and the dump area.* M1. High-level design: [06 Memory](../design/06-memory.md). It builds on [`kernel-layout`](kernel-layout.md), and `threads` builds on it.
+*Accepted by the owner on 2026-12-24, with every recommendation at its end. Built, except the models.* M1. High-level design: [06 Memory](../design/06-memory.md). It builds on [`kernel-layout`](kernel-layout.md), and `threads` builds on it.
 
 **Purpose.** Hand out physical memory, map it for the kernel, and give the rest of the kernel an allocator that works from any code and on every CPU at once. Say who may wait, for what, and with what held.
 

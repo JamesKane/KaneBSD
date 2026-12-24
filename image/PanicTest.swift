@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-2-Clause
 import Arch
 import CFoundation
+import Core
 import KernelFoundation
 import Synchronization
 
@@ -49,6 +50,12 @@ private let deepest = Atomic<Int>(.max)
     return Int(buffer[depth & 63]) + below
 }
 
+/// The debugger is entered without a panic, and left with `c`.
+@inline(never) private func breakIntoDebugger() {
+    debugBreak()
+    log("  went on after the debugger")
+}
+
 func panicForTest(_ loader: borrowing LoaderMetadata) {
     if loader.isSet("kane.test", to: "panic") { panicOnPurpose(42) }
     if loader.isSet("kane.test", to: "stack") { overrunStack() }
@@ -56,6 +63,9 @@ func panicForTest(_ loader: borrowing LoaderMetadata) {
     if loader.isSet("kane.test", to: "overflow") { log("  \(overflowStack(0))") }
     if loader.isSet("kane.test", to: "locked") {
         Console.whileHeld { panic("test: a panic with the console lock held") }
+    }
+    if loader.isSet("kane.test", to: "break") {
+        breakIntoDebugger()
     }
     if loader.isSet("kane.test", to: "nested") {
         _ = panic_begins()

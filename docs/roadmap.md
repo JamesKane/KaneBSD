@@ -122,7 +122,7 @@ D1, D2, D5, D8, D10 and D13 are settled. The charter's other decisions are propo
 | 2 | The four low-level designs, reviewed one by one and together | 2026-12-24 |
 | 3 | The shared interfaces, as code that compiles and is tested | Done, except those that only the threads need |
 | 4 | Entry, traps, per-CPU data and context switch, on each ISA; the machine graph; the checker's three additions | 2026-12-24 |
-| 5 | Frames and zones; page tables and shoot-down; controllers, timers and clocks; debugger, dump and its reader | All but the debugger and the dump |
+| 5 | Frames and zones; page tables and shoot-down; controllers, timers and clocks; debugger, dump and its reader | Done 2026-12-24. Not yet tested: stopping other CPUs on arm64 and riscv64, which needs step 6 |
 | 6 | Threads and wait lists; locks that sleep; scheduler and timers; starting CPUs | |
 | 7 | The models of `threads` and `kernel-memory`, written by whoever did not write that code | |
 | 8 | The exit test | |

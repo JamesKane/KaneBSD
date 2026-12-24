@@ -126,6 +126,10 @@ public protocol ExecWorld: World {
     func random() -> UInt64?
     /// The thread that was left has ended, and nothing uses its stack any more.
     func exited(_ thread: ThreadRef, _ context: inout Masked)
+    /// Calls what a timer that is no thread's is there to call. No lock is held.
+    func fire(_ timer: TimerRef, _ context: inout InInterrupt)
+    /// There is one in the whole kernel.
+    var lending: Lending<Self> { borrow }
 }
 
 /// What each CPU has for its threads.

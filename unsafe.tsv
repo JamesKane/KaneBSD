@@ -16,7 +16,7 @@ contract/abi/Record.swift	9
 core/exec/KernelWorld.swift	3
 core/exec/Pinned.swift	1
 core/exec/Platform.swift	3
-core/exec/Thread.swift	15
+core/exec/Thread.swift	16
 core/mem/Allocate.swift	45
 core/mem/Frames.swift	33
 core/mem/KernelSpace.swift	27

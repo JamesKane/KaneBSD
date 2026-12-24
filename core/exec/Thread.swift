@@ -58,10 +58,13 @@ public struct Thread: ~Copyable, Counted {
 nonisolated(unsafe) private var cpuExecs = InlineArray<256, UInt64>(repeating: 0)
 private let cpuCount = Atomic<Int>(0)
 
+private let theLending = Late<Lending<KernelWorld>>()
+
 /// Makes the next CPU's queue and timers. CPUs are added in the order of their numbers.
 func addCpuExec() throws(Errno) {
     let cpu = cpuCount.load(ordering: .relaxed)
     guard cpu < CpuSet.capacity else { throw .ENOSPC }
+    if cpu == 0 { try theLending.start(Lending(KernelWorld())) }
     let size = MemoryLayout<CpuExec<KernelWorld>>.size
     // Sound: new memory of that size, which is never freed.
     guard let memory = unsafe memory_allocate(size, MemoryLayout<CpuExec<KernelWorld>>.alignment) else { throw .ENOMEM }
@@ -134,5 +137,7 @@ extension KernelWorld: ExecWorld {
     public func setTimer(at: UInt64?) { platform.value.setTimer(at: at) }
     public func idleWait(_ context: inout Masked) { cpu_idle_wait() }
     public func random() -> UInt64? { nil }
+    public func fire(_ timer: TimerRef, _ context: inout InInterrupt) { panic("no timer is made yet") }
+    public var lending: Lending<KernelWorld> { @_unsafeSelfDependentResult borrow { theLending.value } }
     public func exited(_ thread: ThreadRef, _ context: inout Masked) { panic("no thread ends yet") }
 }

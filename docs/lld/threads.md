@@ -414,15 +414,32 @@ Each model also checks, at every step, that no thread is in two run queues or ru
 
 ## Jobs
 
-| Job | Files |
-|---|---|
-| Shared, before the others | *What this adds elsewhere*; `core/exec/{World,ThreadCore,InterCpu,Interrupts}.swift` |
-| Checker | The three things above, in `check/Check/`, each with small models of its own. Before the models |
-| Threads | `core/exec/{Thread,Switch,WaitList,Exit}.swift`, the preemption check |
-| Locks | `core/exec/{SleepLock,SharedLock,Lending}.swift` |
-| Scheduler and timers | `core/exec/{Policy,RunQueue,Timer,Clock}.swift` |
-| CPUs | `core/exec/StartCpus.swift` |
-| Models | `check/Models/`, by someone who wrote none of the above |
+| Job | Files in `core/exec/` | Needs |
+|---|---|---|
+| Shared, before the others: **done** | `World`, `ThreadCore`, `TimerHeap`, `Exec`, `InterCpu`; the kernel's world, in `Thread` | |
+| Checker: **done** | The three things above, in `check/Check/`, each with small models of its own | |
+| Threads and scheduler | `Thread`, `Switch`, `RunQueue`, `WaitList`, `Exit`, `Pinned`; the preemption check; the boot thread | |
+| Locks | `Lending`, `SleepLock`, `SharedLock` | Its kernel tests need threads |
+| Timers | `Timer`, `Clock` | |
+| CPUs | `StartCpus` | Threads |
+| Models | `check/Models/`, by someone who wrote none of the above | The code of each |
+
+Switching, waking, the run queue and priorities are one job, since each race is between two of them.
+
+**What the jobs ask of each other.** All are in extensions of `Exec<W>`, and no others are called across jobs:
+
+| Function | Written by | Called by | Meaning |
+|---|---|---|---|
+| `makeReady(_ thread, _: inout Spinning)` | Threads | Locks, timers | [Sleeping and waking](#sleeping-and-waking) |
+| `reschedule(_ why, _: inout Masked)` | Threads | Locks | [Switching](#switching) |
+| `setPriority(_ thread, to: UInt64, _: inout Spinning)` | Threads | Locks | Under the lending lock. Corrects "what runs here" if the thread is the current one, and sets `needsReschedule` |
+| `timeOut(_ thread, _: inout Spinning)` | Threads | Timers | A thread's own timer went off. Under the lock of that CPU's timers |
+| `endSlice(now: UInt64, _: inout InInterrupt)` | Threads | Timers | Sets `needsReschedule` if the running thread's time is over |
+| `armOwnTimer(at: UInt64, _: inout Spinning)` | Timers | Threads | Of the current thread, on this CPU, under the object's lock |
+| `removeOwnTimer(_: inout some Context)` | Timers | Threads | Of the current thread, from whichever CPU's heap has it, if one still has |
+| `setHardwareTimer(_: inout some StaysPut)` | Timers | Threads | To the earlier of the first timer and the slice's end. No run queue's or timers' lock is held |
+
+Times are values of the counter. The policy's lists are `Plain` words of the world, so its functions take the world and are not `mutating`; otherwise its interface is the one above.
 
 ## Left out
 

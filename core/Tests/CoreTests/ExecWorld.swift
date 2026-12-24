@@ -17,6 +17,8 @@ final class ExecState {
     var clock: UInt64 = 0
     var interrupts: [(cpu: Int, kind: InterCpu)] = []
     var exited: [ThreadRef] = []
+    var fired: [TimerRef] = []
+    fileprivate var lending: UnsafeMutablePointer<Lending<HostWorld>>?
     fileprivate var threads: [UInt64: UnsafeMutablePointer<ThreadCore<HostWorld>>] = [:]
     fileprivate var timers: [UInt64: UnsafeMutablePointer<TimerNode<HostWorld>>] = [:]
     fileprivate var cpus: [UnsafeMutablePointer<CpuExec<HostWorld>>] = []
@@ -47,7 +49,18 @@ struct HostWord: AtomicWord, PlainWord, ~Copyable {
 struct HostWorld: ExecWorld {
     let state = ExecState()
 
-    struct Lock { let rank: LockRank }
+    init() {
+        let place = UnsafeMutablePointer<Lending<HostWorld>>.allocate(capacity: 1)
+        place.initialize(to: Lending(self))
+        state.lending = place
+    }
+
+    /// The atomic is for its address, as in `HostWord`.
+    struct Lock: ~Copyable {
+        let rank: LockRank
+        private let place = Atomic<UInt8>(0)
+        init(rank: LockRank) { self.rank = rank }
+    }
 
     func makeWord(_ name: StaticString, _ value: UInt64) -> HostWord { HostWord(value) }
     func makePlain(_ name: StaticString, _ value: UInt64) -> HostWord { HostWord(value) }
@@ -143,5 +156,7 @@ struct HostWorld: ExecWorld {
     func setTimer(at: UInt64?) { state.hardwareTimer[state.cpu] = at }
     func idleWait(_ context: inout Masked) {}
     func random() -> UInt64? { nil }
+    func fire(_ timer: TimerRef, _ context: inout InInterrupt) { state.fired.append(timer) }
+    var lending: Lending<HostWorld> { @_unsafeSelfDependentResult borrow { state.lending!.pointee } }
     func exited(_ thread: ThreadRef, _ context: inout Masked) { state.exited.append(thread) }
 }

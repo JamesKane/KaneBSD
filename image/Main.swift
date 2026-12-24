@@ -20,10 +20,11 @@ public func kernel_main(_ metadata: UInt64, _ kernelEnd: UInt64, _ imagePhysical
     var context = unsafe Sleepable()
     testFoundation(&context)
     testConsole()
-    startKernelSpace(handoff, loader)
+    let ram = startMemory(handoff, loader)
     // The loader's mappings are gone, so its list is read through the direct map.
     // Sound: RAM, which the direct map has, and which nothing has given out.
     let listed = unsafe LoaderMetadata(of: handoff, imageAt: directMapped(handoff.imagePhysical).rawValue)
+    testMemory(ram, listed, &context)
     testArch(listed)
     testKernelSpace(handoff.imagePhysical, &context)
     panicForTest(listed)
@@ -31,16 +32,46 @@ public func kernel_main(_ metadata: UInt64, _ kernelEnd: UInt64, _ imagePhysical
     while true { cpu_wait() }
 }
 
-/// Steps 1 to 3 of docs/lld/kernel-memory.md, From boot to zones.
-@inline(never) private func startKernelSpace(_ handoff: Handoff, _ loader: borrowing LoaderMetadata) {
+/// docs/lld/kernel-memory.md, From boot to zones. Returns what is RAM, with what the boot
+/// itself took as reserved.
+@inline(never) private func startMemory(_ handoff: Handoff, _ loader: borrowing LoaderMetadata) -> MemoryRuns {
     #if arch(riscv64)
     // `publish` names harts by it. Sound: there is no other CPU yet.
     if let hart = loader.bootHart() { unsafe setHardwareId(of: 0, to: hart) }
     #endif
-    // Sound: this is the one boot.
-    var runs = unsafe MemoryRuns.ofBoot()
-    let startPages = readTemporaryRuns(handoff, into: &runs)
-    let spare = KernelSpace.start(&runs, imagePhysical: handoff.imagePhysical, startPages: startPages)
+    guard var memory = readMemory(handoff, loader) else { panic("the loader passed no memory map") }
+    let startPages = memory.startPages
+    let spare = KernelSpace.start(&memory.runs, imagePhysical: handoff.imagePhysical, startPages: startPages)
     log("  the final table is in use, \(spare.count) pages of the table pool are left")
-    startTemporaryFrames(&runs, spare)
+    // Sound: `KernelSpace` has just mapped the direct map and the records of all runs, and
+    // nothing has used either.
+    unsafe startAllocator(memory.runs, base: directMapBase, records: AddressMap.kernel.frameRecords.start,
+                          offset: AddressMap.kernel.direct.start &- directMapBase.rawValue)
+    giveReservedFrames(from: spare.first, count: spare.count)
+    log("  memory: \(frameCounts().total / 256) MiB in \(memory.runs.count) runs, from \(directMapBase)")
+    if memory.bytesBeyond + memory.bytesLeftOut > 0 {
+        log("  not used: \(memory.bytesBeyond >> 20) MiB out of reach, \(memory.bytesLeftOut >> 20) MiB in too many pieces")
+    }
+    return memory.runs
+}
+
+private func readMemory(_ handoff: Handoff, _ loader: borrowing LoaderMetadata) -> BootMemory? {
+    #if arch(x86_64)
+    let lowLimit: UInt64 = 1 << 20
+    #else
+    let lowLimit: UInt64 = 0
+    #endif
+    let image = KernelImage.current.start
+    guard let end = loader.end(handoff), end > image else { panic("the loader did not say where it stopped") }
+    // Not yet here: what a devicetree reserves, and the dump area.
+    let exclusions: InlineArray<1, MemoryExclusion> = [MemoryExclusion(start: handoff.imagePhysical, bytes: end - image)]
+    return loader.withEfiMap { map, stride in
+        do throws(Errno) {
+            // Sound: this is the one boot.
+            return try BootMemory(map: map, stride: stride, excluding: exclusions.span, lowLimit: lowLimit,
+                                  directSize: AddressMap.kernel.direct.size, into: unsafe MemoryRuns.ofBoot())
+        } catch {
+            panic("the memory map cannot be used: error \(error.rawValue)")
+        }
+    }
 }

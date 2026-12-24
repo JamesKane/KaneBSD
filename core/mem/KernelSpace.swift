@@ -217,6 +217,10 @@ public enum KernelSpace {
         let layout = currentPageTableLayout()
         let image = KernelImage.current
         let offset = image.start &- imagePhysical.rawValue
+        // The first tables are in the image, and are reached through the direct map later.
+        if imagePhysical < base || image.end &- offset > runs[runs.count - 1].end {
+            panic("the image at \(imagePhysical) is beyond the RAM that the kernel can use")
+        }
         var tables = BootTables(offset: offset, lowPages: startPages)
         let walker = PageTableWalker(layout, root: tables.newTable())
         // Records of the dynamic region's slots, and what each CPU needs to shoot down.

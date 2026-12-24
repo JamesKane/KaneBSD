@@ -68,7 +68,7 @@ private func testMappings(_ context: inout Sleepable) throws(Errno) -> Bool {
     second.end(&context)
     if !traps(.read, low) || !traps(.write, high) || !readFaults(high + 39 * 4096) { passed = false }
 
-    // More pages in all than the machine's test has frames, so they must come back.
+    let held = outstandingFrames()
     for round in 0..<600 as Range<UInt64> {
         let mapping = try Mapping.memory(pages: 7, &context)
         let address = mapping.start.rawValue
@@ -77,13 +77,16 @@ private func testMappings(_ context: inout Sleepable) throws(Errno) -> Bool {
         mapping.end(&context)
         if !readFaults(address + 6 * 4096) { passed = false }
     }
-    // No frames for this: what it had taken goes back.
+    // The 30th frame is refused: what it had taken goes back.
+    failAllocations(30)
     do throws(Errno) {
-        try Mapping.memory(pages: 100_000, &context).leak()
+        try Mapping.memory(pages: 40, &context).leak()
         passed = false
     } catch {
         if error != .ENOMEM { passed = false }
     }
+    failAllocations(0)
+    if outstandingFrames() != held { passed = false }
     let after = try Mapping.memory(pages: 7, &context)
     store(after.start.rawValue, 1)
     after.end(&context)
@@ -104,13 +107,11 @@ private func testDeviceMappings(_ context: inout Sleepable) throws(Errno) -> Boo
             if error != .EINVAL { passed = false }
         }
     }
+    // The table's address is the frame that the records say it is.
+    let frame = found.physical.roundedDown(to: 4096)
+    if frameState(frame) != .kernel(.mapping) { passed = false }
     memory.end(&context)
-    // The frame records of this frame are there.
-    let number = (found.physical.rawValue - directMapBase.rawValue) / 4096
-    let record = AddressMap.kernel.frameRecords.start + 32 * number
-    store(record, 7)
-    if load(record) != 7 { passed = false }
-    store(record, 0)
+    if frameState(frame) != .kernel(.cached) { passed = false }
     return passed
 }
 

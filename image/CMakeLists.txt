@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: BSD-2-Clause
 kane_swift_module(kernel-swift MODULE Kernel LAYER 7 SOURCES ArchTest+AMD64.swift ArchTest+ARM64.swift ArchTest+RISCV64.swift
-    ConsoleTest.swift EarlyMemory.swift FoundationTest.swift KernelSpaceTest.swift Main.swift
-    PaddingTest.swift PanicTest.swift Services.swift TemporaryFrames.swift TemporaryRuns.swift
+    ConsoleTest.swift FoundationTest.swift KernelSpaceTest.swift Main.swift MemoryTest.swift
+    PaddingTest.swift PanicTest.swift Services.swift
   IMPORTS foundation-swift arch-swift core-swift abi-swift C_IMPORTS ArchC CFoundation CFreeBSD)
 
 # FreeBSD's loader refuses a kernel that has no dynamic section, and lld writes one into

@@ -20,20 +20,21 @@
 
 | File | Contents | Runs on the host too |
 |---|---|---|
-| `core/mem/BootMemory.swift` | The memory map, cleaned and cut | Yes |
+| `core/mem/BootMemory.swift` | The memory map, cleaned and cut. *Built* | Yes |
 | `core/mem/MemoryRuns.swift` | The cleaned map as a value, which steps 1 to 5 hand on. The runs are in static memory: 6 KiB would not fit the boot stack twice. *Built* | Yes |
 | `core/mem/Buddy.swift` | The buddy algorithm, over any store of records. *Built* | Yes |
-| `core/mem/Frames.swift` | Frame records, states, domains | States only |
+| `core/mem/Frames.swift` | Frame records, states, lists, the CPUs' caches of frames. *Built* | All but the kernel's own lists |
 | `core/mem/PageTableWalker.swift` | Map, unmap, look up; generic over `PageTableLayout`. *Built* | Yes, on tables in ordinary memory |
 | `core/mem/KernelSpace.swift` | The final table, mappings, stacks. *Built* | — |
 | `core/mem/ShootDown.swift` | The protocol between CPUs, over a world. *Built*, without its model | Yes, in the checker |
-| `core/mem/Zone.swift`, `Magazines.swift` | Zones, slabs, CPU caches, over a world | Yes, in the checker |
+| `core/mem/Zone.swift`, `Magazines.swift` | Zones, slabs, CPU caches, over a world. *Built*, without the model | Yes, in the checker |
+| `core/mem/Allocate.swift` | The kernel's zones, `memory_allocate`, failures on a schedule. *Built* | — |
 
 All of `core` is one Swift module, `Core`, in L3. The host build is a package, as for `foundation`.
 
 ## From boot to zones
 
-1. **Clean the map.** The EFI memory map gives runs of RAM. Usable are conventional memory, and what the loader and boot services had. Taken out: the image and everything the loader put after it, ACPI's tables, the runtime services' memory, the dump area, what a devicetree reserves, and memory whose attributes say special-purpose, non-volatile or read-only. On amd64 nothing below 1 MiB is used, except two pages for starting CPUs. Runs are sorted and joined, then rounded inwards to pages. Where the map overlaps itself, the more restrictive type wins. There is room for 256 runs after joining. If there are more, usable ones are left out, never a reservation.
+1. **Clean the map.** The EFI memory map gives runs of RAM. Usable are conventional memory, and what the loader and boot services had. Taken out: the image and everything the loader put after it, ACPI's tables, the runtime services' memory, the dump area, what a devicetree reserves, and memory whose attributes say special-purpose, non-volatile or read-only. On amd64 nothing below 1 MiB is used, except two pages for starting CPUs. Those come from conventional memory only: they are written while the loader's page tables, which may be there too, are in use. Runs are sorted and joined, then rounded inwards to pages. Where the map overlaps itself, the more restrictive type wins. There is room for 256 runs after joining. If there are more, usable ones are left out, never a reservation.
 2. **Build the final table**: the image in 4 KiB pages with its three protections; the direct map over all RAM, also the reserved part, with the largest pages that fit, except where it aliases the image; the frame records; the early console's registers in the slot kept for them. And the start table, whose user half has three or fewer pages of its own.
    - **Table pages come from a pool of 256 in `.bss`.** So every boot table reaches them, and no memory is taken from the map before the switch. They need not grow with the RAM: the frame records are mapped after the switch, with tables from what is left of the pool, and then from the runs. Only their root entries are made before, since the start table shares them. What is left goes to step 5.
    - The walker is generic over the layout, and over a *table memory*: where a new table page comes from, and how a table's physical address becomes a pointer. Before the switch that is the image's own offset, and afterwards the direct map.
@@ -41,7 +42,7 @@ All of `core` is one Swift module, `Core`, in L3. The host build is a package, a
 3. **Switch**, with L1's `table_switch`. Everything that the loader or the boot table mapped is gone. `console_moved`, and `BootInfo` is made again over the direct map.
 4. **Fill in the frame records.**
 5. **Give the frames** of all usable runs to the buddy lists.
-6. **Start the zones.** Until now `memory_allocate` served from a small static area, as `image/EarlyMemory.swift` does today, because each `Late` needs memory. That area moves here and stays: what it gave out is never freed, and `memory_free` ignores its addresses.
+6. **Start the zones.** Until now `memory_allocate` served from a small static area, because each `Late` needs memory. That area stays: what it gave out is never freed, and `memory_free` ignores its addresses.
 7. **CPU caches** start for CPU 0, and for each other CPU before it is asked to start. A CPU without them goes to the zone directly.
 
 Steps 1 to 5 take the result of the one before as a value, so they cannot run early.
@@ -194,7 +195,7 @@ These are part of the one table in [`threads`](threads.md#lock-order), and are t
 
 ## What a debug build adds
 
-- A freed item is filled with `0xdeadc0de`, as stock does, and is checked when it is handed out again. So freeing an item twice, or using it after, is found. Both are done with interrupts on.
+- A freed item is filled with `0xdeadc0de`, as stock does, and is checked when it is handed out again. So freeing an item twice, or using it after, is found. The first word does not count for the first of these: in a slab it is the link. Both are done with interrupts on.
 - What an item has beyond the size that was asked for holds a known value, checked when it is freed.
 - **Failure on a schedule**: `debug.kane.fail_allocation=n` makes the *n*-th allocation after the self-tests begin fail, and `every:n` each *n*-th. The self-tests run in a loop over *n* until a run reaches its end with nothing refused.
 

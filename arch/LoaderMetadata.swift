@@ -109,6 +109,98 @@ import KernelFoundation
         return false
     }
 
+    /// The number that the loader's environment has `name` set to, after `prefix`. Nil when
+    /// it is not set to that.
+    public func number(of name: StaticString, after prefix: StaticString = "") -> UInt64? {
+        // Sound: only compared.
+        guard unsafe start != nil else { return nil }
+        var found: UInt64?
+        _ = forEach { record in
+            if record.type == LoaderRecord.MODINFO_METADATA | LoaderRecord.MODINFOMD_ENVP {
+                found = load(UInt64.self, at: record.offset)
+            }
+        }
+        // Sound: as in `isSet`.
+        guard let found, let environment = unsafe bytes(at: found) else { return nil }
+        var offset = 0
+
+        /// The next byte, which is then passed.
+        func next() -> UInt8 {
+            defer { offset += 1 }
+            // Sound: the caller stops at the zero byte of a string, or of the environment.
+            return unsafe environment.load(fromByteOffset: offset, as: UInt8.self)
+        }
+        /// Passes the bytes of `text`, when they are next.
+        func take(_ text: StaticString) -> Bool {
+            for index in 0..<text.utf8CodeUnitCount {
+                // Sound: a zero byte ends the match, so nothing past a string's end is read.
+                guard unsafe environment.load(fromByteOffset: offset, as: UInt8.self) == text.utf8Start[index] else { return false }
+                offset += 1
+            }
+            return true
+        }
+
+        while offset < Self.limit {
+            let first = offset
+            if take(name), next() == 0x3d, take(prefix) {
+                var number: UInt64 = 0
+                var digits = 0
+                var byte = next()
+                while byte >= 0x30, byte <= 0x39, digits < 19 {
+                    number = number * 10 + UInt64(byte - 0x30)
+                    digits += 1
+                    byte = next()
+                }
+                if byte == 0, digits > 0 { return number }
+            }
+            offset = first
+            if next() == 0 { return nil }
+            while next() != 0 {}
+        }
+        return nil
+    }
+
+    /// Calls `body` with the descriptors of the EFI memory map, and how far apart they are.
+    /// Nil when the loader left no map.
+    public func withEfiMap<R: ~Copyable>(_ body: (Span<UInt8>, _ stride: Int) -> R) -> R? {
+        // Sound: only compared.
+        guard unsafe start != nil else { return nil }
+        // MODINFOMD_EFI_MAP of each port's metadata.h, which are not imported.
+        #if arch(x86_64)
+        let wanted = LoaderRecord.MODINFO_METADATA | 0x1004
+        #elseif arch(arm64)
+        let wanted = LoaderRecord.MODINFO_METADATA | 0x1001
+        #else
+        let wanted = LoaderRecord.MODINFO_METADATA | 0x1002
+        #endif
+        var map: Record?
+        _ = forEach { record in if record.type == wanted { map = record } }
+        // struct efi_map_header: the size of the descriptors and of one, padded to 32 bytes.
+        guard let map, map.size >= 32 else { return nil }
+        let size = min(load(UInt64.self, at: map.offset), UInt64(map.size - 32))
+        let stride = load(UInt64.self, at: map.offset + 8)
+        guard stride <= UInt64(Self.limit) else { return nil }
+        // Sound: inside the record, whose memory `init`'s caller vouches for.
+        let descriptors = unsafe Span<UInt8>(
+            _unsafeStart: (start! + map.offset + 32).assumingMemoryBound(to: UInt8.self), count: Int(size))
+        return body(descriptors, Int(stride))
+    }
+
+    /// Where what the loader put after the image ends, as a linked address. Nil when it did
+    /// not say.
+    public func end(_ handoff: Handoff) -> UInt64? {
+        if handoff.kernelEnd != 0 { return handoff.kernelEnd }
+        // Sound: only compared.
+        guard unsafe start != nil else { return nil }
+        var end: UInt64?
+        _ = forEach { record in
+            if record.type == LoaderRecord.MODINFO_METADATA | LoaderRecord.MODINFOMD_KERNEND, record.size == 8 {
+                end = load(UInt64.self, at: record.offset)
+            }
+        }
+        return end
+    }
+
     #if arch(riscv64)
     /// The hart that the loader ran on, as firmware told it. Nil when it did not.
     public func bootHart() -> HardwareId? {

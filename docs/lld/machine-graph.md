@@ -1,6 +1,6 @@
 # LLD: `machine-graph`
 
-*Accepted by the owner on 2026-12-24, with every recommendation at its end. Not built yet.* M1. High-level design: [03 Machine graph](../design/03-machine-graph.md).
+*Accepted by the owner on 2026-12-24, with every recommendation at its end. The graph is built. The controllers, timers and UARTs are not.* M1. High-level design: [03 Machine graph](../design/03-machine-graph.md).
 
 **Purpose.** Turn firmware's description into one table of blocks and one of edges, and say when a block may be started. M1 needs it for CPUs, interrupt controllers, timers and the console on QEMU. The shape must hold for the boards.
 
@@ -228,6 +228,18 @@ public func usePsci(_ call: PsciCall)                   // smc or hvc, from the 
 - **Fuzzing on the host**: both parsers, with bytes changed in the files above, for one minute in `./kb test --long`, and for longer by hand. The first version of the parsers must survive an hour.
 - **The fuzzer writes correct ACPI checksums** over what it has changed, or it would test nothing but the checksum.
 - **In the kernel**: the graph's text is compared with the expected one on each ISA. arm64 also runs with ACPI off, so that the devicetree is used there, and with QEMU's `virtualization=on`, which describes a maintenance interrupt. The console, controller and timer that run are those that the graph names.
+
+## What building it settled
+
+- `resolveMachine` does it all, and returns `Resolved`: the graph, the faults, the states and the order. Memory for the tables is asked for in two passes, and running out is `ENOMEM`.
+- An entry of `ranges` is found by where the registers start, also when they run past its window, as stock does. A board needs it.
+- An `RSDP` older than revision 2 is refused: it has no `XSDT`.
+- Versions 1 and 2 of the GIC are `.unknown`.
+- riscv64's firmware and its timer have no node, so the parser adds both. A hart without `mmu-type` cannot be started.
+- `hw.uart.console` counts on a machine with a devicetree too, before `stdout-path`.
+- Edges to a disabled block, to a CPU, or to the interrupts of an unknown controller hold nothing up, and count for no cycle.
+- An interrupt line of the PC that firmware overrides without giving its polarity or trigger is taken for rising edges. ACPI's own line is an exception to that, which M6 has to add with ACPI's events.
+- The corpus has two boards. Every other one in FreeBSD's sources includes a file that is under the GPL alone.
 
 ## Jobs
 

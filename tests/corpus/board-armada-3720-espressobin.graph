@@ -1,0 +1,190 @@
+source: devicetree
+console: #16 serial@12000
+cpu 0: #1
+cpu 1: #2
+#0 bus /
+#1 cpu cpu@0
+  id 0x0 uid 0 startable features 0x0
+  bus -> #0
+  started-by -> #3
+#2 cpu cpu@1
+  id 0x1 uid 0 startable features 0x0
+  bus -> #0
+  started-by -> #3
+#3 psci smc psci
+  bus -> #0
+#4 arm-timer timer
+  bus -> #0
+  irq 0 -> #43 line 29 level-high sec-phys <0x1 0xd 0x4>
+  irq 1 -> #43 line 30 level-high phys <0x1 0xe 0x4>
+  irq 2 -> #43 line 27 level-high virt <0x1 0xb 0x4>
+  irq 3 -> #43 line 26 level-high hyp-phys <0x1 0xa 0x4>
+#5 unknown pmu
+  bus -> #0
+  irq 0 -> #43 line 23 level-high <0x1 0x7 0x4>
+#6 bus soc
+  bus -> #0
+#7 bus bus@d0000000
+  bus -> #6
+#8 unknown watchdog@8300
+  memory 0xd0008300+0x40
+  bus -> #7
+#9 unknown system-controller@d000
+  memory 0xd000d000+0x1000
+  bus -> #7
+#10 unknown spi@10600
+  memory 0xd0010600+0xa00
+  bus -> #7
+  irq 0 -> #43 line 32 level-high <0x0 0x0 0x4>
+#11 unknown flash@0
+  bus -> #10
+#12 unknown i2c@11000 [disabled]
+  memory 0xd0011000+0x24
+  bus -> #7
+  irq 0 -> #43 line 33 level-high <0x0 0x1 0x4>
+#13 unknown i2c@11080 [disabled]
+  memory 0xd0011080+0x24
+  bus -> #7
+  irq 0 -> #43 line 34 level-high <0x0 0x2 0x4>
+#14 unknown avs@11500
+  memory 0xd0011500+0x40
+  bus -> #7
+#15 unknown clock-controller@12010
+  memory 0xd0012010+0x4
+  memory 0xd0012210+0x4
+  bus -> #7
+#16 unknown serial@12000
+  memory 0xd0012000+0x18
+  bus -> #7
+  irq 0 -> #43 line 43 level-high uart-sum <0x0 0xb 0x4>
+  irq 1 -> #43 line 44 level-high uart-tx <0x0 0xc 0x4>
+  irq 2 -> #43 line 45 level-high uart-rx <0x0 0xd 0x4>
+#17 unknown serial@12200 [disabled]
+  memory 0xd0012200+0x30
+  bus -> #7
+  irq 0 -> #43 line 62 edge-rising uart-tx <0x0 0x1e 0x1>
+  irq 1 -> #43 line 63 edge-rising uart-rx <0x0 0x1f 0x1>
+#18 unknown nb-periph-clk@13000
+  memory 0xd0013000+0x100
+  bus -> #7
+#19 unknown sb-periph-clk@18000
+  memory 0xd0018000+0x100
+  bus -> #7
+#20 unknown tbg@13200
+  memory 0xd0013200+0x100
+  bus -> #7
+#21 bus pinctrl@13800
+  memory 0xd0013800+0x100
+  memory 0xd0013c00+0x20
+  bus -> #7
+#22 unknown xtal-clk
+  bus -> #21
+#23 unknown syscon@14000
+  memory 0xd0014000+0x60
+  bus -> #7
+#24 unknown phy@18300
+  memory 0xd0018300+0x300 comphy
+  memory 0xd001f000+0x400 lane1_pcie_gbe
+  memory 0xd005c000+0x400 lane0_usb3_gbe
+  memory 0xd00e0178+0x8 lane2_sata_usb3
+  bus -> #7
+#25 bus pinctrl@18800
+  memory 0xd0018800+0x100
+  memory 0xd0018c00+0x20
+  bus -> #7
+#26 unknown ethernet@30000
+  memory 0xd0030000+0x4000
+  bus -> #7
+  irq 0 -> #43 line 74 level-high <0x0 0x2a 0x4>
+#27 unknown mdio@32004
+  memory 0xd0032004+0x4
+  bus -> #7
+#28 unknown ethernet-switch@1
+  bus -> #27
+#29 unknown ethernet@40000 [disabled]
+  memory 0xd0040000+0x4000
+  bus -> #7
+  irq 0 -> #43 line 77 level-high <0x0 0x2d 0x4>
+#30 unknown usb@58000
+  memory 0xd0058000+0x4000
+  bus -> #7
+  irq 0 -> #43 line 35 level-high <0x0 0x3 0x4>
+#31 unknown phy@5d000
+  memory 0xd005d000+0x800
+  bus -> #7
+#32 unknown system-controller@5d800
+  memory 0xd005d800+0x800
+  bus -> #7
+#33 unknown usb@5e000
+  memory 0xd005e000+0x1000
+  bus -> #7
+  irq 0 -> #43 line 49 level-high <0x0 0x11 0x4>
+#34 unknown phy@5f000
+  memory 0xd005f000+0x800
+  bus -> #7
+#35 unknown system-controller@5f800
+  memory 0xd005f800+0x800
+  bus -> #7
+#36 unknown xor@60900
+  memory 0xd0060900+0x100
+  memory 0xd0060b00+0x100
+  bus -> #7
+#37 unknown crypto@90000
+  memory 0xd0090000+0x20000
+  bus -> #7
+  irq 0 -> #43 line 52 level-high ring0 <0x0 0x14 0x4>
+  irq 1 -> #43 line 53 level-high ring1 <0x0 0x15 0x4>
+  irq 2 -> #43 line 54 level-high ring2 <0x0 0x16 0x4>
+  irq 3 -> #43 line 55 level-high ring3 <0x0 0x17 0x4>
+  irq 4 -> #43 line 56 level-high eip <0x0 0x18 0x4>
+  irq 5 -> #43 line 51 level-high mem <0x0 0x13 0x4>
+#38 unknown mailbox@b0000
+  memory 0xd00b0000+0x100
+  bus -> #7
+  irq 0 -> #43 line 50 level-high <0x0 0x12 0x4>
+#39 unknown mmc@d0000
+  memory 0xd00d0000+0x300
+  memory 0xd001e808+0x4
+  bus -> #7
+  irq 0 -> #43 line 57 level-high <0x0 0x19 0x4>
+#40 unknown mmc@d8000 [disabled]
+  memory 0xd00d8000+0x300
+  memory 0xd0017808+0x4
+  bus -> #7
+  irq 0 -> #43 line 58 level-high <0x0 0x1a 0x4>
+#41 unknown mmccard@0 [disabled]
+  bus -> #40
+#42 unknown sata@e0000
+  memory 0xd00e0000+0x178
+  bus -> #7
+  irq 0 -> #43 line 59 level-high <0x0 0x1b 0x4>
+#43 gic-v3 interrupt-controller@1d00000
+  memory 0xd1d00000+0x10000
+  memory 0xd1d40000+0x40000
+  memory 0xd1d80000+0x2000
+  memory 0xd1d90000+0x2000
+  memory 0xd1da0000+0x20000
+  bus -> #7
+  irq 0 -> #43 line 25 level-high <0x1 0x9 0x4>
+#44 unknown pcie@d0070000
+  memory 0xd0070000+0x20000
+  bus -> #6
+  irq 0 -> #43 line 61 level-high <0x0 0x1d 0x4>
+  msi 0 -> #44
+#45 unknown armada-3700-rwtm
+  bus -> #0
+#46 unknown regulator
+  bus -> #0
+#47 unknown gpio-led2 [disabled]
+  bus -> #0
+order: 0 3 1 2 6 7 8 9 12 13 14 15 17 18 19 20
+order: 21 22 23 24 25 27 28 29 31 32 34 35 36 40 41 43
+order: 4 5 10 11 16 26 30 33 37 38 39 42 44 45 46 47
+fault: overlapping registers #15 #16 node 0x9d8 0xd0012010
+fault: overlapping registers #26 #27 node 0x16f8 0xd0032004
+unread clocks: 21
+unread clock-names: 4
+unread pinctrl-*: 10
+unread *-supply: 1
+unread *-gpios: 4
+unread phys: 4

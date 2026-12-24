@@ -1,0 +1,46 @@
+source: acpi
+console: #10 uart@9000000
+cpu 0: #2
+cpu 1: #3
+cpu 2: #4
+cpu 3: #5
+#0 bus /
+#1 psci hvc psci
+  bus -> #0
+#2 cpu cpu@0
+  id 0x0 uid 0 startable features 0x0
+  bus -> #0
+  started-by -> #1
+#3 cpu cpu@1
+  id 0x1 uid 1 startable features 0x0
+  bus -> #0
+  started-by -> #1
+#4 cpu cpu@2
+  id 0x2 uid 2 startable features 0x0
+  bus -> #0
+  started-by -> #1
+#5 cpu cpu@3
+  id 0x3 uid 3 startable features 0x0
+  bus -> #0
+  started-by -> #1
+#6 gic-v3 gic@8000000
+  memory 0x8000000+0x10000
+  memory 0x80a0000+0xf60000
+  bus -> #0
+#7 gic-its its@8080000
+  memory 0x8080000+0x20000
+  bus -> #0
+#8 arm-timer timer
+  bus -> #0
+  irq 0 -> #6 line 29 level-high sec-phys
+  irq 1 -> #6 line 30 level-high phys
+  irq 2 -> #6 line 27 level-high virt
+  irq 3 -> #6 line 26 level-high hyp-phys
+#9 pci-host pcie@4010000000
+  memory 0x4010000000+0x10000000
+  bus -> #0
+#10 pl011 uart@9000000
+  memory 0x9000000+0x1000
+  bus -> #0
+  irq 0 -> #6 line 33 level-high
+order: 0 1 2 3 4 5 6 7 8 9 10

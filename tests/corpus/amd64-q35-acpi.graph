@@ -1,0 +1,49 @@
+source: acpi
+console: #11 console
+cpu 0: #3
+cpu 1: #4
+cpu 2: #5
+cpu 3: #6
+8259 controllers
+old line 0: line 2 edge-rising
+old line 5: line 5 level-high
+old line 9: line 9 level-high
+old line 10: line 10 level-high
+old line 11: line 11 level-high
+nmi: every cpu pin 1 edge-rising
+#0 bus /
+#1 local-apic lapic@fee00000
+  memory 0xfee00000+0x1000
+  bus -> #0
+#2 local-apic-timer lapic-timer
+  bus -> #0
+  irq 0 -> #1 no line as-is
+#3 cpu cpu@0
+  id 0x0 uid 0 startable features 0x0
+  bus -> #0
+#4 cpu cpu@1
+  id 0x1 uid 1 startable features 0x0
+  bus -> #0
+#5 cpu cpu@2
+  id 0x2 uid 2 startable features 0x0
+  bus -> #0
+#6 cpu cpu@3
+  id 0x3 uid 3 startable features 0x0
+  bus -> #0
+#7 io-apic base 0 ioapic@fec00000
+  memory 0xfec00000+0x1000
+  bus -> #0
+#8 hpet hpet@fed00000
+  memory 0xfed00000+0x400
+  bus -> #0
+#9 pci-host pcie@e0000000
+  memory 0xe0000000+0x10000000
+  bus -> #0
+#10 pm-timer 24-bit pm-timer
+  ports 0x608+4
+  bus -> #0
+#11 ns16550 stride 1 width 1 console
+  ports 0x3f8+8
+  bus -> #0
+  irq 0 -> #7 line 4 edge-rising
+order: 0 1 2 3 4 5 6 7 8 9 10 11

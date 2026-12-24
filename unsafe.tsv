@@ -20,6 +20,7 @@ foundation/Late.swift	11
 foundation/Panic.swift	4
 foundation/Ref.swift	8
 foundation/SpinLock.swift	4
+foundation/Table.swift	30
 foundation/Text.swift	1
 image/ArchTest+AMD64.swift	15
 image/ArchTest+ARM64.swift	9

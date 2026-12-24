@@ -1,0 +1,207 @@
+source: devicetree
+console: #40 pl011@9000000
+cpu 0: #46
+cpu 1: #47
+cpu 2: #48
+cpu 3: #49
+#0 bus /
+#1 psci hvc psci
+  bus -> #0
+#2 bus platform-bus@c000000
+  bus -> #0
+#3 unknown fw-cfg@9020000
+  memory 0x9020000+0x18
+  bus -> #0
+#4 unknown virtio_mmio@a000000
+  memory 0xa000000+0x200
+  bus -> #0
+  irq 0 -> #42 line 48 edge-rising <0x0 0x10 0x1>
+#5 unknown virtio_mmio@a000200
+  memory 0xa000200+0x200
+  bus -> #0
+  irq 0 -> #42 line 49 edge-rising <0x0 0x11 0x1>
+#6 unknown virtio_mmio@a000400
+  memory 0xa000400+0x200
+  bus -> #0
+  irq 0 -> #42 line 50 edge-rising <0x0 0x12 0x1>
+#7 unknown virtio_mmio@a000600
+  memory 0xa000600+0x200
+  bus -> #0
+  irq 0 -> #42 line 51 edge-rising <0x0 0x13 0x1>
+#8 unknown virtio_mmio@a000800
+  memory 0xa000800+0x200
+  bus -> #0
+  irq 0 -> #42 line 52 edge-rising <0x0 0x14 0x1>
+#9 unknown virtio_mmio@a000a00
+  memory 0xa000a00+0x200
+  bus -> #0
+  irq 0 -> #42 line 53 edge-rising <0x0 0x15 0x1>
+#10 unknown virtio_mmio@a000c00
+  memory 0xa000c00+0x200
+  bus -> #0
+  irq 0 -> #42 line 54 edge-rising <0x0 0x16 0x1>
+#11 unknown virtio_mmio@a000e00
+  memory 0xa000e00+0x200
+  bus -> #0
+  irq 0 -> #42 line 55 edge-rising <0x0 0x17 0x1>
+#12 unknown virtio_mmio@a001000
+  memory 0xa001000+0x200
+  bus -> #0
+  irq 0 -> #42 line 56 edge-rising <0x0 0x18 0x1>
+#13 unknown virtio_mmio@a001200
+  memory 0xa001200+0x200
+  bus -> #0
+  irq 0 -> #42 line 57 edge-rising <0x0 0x19 0x1>
+#14 unknown virtio_mmio@a001400
+  memory 0xa001400+0x200
+  bus -> #0
+  irq 0 -> #42 line 58 edge-rising <0x0 0x1a 0x1>
+#15 unknown virtio_mmio@a001600
+  memory 0xa001600+0x200
+  bus -> #0
+  irq 0 -> #42 line 59 edge-rising <0x0 0x1b 0x1>
+#16 unknown virtio_mmio@a001800
+  memory 0xa001800+0x200
+  bus -> #0
+  irq 0 -> #42 line 60 edge-rising <0x0 0x1c 0x1>
+#17 unknown virtio_mmio@a001a00
+  memory 0xa001a00+0x200
+  bus -> #0
+  irq 0 -> #42 line 61 edge-rising <0x0 0x1d 0x1>
+#18 unknown virtio_mmio@a001c00
+  memory 0xa001c00+0x200
+  bus -> #0
+  irq 0 -> #42 line 62 edge-rising <0x0 0x1e 0x1>
+#19 unknown virtio_mmio@a001e00
+  memory 0xa001e00+0x200
+  bus -> #0
+  irq 0 -> #42 line 63 edge-rising <0x0 0x1f 0x1>
+#20 unknown virtio_mmio@a002000
+  memory 0xa002000+0x200
+  bus -> #0
+  irq 0 -> #42 line 64 edge-rising <0x0 0x20 0x1>
+#21 unknown virtio_mmio@a002200
+  memory 0xa002200+0x200
+  bus -> #0
+  irq 0 -> #42 line 65 edge-rising <0x0 0x21 0x1>
+#22 unknown virtio_mmio@a002400
+  memory 0xa002400+0x200
+  bus -> #0
+  irq 0 -> #42 line 66 edge-rising <0x0 0x22 0x1>
+#23 unknown virtio_mmio@a002600
+  memory 0xa002600+0x200
+  bus -> #0
+  irq 0 -> #42 line 67 edge-rising <0x0 0x23 0x1>
+#24 unknown virtio_mmio@a002800
+  memory 0xa002800+0x200
+  bus -> #0
+  irq 0 -> #42 line 68 edge-rising <0x0 0x24 0x1>
+#25 unknown virtio_mmio@a002a00
+  memory 0xa002a00+0x200
+  bus -> #0
+  irq 0 -> #42 line 69 edge-rising <0x0 0x25 0x1>
+#26 unknown virtio_mmio@a002c00
+  memory 0xa002c00+0x200
+  bus -> #0
+  irq 0 -> #42 line 70 edge-rising <0x0 0x26 0x1>
+#27 unknown virtio_mmio@a002e00
+  memory 0xa002e00+0x200
+  bus -> #0
+  irq 0 -> #42 line 71 edge-rising <0x0 0x27 0x1>
+#28 unknown virtio_mmio@a003000
+  memory 0xa003000+0x200
+  bus -> #0
+  irq 0 -> #42 line 72 edge-rising <0x0 0x28 0x1>
+#29 unknown virtio_mmio@a003200
+  memory 0xa003200+0x200
+  bus -> #0
+  irq 0 -> #42 line 73 edge-rising <0x0 0x29 0x1>
+#30 unknown virtio_mmio@a003400
+  memory 0xa003400+0x200
+  bus -> #0
+  irq 0 -> #42 line 74 edge-rising <0x0 0x2a 0x1>
+#31 unknown virtio_mmio@a003600
+  memory 0xa003600+0x200
+  bus -> #0
+  irq 0 -> #42 line 75 edge-rising <0x0 0x2b 0x1>
+#32 unknown virtio_mmio@a003800
+  memory 0xa003800+0x200
+  bus -> #0
+  irq 0 -> #42 line 76 edge-rising <0x0 0x2c 0x1>
+#33 unknown virtio_mmio@a003a00
+  memory 0xa003a00+0x200
+  bus -> #0
+  irq 0 -> #42 line 77 edge-rising <0x0 0x2d 0x1>
+#34 unknown virtio_mmio@a003c00
+  memory 0xa003c00+0x200
+  bus -> #0
+  irq 0 -> #42 line 78 edge-rising <0x0 0x2e 0x1>
+#35 unknown virtio_mmio@a003e00
+  memory 0xa003e00+0x200
+  bus -> #0
+  irq 0 -> #42 line 79 edge-rising <0x0 0x2f 0x1>
+#36 unknown gpio-keys
+  bus -> #0
+#37 unknown pl061@9030000
+  memory 0x9030000+0x1000
+  bus -> #0
+  irq 0 -> #42 line 39 level-high <0x0 0x7 0x4>
+#38 pci-host pcie@10000000
+  memory 0x4010000000+0x10000000
+  bus -> #0
+#39 unknown pl031@9010000
+  memory 0x9010000+0x1000
+  bus -> #0
+  irq 0 -> #42 line 34 level-high <0x0 0x2 0x4>
+#40 pl011 pl011@9000000
+  memory 0x9000000+0x1000
+  bus -> #0
+  irq 0 -> #42 line 33 level-high <0x0 0x1 0x4>
+#41 unknown pmu
+  bus -> #0
+  irq 0 -> #42 line 23 level-high <0x1 0x7 0x4>
+#42 gic-v3 intc@8000000
+  memory 0x8000000+0x10000
+  memory 0x80a0000+0xf60000
+  bus -> #0
+#43 gic-its its@8080000
+  memory 0x8080000+0x20000
+  bus -> #42
+#44 unknown flash@0
+  memory 0x0+0x4000000
+  memory 0x4000000+0x4000000
+  bus -> #0
+#45 unknown cpu-map
+  bus -> #0
+#46 cpu cpu@0
+  id 0x0 uid 0 startable features 0x0
+  bus -> #0
+  started-by -> #1
+#47 cpu cpu@1
+  id 0x1 uid 0 startable features 0x0
+  bus -> #0
+  started-by -> #1
+#48 cpu cpu@2
+  id 0x2 uid 0 startable features 0x0
+  bus -> #0
+  started-by -> #1
+#49 cpu cpu@3
+  id 0x3 uid 0 startable features 0x0
+  bus -> #0
+  started-by -> #1
+#50 arm-timer timer
+  bus -> #0
+  irq 0 -> #42 line 29 level-high sec-phys <0x1 0xd 0x4>
+  irq 1 -> #42 line 30 level-high phys <0x1 0xe 0x4>
+  irq 2 -> #42 line 27 level-high virt <0x1 0xb 0x4>
+  irq 3 -> #42 line 26 level-high hyp-phys <0x1 0xa 0x4>
+#51 unknown apb-pclk
+  bus -> #0
+order: 0 1 2 3 36 38 42 4 5 6 7 8 9 10 11 12
+order: 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28
+order: 29 30 31 32 33 34 35 37 39 40 41 43 44 45 46 47
+order: 48 49 50 51
+unread clocks: 3
+unread clock-names: 3
+unread *-gpios: 1
+unread msi-map: 1

@@ -16,7 +16,7 @@ let usage = """
                (--check: only compare)
       probe    check what the designs assume about the compiler (--only <text>: some probes)
       test     build, then test the tools, the model checker, the build checks, the probes,
-               a boot and the ways a kernel panics
+               a boot and the ways a kernel panics (--long: fuzz the parsers for a minute)
       clean    delete the build trees
 
     With no ISA named, a command covers all three. <script> is a file for /bin/sh, named
@@ -52,6 +52,10 @@ let usage = """
             arguments.remove(at: index)
         }
         if command == "abi", !arguments.isEmpty { throw Failure(message: "abi always covers every ISA") }
+        if command == "test", let index = arguments.firstIndex(of: "--long") {
+            setenv("KANE_FUZZ_SECONDS", "60", 1)
+            arguments.remove(at: index)
+        }
         var script = "tests/oracle/shell.sh"
         if command == "oracle" || command == "compare", let first = arguments.first, ISA(rawValue: first) == nil {
             script = arguments.removeFirst()
@@ -95,6 +99,7 @@ let usage = """
         case "test":
             try execute("swift", ["test", "--quiet", "--package-path", "tools", "--scratch-path", "build/tools"])
             try execute("swift", ["test", "--quiet", "--package-path", "foundation", "--scratch-path", "build/foundation"])
+            try execute("swift", ["test", "--quiet", "--package-path", "machine", "--scratch-path", "build/machine"])
             try execute("swift", ["test", "--quiet", "--package-path", "arch", "--scratch-path", "build/arch"])
             try execute("swift", ["test", "--quiet", "--package-path", "check", "--scratch-path", "build/check"])
             try execute("swift", ["test", "--quiet", "--package-path", "core", "--scratch-path", "build/core"])

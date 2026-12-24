@@ -1,0 +1,126 @@
+source: devicetree
+console: #18 serial@10000000
+cpu 0: #4
+cpu 1: #6
+cpu 2: #8
+cpu 3: #10
+clock timebase: 10000000
+#0 bus /
+#1 unknown poweroff
+  bus -> #0
+#2 unknown reboot
+  bus -> #0
+#3 bus platform-bus@4000000
+  bus -> #0
+#4 cpu cpu@0
+  id 0x0 uid 0 startable features 0x1fffff
+  bus -> #0
+  started-by -> #31
+#5 riscv-intc interrupt-controller
+  bus -> #4
+#6 cpu cpu@1
+  id 0x1 uid 0 startable features 0x1fffff
+  bus -> #0
+  started-by -> #31
+#7 riscv-intc interrupt-controller
+  bus -> #6
+#8 cpu cpu@2
+  id 0x2 uid 0 startable features 0x1fffff
+  bus -> #0
+  started-by -> #31
+#9 riscv-intc interrupt-controller
+  bus -> #8
+#10 cpu cpu@3
+  id 0x3 uid 0 startable features 0x1fffff
+  bus -> #0
+  started-by -> #31
+#11 riscv-intc interrupt-controller
+  bus -> #10
+#12 unknown cpu-map
+  bus -> #0
+#13 unknown pmu
+  bus -> #0
+#14 unknown fw-cfg@10100000
+  memory 0x10100000+0x18
+  bus -> #0
+#15 unknown flash@20000000
+  memory 0x20000000+0x2000000
+  memory 0x22000000+0x2000000
+  bus -> #0
+#16 bus soc
+  bus -> #0
+#17 unknown rtc@101000
+  memory 0x101000+0x1000
+  bus -> #16
+  irq 0 -> #28 line 11 as-is <0xb>
+#18 ns16550 stride 1 width 1 serial@10000000
+  memory 0x10000000+0x100
+  bus -> #16
+  irq 0 -> #28 line 10 as-is <0xa>
+#19 unknown test@100000
+  memory 0x100000+0x1000
+  bus -> #16
+#20 unknown virtio_mmio@10008000
+  memory 0x10008000+0x1000
+  bus -> #16
+  irq 0 -> #28 line 8 as-is <0x8>
+#21 unknown virtio_mmio@10007000
+  memory 0x10007000+0x1000
+  bus -> #16
+  irq 0 -> #28 line 7 as-is <0x7>
+#22 unknown virtio_mmio@10006000
+  memory 0x10006000+0x1000
+  bus -> #16
+  irq 0 -> #28 line 6 as-is <0x6>
+#23 unknown virtio_mmio@10005000
+  memory 0x10005000+0x1000
+  bus -> #16
+  irq 0 -> #28 line 5 as-is <0x5>
+#24 unknown virtio_mmio@10004000
+  memory 0x10004000+0x1000
+  bus -> #16
+  irq 0 -> #28 line 4 as-is <0x4>
+#25 unknown virtio_mmio@10003000
+  memory 0x10003000+0x1000
+  bus -> #16
+  irq 0 -> #28 line 3 as-is <0x3>
+#26 unknown virtio_mmio@10002000
+  memory 0x10002000+0x1000
+  bus -> #16
+  irq 0 -> #28 line 2 as-is <0x2>
+#27 unknown virtio_mmio@10001000
+  memory 0x10001000+0x1000
+  bus -> #16
+  irq 0 -> #28 line 1 as-is <0x1>
+#28 plic interrupt-controller@c000000
+  memory 0xc000000+0x600000
+  bus -> #16
+  irq 0 -> #5 line 11 as-is <0xb>
+  irq 1 -> #5 line 9 as-is <0x9>
+  irq 2 -> #7 line 11 as-is <0xb>
+  irq 3 -> #7 line 9 as-is <0x9>
+  irq 4 -> #9 line 11 as-is <0xb>
+  irq 5 -> #9 line 9 as-is <0x9>
+  irq 6 -> #11 line 11 as-is <0xb>
+  irq 7 -> #11 line 9 as-is <0x9>
+#29 unknown clint@2000000
+  memory 0x2000000+0x10000
+  bus -> #16
+  irq 0 -> #5 line 3 as-is <0x3>
+  irq 1 -> #5 line 7 as-is <0x7>
+  irq 2 -> #7 line 3 as-is <0x3>
+  irq 3 -> #7 line 7 as-is <0x7>
+  irq 4 -> #9 line 3 as-is <0x3>
+  irq 5 -> #9 line 7 as-is <0x7>
+  irq 6 -> #11 line 3 as-is <0x3>
+  irq 7 -> #11 line 7 as-is <0x7>
+#30 pci-host pci@30000000
+  memory 0x30000000+0x10000000
+  bus -> #16
+#31 sbi sbi
+  bus -> #0
+#32 sbi-timer sbi-timer
+  bus -> #0
+order: 0 1 2 3 5 7 9 11 12 13 14 15 16 19 28 17
+order: 18 20 21 22 23 24 25 26 27 29 30 31 4 6 8 10
+order: 32

@@ -1,0 +1,312 @@
+source: devicetree
+console: #21 serial@12000
+cpu 0: #67
+cpu 1: #68
+#0 bus /
+#1 unknown pmu
+  bus -> #0
+  irq 0 -> #31 no line as-is <0x3>
+#2 bus soc
+  bus -> #0
+#3 unknown bootrom
+  memory 0xfff00000+0x200000
+  bus -> #2
+#4 unknown devbus-bootcs [disabled]
+  memory 0xf1010400+0x8
+  bus -> #2
+#5 unknown devbus-cs0 [disabled]
+  memory 0xf1010408+0x8
+  bus -> #2
+#6 unknown devbus-cs1 [disabled]
+  memory 0xf1010410+0x8
+  bus -> #2
+#7 unknown devbus-cs2 [disabled]
+  memory 0xf1010418+0x8
+  bus -> #2
+#8 unknown devbus-cs3 [disabled]
+  memory 0xf1010420+0x8
+  bus -> #2
+#9 bus internal-regs
+  bus -> #2
+#10 unknown sdramc@1400
+  memory 0xf1001400+0x500
+  bus -> #9
+#11 unknown cache-controller@8000
+  memory 0xf1008000+0x1000
+  bus -> #9
+#12 unknown scu@c000
+  memory 0xf100c000+0x58
+  bus -> #9
+#13 unknown timer@c200
+  memory 0xf100c200+0x20
+  bus -> #9
+  irq 0 -> #15 no line as-is <0x1 0xb 0x301>
+#14 unknown timer@c600
+  memory 0xf100c600+0x20
+  bus -> #9
+  irq 0 -> #15 no line as-is <0x1 0xd 0x301>
+#15 unknown interrupt-controller@d000
+  memory 0xf100d000+0x1000
+  memory 0xf100c100+0x100
+  bus -> #9
+#16 unknown i2c@11000
+  memory 0xf1011000+0x20
+  bus -> #9
+  irq 0 -> #15 no line as-is <0x0 0x2 0x4>
+#17 unknown pca9555@20
+  bus -> #16
+  irq 0 -> #24 no line as-is <0x12 0x8>
+#18 unknown pca9555@21
+  bus -> #16
+  irq 0 -> #24 no line as-is <0x12 0x8>
+#19 unknown eeprom@57
+  bus -> #16
+#20 unknown i2c@11100 [disabled]
+  memory 0xf1011100+0x20
+  bus -> #9
+  irq 0 -> #15 no line as-is <0x0 0x3 0x4>
+#21 ns16550 stride 4 width 1 serial@12000
+  memory 0xf1012000+0x100
+  bus -> #9
+  irq 0 -> #15 no line as-is <0x0 0xc 0x4>
+#22 ns16550 stride 4 width 1 serial@12100 [disabled]
+  memory 0xf1012100+0x100
+  bus -> #9
+  irq 0 -> #15 no line as-is <0x0 0xd 0x4>
+#23 unknown pinctrl@18000
+  memory 0xf1018000+0x20
+  bus -> #9
+#24 unknown gpio@18100
+  memory 0xf1018100+0x40 gpio
+  memory 0xf10181c0+0x8 pwm
+  bus -> #9
+  irq 0 -> #15 no line as-is <0x0 0x35 0x4>
+  irq 1 -> #15 no line as-is <0x0 0x36 0x4>
+  irq 2 -> #15 no line as-is <0x0 0x37 0x4>
+  irq 3 -> #15 no line as-is <0x0 0x38 0x4>
+#25 unknown gpio@18140
+  memory 0xf1018140+0x40 gpio
+  memory 0xf10181c8+0x8 pwm
+  bus -> #9
+  irq 0 -> #15 no line as-is <0x0 0x3a 0x4>
+  irq 1 -> #15 no line as-is <0x0 0x3b 0x4>
+  irq 2 -> #15 no line as-is <0x0 0x3c 0x4>
+  irq 3 -> #15 no line as-is <0x0 0x3d 0x4>
+#26 unknown system-controller@18200
+  memory 0xf1018200+0x100
+  bus -> #9
+#27 unknown clock-gating-control@18220
+  memory 0xf1018220+0x4
+  bus -> #9
+#28 unknown phy@18300
+  memory 0xf1018300+0x100 comphy
+  memory 0xf1018460+0x4 conf
+  bus -> #9
+#29 unknown mvebu-sar@18600
+  memory 0xf1018600+0x4
+  bus -> #9
+#30 unknown mbus-controller@20000
+  memory 0xf1020000+0x100
+  memory 0xf1020180+0x20
+  memory 0xf1020250+0x8
+  bus -> #9
+#31 unknown interrupt-controller@20a00
+  memory 0xf1020a00+0x2d0
+  memory 0xf1021070+0x58
+  bus -> #9
+  irq 0 -> #15 no line as-is <0x1 0xf 0x4>
+#32 unknown timer@20300
+  memory 0xf1020300+0x30
+  memory 0xf1021040+0x30
+  bus -> #9
+  irq 0 -> #15 no line as-is <0x0 0x8 0x4>
+  irq 1 -> #15 no line as-is <0x0 0x9 0x4>
+  irq 2 -> #15 no line as-is <0x0 0xa 0x4>
+  irq 3 -> #15 no line as-is <0x0 0xb 0x4>
+  irq 4 -> #31 no line as-is <0x5>
+  irq 5 -> #31 no line as-is <0x6>
+#33 unknown watchdog@20300
+  memory 0xf1020300+0x34
+  memory 0xf1020704+0x4
+  memory 0xf1018260+0x4
+  bus -> #9
+  irq 0 -> #15 no line as-is <0x0 0x40 0x4>
+  irq 1 -> #15 no line as-is <0x0 0x9 0x4>
+#34 unknown cpurst@20800
+  memory 0xf1020800+0x10
+  bus -> #9
+#35 unknown mpcore-soc-ctrl@20d20
+  memory 0xf1020d20+0x6c
+  bus -> #9
+#36 unknown coherency-fabric@21010
+  memory 0xf1021010+0x1c
+  bus -> #9
+#37 unknown pmsu@22000
+  memory 0xf1022000+0x1000
+  bus -> #9
+#38 unknown ethernet@70000
+  memory 0xf1070000+0x4000
+  bus -> #9
+  irq 0 -> #31 no line as-is <0x8>
+#39 unknown ethernet@30000
+  memory 0xf1030000+0x4000
+  bus -> #9
+  irq 0 -> #31 no line as-is <0xa>
+#40 unknown ethernet@34000 [disabled]
+  memory 0xf1034000+0x4000
+  bus -> #9
+  irq 0 -> #31 no line as-is <0xc>
+#41 unknown usb@58000
+  memory 0xf1058000+0x500
+  bus -> #9
+  irq 0 -> #15 no line as-is <0x0 0x12 0x4>
+#42 unknown xor@60800
+  memory 0xf1060800+0x100
+  memory 0xf1060a00+0x100
+  bus -> #9
+#43 unknown xor@60900
+  memory 0xf1060900+0x100
+  memory 0xf1060b00+0x100
+  bus -> #9
+#44 unknown mdio@72004
+  memory 0xf1072004+0x4
+  bus -> #9
+#45 unknown crypto@90000
+  memory 0xf1090000+0x10000 regs
+  bus -> #9
+  irq 0 -> #15 no line as-is <0x0 0x13 0x4>
+  irq 1 -> #15 no line as-is <0x0 0x14 0x4>
+#46 unknown rtc@a3800
+  memory 0xf10a3800+0x20 rtc
+  memory 0xf10184a0+0xc rtc-soc
+  bus -> #9
+  irq 0 -> #15 no line as-is <0x0 0x15 0x4>
+#47 unknown sata@a8000
+  memory 0xf10a8000+0x2000
+  bus -> #9
+  irq 0 -> #15 no line as-is <0x0 0x1a 0x4>
+#48 unknown bm@c8000
+  memory 0xf10c8000+0xac
+  bus -> #9
+#49 unknown sata@e0000
+  memory 0xf10e0000+0x2000
+  bus -> #9
+  irq 0 -> #15 no line as-is <0x0 0x1c 0x4>
+#50 unknown clock@e4250
+  memory 0xf10e4250+0xc
+  bus -> #9
+#51 unknown thermal@e8078
+  memory 0xf10e4078+0x4
+  memory 0xf10e4070+0x8
+  bus -> #9
+#52 unknown nand-controller@d0000 [disabled]
+  memory 0xf10d0000+0x54
+  bus -> #9
+  irq 0 -> #15 no line as-is <0x0 0x54 0x4>
+#53 unknown sdhci@d8000
+  memory 0xf10d8000+0x1000 sdhci
+  memory 0xf10dc000+0x100 mbus
+  memory 0xf1018454+0x4 conf-sdio3
+  bus -> #9
+  irq 0 -> #15 no line as-is <0x0 0x19 0x4>
+#54 unknown audio-controller@e8000 [disabled]
+  memory 0xf10e8000+0x4000 i2s_regs
+  memory 0xf1018410+0xc pll_regs
+  memory 0xf1018204+0x4 soc_ctrl
+  bus -> #9
+  irq 0 -> #15 no line as-is <0x0 0x4b 0x4>
+#55 unknown usb3@f0000
+  memory 0xf10f0000+0x4000
+  memory 0xf10f4000+0x4000
+  bus -> #9
+  irq 0 -> #15 no line as-is <0x0 0x10 0x4>
+#56 unknown usb3@f8000
+  memory 0xf10f8000+0x4000
+  memory 0xf10fc000+0x4000
+  bus -> #9
+  irq 0 -> #15 no line as-is <0x0 0x11 0x4>
+#57 unknown sa-sram0
+  memory 0xf1100000+0x800
+  bus -> #2
+#58 unknown sa-sram1
+  memory 0xf1110000+0x800
+  bus -> #2
+#59 unknown bm-bppi
+  memory 0xf1200000+0x100000
+  bus -> #2
+#60 unknown spi@10600
+  memory 0xf1010600+0x50
+  bus -> #2
+  irq 0 -> #15 no line as-is <0x0 0x1 0x4>
+#61 unknown flash@0
+  bus -> #60
+#62 unknown spi@10680 [disabled]
+  memory 0xf1010680+0x50
+  bus -> #2
+  irq 0 -> #15 no line as-is <0x0 0x3f 0x4>
+#63 unknown pcie
+  bus -> #2
+  msi 0 -> #31
+#64 unknown gpio-fan
+  bus -> #2
+#65 unknown mainpll
+  bus -> #0
+#66 unknown oscillator
+  bus -> #0
+#67 cpu cpu@0
+  id 0x0 uid 0 not-startable features 0x0
+  bus -> #0
+#68 cpu cpu@1
+  id 0x1 uid 0 not-startable features 0x0
+  bus -> #0
+#69 unknown usb2_1_phy
+  bus -> #0
+#70 unknown usb3_phy
+  bus -> #0
+#71 unknown usb3-vbus
+  bus -> #0
+#72 unknown v5-vbus0
+  bus -> #0
+#73 unknown v5-vbus1
+  bus -> #0
+#74 unknown pwr-sata0
+  bus -> #0
+#75 unknown v5-sata0
+  bus -> #0
+#76 unknown v12-sata0
+  bus -> #0
+#77 unknown pwr-sata1
+  bus -> #0
+#78 unknown v5-sata1
+  bus -> #0
+#79 unknown v12-sata1
+  bus -> #0
+#80 unknown pwr-sata2
+  bus -> #0
+#81 unknown v5-sata2
+  bus -> #0
+#82 unknown v12-sata2
+  bus -> #0
+#83 unknown pwr-sata3
+  bus -> #0
+#84 unknown v5-sata3
+  bus -> #0
+#85 unknown v12-sata3
+  bus -> #0
+order: 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15
+order: 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31
+order: 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47
+order: 48 49 50 51 52 53 54 55 56 57 58 59 60 61 62 63
+order: 64 65 66 67 68 69 70 71 72 73 74 75 76 77 78 79
+order: 80 81 82 83 84 85
+fault: overlapping registers #26 #27 node 0x18bc 0xf1018220
+fault: overlapping registers #26 #33 node 0x18bc 0xf1018260
+fault: overlapping registers #32 #33 node 0x1d30 0xf1020300
+fault: overlapping registers #38 #44 node 0x2054 0xf1072004
+fault: no interrupt controller
+fault: no timer
+unread clocks: 42
+unread clock-names: 4
+unread pinctrl-*: 21
+unread *-supply: 15
+unread *-gpios: 1

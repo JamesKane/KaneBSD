@@ -10,6 +10,22 @@ The charter's guarantee is a comparison, so the main test method is a comparison
 - The same userland image boots on both kernels. Only `/boot/kernel` differs.
 - A test passes when both kernels give the same observable result. Where stock itself varies from run to run, the test states the allowed spread, measured on stock.
 
+### How a script runs on both
+
+`./kb oracle [script] [isa]` runs a script on stock. `./kb compare [script] [isa]` runs it on both kernels and reports the first line that differs. Scripts are in `tests/oracle/`.
+
+1. The stock installation is made into a disk: an EFI system partition with its `loader.efi`, and a UFS root. Our kernel, when it is the one under test, takes the place of `/boot/kernel/kernel`. QEMU keeps writes to the disk apart, so each run starts from the same one.
+2. The loader's environment names our script in `init_script`, and `/rescue/sh` in `init_shell`. FreeBSD's `init` then runs it before anything else, with only the root (read-only) and `/dev` mounted. No file of the installation is changed.
+3. The script's output goes to the serial console between two marker lines. Kernel messages are switched off meanwhile (`kern.consmute`), where the kernel can do that. What is between the markers, and the script's exit status, is the transcript.
+4. A panic, the debugger, a missing root or our kernel's halt ends the run at once, with the console's last lines.
+
+The oracle is stock in source, configuration (`GENERIC`, with its debugging options) and installation. It differs in these ways:
+
+- It is compiled by the host's Clang, not the one in FreeBSD's tree.
+- It has no compiler, 32-bit libraries, manual pages or test suite. The test suite is added when a milestone runs it.
+
+The first build of all three ISAs took 32 minutes on the development host (16 threads) and 16 GB of disk. After that, a short script on x86-64 takes about 10 seconds.
+
 A difference has three possible causes: our bug, a deliberate omission (charter), or stock's bug. The third goes into `../freebsd-bugs`, and the test records which behaviour we chose.
 
 ## The layers of testing
@@ -89,7 +105,6 @@ Each target board has a notebook in the repository: what was measured, what surp
 
 ## Open questions
 
-- Building the oracle on the development host for all three ISAs: how long, and how much of world is needed for the first milestones? `/rescue` alone may do for M2.
 - How large is the QEMU baseline of FreeBSD's suite on each ISA, and how long does it run?
 - Fuzzing the system-call surface itself, with a fuzzer that knows FreeBSD's calls. Which tool, and under what licence?
 - Continuous integration: where it runs, and which board farm.

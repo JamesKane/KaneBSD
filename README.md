@@ -39,10 +39,12 @@ It needs [swiftly](https://www.swift.org/install/) with the Swift that `.swift-v
 swiftly install      # once: the pinned Swift
 ./kb build           # the kernel, for amd64, arm64 and riscv64, into build/<isa>/
 ./kb boot            # build it and boot it in QEMU, through FreeBSD's loader
+./kb oracle          # build stock FreeBSD, and run a script on it
+./kb compare         # run a script on stock and on our kernel, and compare
 ./kb test            # the tools, the build checks, the compiler probes and a boot
 ```
 
-The first boot builds FreeBSD's loader from source, once for each ISA, at about 7 minutes each. `./kb help` lists the rest.
+The first boot builds FreeBSD's loader from source, at about 7 minutes for each ISA. The first `oracle` or `compare` builds the whole system, about 30 minutes and 16 GB for all three. `./kb help` lists the rest.
 
 ## Sources
 

@@ -8,11 +8,14 @@ let usage = """
       build    configure and build the kernel, with its build checks
       boot     build, then boot the kernel in QEMU through FreeBSD's loader.efi
       loader   build that loader from ../freebsd-src, when it is missing or old
+      oracle   build stock FreeBSD, when it is missing or old, and run <script> on it
+      compare  build, then run <script> on stock FreeBSD and on our kernel, and compare
       probe    check what the designs assume about the compiler (--only <text>: some probes)
       test     build, then test the tools, the build checks, the probes and a boot
       clean    delete the build trees
 
-    With no ISA named, a command covers all three.
+    With no ISA named, a command covers all three. <script> is a file for /bin/sh, named
+    before the ISAs. Without one it is tests/oracle/shell.sh.
     """
 
 @main struct Main {
@@ -38,6 +41,11 @@ let usage = """
             filter = arguments[index + 1]
             arguments.removeSubrange(index...index + 1)
         }
+        var script = "tests/oracle/shell.sh"
+        if command == "oracle" || command == "compare", let first = arguments.first, ISA(rawValue: first) == nil {
+            script = arguments.removeFirst()
+            guard FileManager.default.fileExists(atPath: script) else { throw Failure(message: "there is no script '\(script)'") }
+        }
         var isas = try arguments.map { name in
             guard let isa = ISA(rawValue: name) else { throw Failure(message: "'\(name)' is not an ISA\n\(usage)") }
             return isa
@@ -52,6 +60,14 @@ let usage = """
             try boot(isas)
         case "loader":
             for isa in isas { try FreeBSD(isa).buildLoaderIfNeeded() }
+        case "oracle":
+            for isa in isas {
+                let transcript = try Machine(isa: isa).run(script: script, kernel: nil, timeout: .seconds(600))
+                print("== \(isa), stock, exit status \(transcript.status)\n\(transcript.lines.joined(separator: "\n"))")
+            }
+        case "compare":
+            try build(isas)
+            for isa in isas { try compare(isa, script) }
         case "probe":
             for isa in isas { try configure(isa) }
             try probe(isas, only: filter)
@@ -89,6 +105,16 @@ let usage = """
                 timeout: .seconds(120))
             print("== \(isa) booted\n\(report)")
         }
+    }
+
+    static func compare(_ isa: ISA, _ script: String) throws {
+        let machine = Machine(isa: isa)
+        let stock = try machine.run(script: script, kernel: nil, timeout: .seconds(600))
+        let ours = try machine.run(script: script, kernel: "build/\(isa)/image/kernel", timeout: .seconds(600))
+        if let difference = ours.difference(from: stock) {
+            throw Failure(message: "\(isa): \(script) differs at \(difference)")
+        }
+        print("== \(isa): \(script) gives the same \(stock.lines.count) lines on both kernels")
     }
 
     static func probe(_ isas: [ISA], only filter: String?) throws {

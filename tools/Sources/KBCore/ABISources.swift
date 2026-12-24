@@ -162,6 +162,37 @@ public enum ABISources {
     }
 }
 
+extension ABISources {
+    /// The errors in the header's order. A name whose number came before is another name for it.
+    public static func errno(_ errors: [(name: String, value: UInt64)], header: String) -> String {
+        var names: [UInt64: String] = [:]
+        var cases = "", others = "", texts = ""
+        for (name, value) in errors {
+            if let first = names[value] {
+                others += "    public static var \(name): Errno { .\(first) }\n"
+                continue
+            }
+            names[value] = name
+            cases += "    case \(name) = \(value)\n"
+            texts += "        case .\(name): \"\(name)\"\n"
+        }
+        return heading("FreeBSD's error numbers, from \(header).") + """
+
+            /// Why something failed, as a program sees it. There is no zero: success is not an error.
+            /// The negative numbers of FreeBSD's kernel are not errors, and are not here.
+            public enum Errno: Int32, Error {
+            \(cases)
+            \(others)
+                public var name: StaticString {
+                    switch self {
+            \(texts)        }
+                }
+            }
+
+            """
+    }
+}
+
 extension ISA {
     var compilerMacro: String {
         switch self {

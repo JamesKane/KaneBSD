@@ -4,7 +4,9 @@ Each file states one fact about the pinned compiler that the designs depend on (
 
 A probe that expects a refusal is a limit we work around. Its failure is usually good news.
 
-The facts come from the guide in `../rust-to-swift-idioms`. The probes are written for this project.
+Some probes import the kernel's own `KernelFoundation`, and show what the compiler refuses to do with its types.
+
+Most facts come from the guide in `../rust-to-swift-idioms`. The probes are written for this project.
 
 ## Directives
 

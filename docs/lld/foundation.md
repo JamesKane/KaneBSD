@@ -1,18 +1,18 @@
 # LLD: `foundation`
 
-*Draft of 2026-12-24, for the owner's review. No code is written yet.* M0 step 6. High-level design: [01 Type discipline](../design/01-types.md), and [05](../design/05-execution.md#contexts-as-types) for contexts.
+*Accepted by the owner and built on 2026-12-24. [What the code changed](#what-the-code-changed) in the draft is at the end.* M0 step 6. High-level design: [01 Type discipline](../design/01-types.md), and [05](../design/05-execution.md#contexts-as-types) for contexts.
 
 **Purpose.** Fix the shapes that all later code is written against: how state is locked, how code proves what it may do, how objects are shared, how an open set of implementations is called, and how errors and text look. Changing one of them later means changing everything.
 
 ## What the experiment showed
 
-Run on 2026-12-24 with Swift 6.4.4 and the kernel's flags, on three ISAs at `-Onone` and `-Osize`. The lock, token, `Late` and method-table shapes were also compiled as two modules, as the kernel will use them. The locks were run on the build machine with four threads and four million updates. Nothing here has run in the kernel yet.
+Run on 2026-12-24 with Swift 6.4.4 and the kernel's flags, on three ISAs at `-Onone` and `-Osize`. The lock, token, `Late` and method-table shapes were also compiled as two modules, as the kernel will use them. The locks were run on the build machine with four threads and four million updates.
 
 | Question | Answer |
 |---|---|
 | Can a lock hold its value inline, with ordinary Swift? | **No, and nothing warns.** A value stored beside the lock word and changed through a cast pointer compiles. At `-Osize`, on all three ISAs, the function takes the lock, never writes the value, and releases it. The same lock passed the thread test on the build machine, so testing alone would not find this |
 | What does work? | Three forms, all correct: raw storage (`@_rawLayout`), storage made of public `Atomic`s, and a pointer to separate memory. The first two compile to the same number of instructions |
-| Do borrowed tokens stop code from sleeping under a spin lock? | **No.** The closure can capture the caller's `borrowing Sleepable` and use it. [05](../design/05-execution.md) is wrong on this point |
+| Do borrowed tokens stop code from sleeping under a spin lock? | **No.** The closure can capture the caller's `borrowing Sleepable` and use it. [05](../design/05-execution.md) was wrong on this point |
 | What does? | **Tokens passed `inout`.** The lock then holds the token exclusively while the closure runs, and using it inside is a compile error, also through a helper function. A token still costs no instruction |
 | How are global locks initialised? | **Lazily, through `swift_once`**, in every form that holds a value. An interrupt that arrives during that first use, and uses the same global, would wait for ever |
 | Is there a global that is not lazy? | Yes: one that holds an atomic address, with its initialiser marked `@inline(__always)`. Without that mark the same type is lazy |
@@ -23,14 +23,14 @@ Run on 2026-12-24 with Swift 6.4.4 and the kernel's flags, on three ISAs at `-On
 
 ## The module
 
-One Swift module, `Foundation`, in `foundation/`. It is below everything: `arch` imports it. It imports a C header for what needs an instruction: masking interrupts, and the pause in a spin loop. It also builds on the host, where the tests run.
+One Swift module, `KernelFoundation`, in `foundation/`. On the build machine Swift has a `Foundation` of its own. It is below everything: `arch` imports it. It imports a C header for what needs an instruction: masking interrupts, and the pause in a spin loop. It also builds on the host, where the tests run.
 
 ## Locks
 
 ```swift
 // [kernel] sketch
 public struct SpinLock<Value: ~Copyable>: ~Copyable {
-    public init(_ value: consuming Value, rank: LockRank)
+    public init(_ value: consuming Value)
     public borrowing func withLock<C: Context & ~Copyable, R: ~Copyable, E: Error>(
         _ context: inout C,
         _ body: (inout Value, inout Spinning) throws(E) -> R) throws(E) -> R
@@ -41,7 +41,7 @@ public struct SpinLock<Value: ~Copyable>: ~Copyable {
 - Interrupts are masked while the lock is held, and restored to what they were. FreeBSD's spin mutexes do the same.
 - It is a test-and-test-and-set lock. Fairness is measured in M1, when there are several CPUs, and the interface does not change with it.
 - `body` receives a `Spinning` token, with which it can take another spin lock.
-- `rank` is checked in debug builds. The checker needs to know the current CPU, so it arrives in M1 with `threads`.
+- A lock's rank, and the debug check of it, need to know the current CPU. They arrive together in M1, with `threads`.
 - Locks that sleep, and shared-exclusive ones, take `inout Sleepable` and lend it to their closure again. They need a scheduler, and belong to `threads` too.
 
 **Where the value lives.** In a `Cell`, internal to this module, which declares raw storage with `@_rawLayout`. Its address is used only inside `withUnsafePointer(to:)`. Swift's own `Atomic` is built on the same attribute. No other type uses it, and when SE-0556's `Cell` ships, this one is replaced.
@@ -50,7 +50,7 @@ public struct SpinLock<Value: ~Copyable>: ~Copyable {
 
 ```swift
 let processes = Late<SpinLock<ProcessTable>>()     // static: one word, zero
-try processes.start(SpinLock(ProcessTable(), rank: .processTable))
+try processes.start(SpinLock(ProcessTable()))
 processes.value.withLock(&context) { table, _ in … }
 ```
 
@@ -60,7 +60,7 @@ processes.value.withLock(&context) { table, _ in … }
 - A global that is a plain number or an `Atomic` needs none of this: it is static already.
 - `start` allocates. Until M1 has the kernel's zones, a small fixed area serves those requests.
 
-A build check refuses a call to `swift_once` in kernel code. It joins the checks of step 7.
+A build check refuses a global that is made at its first use (`cmake/CheckLazyGlobals.cmake`).
 
 ## Contexts
 
@@ -131,7 +131,7 @@ log("nvme\(unit): timeout at \(hex: address)")
 
 - The line is built in a fixed buffer of 120 bytes on the stack, and then handed on whole, so lines from two CPUs do not mix. A longer line is cut, and ends in `…`.
 - Numbers, `hex:`, static text, byte spans and `Errno` can be interpolated. A type of ours adds itself with an extension. Bytes from outside have control characters replaced.
-- It replaces the `TextOutput` protocol of [01](../design/01-types.md#text). `EarlyConsole` becomes one receiver, and M1's message buffer the next.
+- It replaces the `TextOutput` protocol of [01](../design/01-types.md#text). The early console is one receiver, and M1's message buffer the next.
 
 ## Tests
 
@@ -147,24 +147,25 @@ log("nvme\(unit): timeout at \(hex: address)")
 3. `RefCount`, `Ref`, and the method table shape with one example in the tests.
 4. The boot test, and the changes to the high-level designs below.
 
-**Done when** the tests above pass on three ISAs, and putting back the inline value, a borrowed token and a lazy global each fail a probe or the build.
+**Done when** (*all of it is, 2026-12-24*) the tests above pass on three ISAs, and putting back the inline value, a borrowed token and a lazy global each fail a probe or the build.
 
-## For the owner to decide
+## What the owner decided
 
-1. **Accept `RawLayout` as a third experimental feature**, for one file of this module. Recommended. The alternatives need no experimental feature:
+1. **`RawLayout` is accepted as a third experimental feature**, for one file of this module. The alternatives need no experimental feature:
    - *Storage made of public `Atomic`s.* The code is as good, but each lock must state its size in words by hand, `SpinLock<Table, 4>`, and a wrong one is found only when it runs.
-   - *A pointer to separate memory*, as [01](../design/01-types.md#locks) says today. It costs an allocation for each lock and a load for each use, in every vnode and every socket.
-2. **Pass tokens `inout`** instead of `borrowing`. Recommended: without it, the rule against sleeping under a spin lock is not enforced.
-
-## Changes to the high-level designs
-
-Made when this is accepted:
-
-- [01](../design/01-types.md): `RawLayout` in the flags, the Locks section, method tables, Text, and the token row.
-- [04](../design/04-power.md), [05](../design/05-execution.md), [07](../design/07-lifetimes.md), [08](../design/08-drivers.md): `borrowing Sleepable` becomes `inout Sleepable`.
-- [14](../design/14-verification.md) and the roadmap: the check for `swift_once`.
+   - *A pointer to separate memory*, as [01](../design/01-types.md#locks) said before. It costs an allocation for each lock and a load for each use, in every vnode and every socket.
+2. **Tokens are passed `inout`** instead of `borrowing`. Without it, the rule against sleeping under a spin lock is not enforced.
 
 ## Left out
 
 - Locks that sleep, lock ranks, wait queues and `Pinned` (`threads`, M1). Epochs (M5).
 - Collections beyond Swift's own, until something needs one.
+
+## What the code changed
+
+- **The check for lazy globals looks at optimised SIL, not at the linked kernel.** The compiler often inlines `swift_once`, and then the kernel has no symbol of that name. The check leaves out functions of the standard library: every enum with raw values brings the seed of its `Hasher` along, and nothing here hashes with it.
+- `LockRank` waits for its checker, so that no lock takes a parameter which nothing reads.
+- With a plain value in `Cell`, the lock still passes the test with eight threads on the build machine. It fails the boot test. What depends on the kernel's flags is tested in the kernel.
+- `log`, and the memory behind `Late` and `Ref`, are calls up, through three C declarations in `foundation/include/services.h`. `arch` and `image` implement them now, and M1's console and zones later.
+
+**Not tested yet:** that a lock turns interrupts on again, on amd64 and arm64. Before M1 there is nothing there to take one. On riscv64 it is tested.

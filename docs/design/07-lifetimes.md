@@ -24,7 +24,7 @@ struct Lease: ~Copyable {
     func timer(_ fire: TimerFunction, context: UInt) -> TimerGrant
     func work(_ run: WorkFunction, context: UInt) -> WorkGrant
     func mapForDevice(_ buffer: borrowing Buffer, direction: DmaDirection,
-                      _: borrowing Sleepable) throws(Errno) -> DmaMapping
+                      _: inout Sleepable) throws(Errno) -> DmaMapping
     func publish(_ node: DeviceNode) throws(Errno) -> NodeGrant       // a /dev entry
     // and one for each service interface: a disk, a network interface, an engine
 }

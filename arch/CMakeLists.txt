@@ -2,6 +2,7 @@
 kane_swift_module(arch-swift MODULE Arch SOURCES EarlyConsole.swift Handoff.swift LoaderMetadata.swift
     ../contract/abi/generated/Constants-CLoader.swift
   INCLUDES "${CMAKE_CURRENT_SOURCE_DIR}/include" ${KANE_LOADER_INCLUDES}
+  IMPORTS foundation-swift
   DEPENDS "${KANE_FREEBSD_STAMP}")
 add_dependencies(arch-swift abi-layout)
 

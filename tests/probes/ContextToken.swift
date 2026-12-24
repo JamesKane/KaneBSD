@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: BSD-2-Clause
-// claim: A zero-sized ~Copyable token passed `borrowing` compiles to nothing: the call is a plain jump.
+// claim: A context passed `inout` costs nothing: a call that only hands it on is a plain jump.
 // asm[arm64,-Osize]: probe b 0x
 // no-asm[arm64,-Osize]: probe stp
+import KernelFoundation
 import ProbeC
-struct Sleepable: ~Copyable { @unsafe init() {} }
-func sleep(_ token: borrowing Sleepable) { event(1) }
+func sleep(_ context: inout Sleepable) { event(1) }
 @c func probe() {
-    let token = unsafe Sleepable()
-    sleep(token)
+    var context = unsafe Sleepable()
+    sleep(&context)
 }

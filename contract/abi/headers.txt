@@ -8,6 +8,7 @@
 #   safe <structure>                     holds pointers, but its plain fields need no `unsafe`,
 #                                        in every module
 #   unnamed <number>                     an `ioctl` in docs/contract/ whose header is left out
+#   errno <header>                       the error numbers, for `Errno` in foundation/
 #   constants <Name> <header> <prefix>   macros as Swift constants, for those that do not
 #                                        import, and from headers that the module leaves out
 
@@ -42,6 +43,7 @@ module CFreeBSD
 
 define _WANT_KERNEL_ERRNO               # the errors that never leave the kernel, too
 
+errno sys/errno.h
 constants CapsicumRight sys/capsicum.h CAP_
 
 # Types, time, errors, signals, start of a program

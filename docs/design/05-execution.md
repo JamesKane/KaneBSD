@@ -60,9 +60,9 @@ FreeBSD has rules about what may happen where: no sleeping in an interrupt filte
 | `InInterrupt` | A primary interrupt handler | Acknowledging the device, waking a thread | `Sleepable` |
 | `Pinned` | Code that must stay on its CPU | Per-CPU data | — |
 | `FenceSignal` | Code between publishing a fence and finishing it | Completing the fence; allocation from pools reserved beforehand | `Sleepable` |
-| `Preemptible`, and its absence | Spin-lock sections | A spin-lock closure receives no `Sleepable` | `Sleepable` |
+| `Spinning` | Code inside a spin lock, which makes it | Further spin locks | `Sleepable` |
 
-A function that may sleep takes `borrowing Sleepable`. An interrupt handler is never given one, so calling such a function from a handler does not compile. The run-time checker stays, for what types cannot express: lock order between objects.
+A function that may sleep takes `inout Sleepable`, and a lock takes the context `inout` too. While the lock's closure runs, the lock holds the caller's context exclusively, so using it inside does not compile. Passed `borrowing`, it could be captured and used there. A `deinit` has no context, so nothing that ends by itself can sleep. An interrupt handler is never given one, so calling such a function from a handler does not compile. The run-time checker stays, for what types cannot express: lock order between objects.
 
 ### Lock order
 

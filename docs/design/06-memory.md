@@ -56,7 +56,7 @@ Kernel subsystems that cache things (vnodes, the buffer cache, ZFS's ARC) regist
 ## Kernel allocation
 
 - **A zone allocator** in the shape of UMA: one zone for each type, per-CPU caches, slabs from the frame allocator. `vmstat -z` and `vmstat -m` read zone and type statistics through `sysctl`. They are rendered from our zones, under FreeBSD's names where a zone has the same meaning.
-- **Every allocation can fail, and says so.** It returns an optional or throws ([01](01-types.md)). An allocation that may wait needs a `Sleepable` token ([05](05-execution.md)). That replaces `M_WAITOK` and `M_NOWAIT` flags with something the compiler checks.
+- **Every allocation can fail, and says so.** It returns an optional or throws ([01](01-types.md)). An allocation that may wait needs `inout Sleepable` ([05](05-execution.md)). That replaces `M_WAITOK` and `M_NOWAIT` flags with something the compiler checks.
 - **Zeroed large tables and stacks** are placed in `.bss` by assembly, not made by Swift globals.
 - **Kernel stacks** have guard pages. Overflow is a clean panic with the thread's name.
 - **Failure injection.** A test build can make any allocation fail on a schedule ([14](14-verification.md)).

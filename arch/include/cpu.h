@@ -56,3 +56,11 @@ CPU_READER(satp, "csrr %0, satp")
 CPU_READER(sstatus, "csrr %0, sstatus")
 #endif
 #undef CPU_READER
+
+#if defined(__riscv)
+static inline void
+riscv_disable_each_interrupt(void)
+{
+	__asm__ volatile("csrw sie, zero" : : : "memory");
+}
+#endif

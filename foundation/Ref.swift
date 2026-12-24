@@ -1,0 +1,78 @@
+// SPDX-License-Identifier: BSD-2-Clause
+import Synchronization
+
+/// How many references an object has. It behaves as refcount(9): when it overflows, or is
+/// released too often, it sticks at a high value. The object then leaks, and is never freed
+/// while in use.
+public struct RefCount: ~Copyable {
+    private let count: Atomic<UInt32>
+    private static var saturated: UInt32 { 3 << 30 }
+
+    /// One reference: that of whoever makes the object.
+    @inline(__always) public init() { count = Atomic(1) }
+
+    /// For tests of what happens near the limit.
+    init(startingAt value: UInt32) { count = Atomic(value) }
+
+    var value: UInt32 { count.load(ordering: .relaxed) }
+
+    /// The caller has a reference already.
+    func acquire() {
+        // Relaxed: the caller's own reference keeps the object, so nothing needs ordering.
+        let old = count.wrappingAdd(1, ordering: .relaxed).oldValue
+        if old >= 1 << 31 { count.store(Self.saturated, ordering: .relaxed) }
+    }
+
+    /// True when this was the last reference, and the caller must destroy the object.
+    func release() -> Bool {
+        // Releasing: what was done through this reference comes before the destruction.
+        let old = count.wrappingSubtract(1, ordering: .releasing).oldValue
+        if old == 0 || old >= 1 << 31 {
+            // Relaxed: the object is never freed now, so nothing follows from the value.
+            count.store(Self.saturated, ordering: .relaxed)
+            return false
+        }
+        if old != 1 { return false }
+        // Pairs with every other reference's release.
+        atomicMemoryFence(ordering: .acquiring)
+        return true
+    }
+}
+
+/// An object that is shared, and carries its own count.
+public protocol Counted: ~Copyable {
+    var references: RefCount { borrow }
+}
+
+/// One counted reference to a shared object. The last one to end destroys the object, with
+/// no context: an object whose ending must sleep needs a step of its own before that.
+@safe public struct Ref<Object: Counted & ~Copyable>: ~Copyable, @unchecked Sendable {
+    private let pointer: UnsafeMutablePointer<Object>
+
+    /// Moves a new object to memory of its own. Nil, and the object is gone, when there is none.
+    public init?(_ object: consuming Object) {
+        guard let place = unsafe allocate(Object.self) else { return nil }
+        // Sound: the memory is new, and large enough for an Object.
+        unsafe place.initialize(to: object)
+        unsafe pointer = place
+    }
+
+    private init(sharing pointer: UnsafeMutablePointer<Object>) { unsafe self.pointer = pointer }
+
+    public var object: Object {
+        // Sound: this reference is counted, so the object outlives any borrow of it.
+        @_unsafeSelfDependentResult borrow { unsafe pointer.pointee }
+    }
+
+    /// Another reference to the same object.
+    public borrowing func share() -> Ref {
+        object.references.acquire()
+        // Sound: the count that the new reference gives back was taken above.
+        return unsafe Ref(sharing: pointer)
+    }
+
+    deinit {
+        // Sound: the count says that nobody else has the object.
+        if object.references.release() { unsafe destroy(pointer) }
+    }
+}

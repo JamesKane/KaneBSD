@@ -43,7 +43,7 @@ swiftly install      # once: the pinned Swift
 ./kb compare         # run a script on stock and on our kernel, and compare
 ./kb measure         # trace what stock FreeBSD's programs ask of it, into docs/contract/
 ./kb abi             # import FreeBSD's headers again, and generate from them
-./kb test            # the tools, the build checks, the compiler probes and a boot
+./kb test            # the tools, the foundation, the build checks, the compiler probes and a boot
 ```
 
 The first boot builds FreeBSD's loader from source, at about 7 minutes for each ISA. The first `oracle` or `compare` builds the whole system, about 30 minutes and 16 GB for all three. `./kb help` lists the rest.

@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: BSD-2-Clause
-kane_swift_module(kernel-swift MODULE Kernel SOURCES Main.swift PaddingTest.swift IMPORTS arch-swift abi-swift)
+kane_swift_module(kernel-swift MODULE Kernel SOURCES EarlyMemory.swift FoundationTest.swift Main.swift PaddingTest.swift
+  IMPORTS foundation-swift arch-swift abi-swift)
 
 # FreeBSD's loader refuses a kernel that has no dynamic section, and lld writes one into
 # a fixed-address image only when a shared library is linked. So there is an empty one,
@@ -13,7 +14,7 @@ add_custom_command(OUTPUT "${_empty}"
 add_custom_target(empty-library DEPENDS "${_empty}")
 
 add_executable(kernel "${PROJECT_SOURCE_DIR}/arch/${KANE_ISA}/entry.S")
-target_link_libraries(kernel PRIVATE kernel-swift arch-swift abi-swift arch-memory --as-needed "${_empty}")
+target_link_libraries(kernel PRIVATE kernel-swift foundation-swift arch-swift abi-swift arch-memory --as-needed "${_empty}")
 set(_script "${CMAKE_CURRENT_SOURCE_DIR}/kernel.ld")
 # --hash-style=sysv: the loader looks symbols up in the old hash table only.
 # --orphan-handling: every section is placed on purpose, or the link fails.

@@ -13,6 +13,7 @@ file(CONFIGURE OUTPUT "${CMAKE_BINARY_DIR}/swift-command.txt"
   CONTENT "@CMAKE_Swift_COMPILER@ -target @KANE_SWIFT_TRIPLE@ @CMAKE_Swift_FLAGS@\n" @ONLY)
 
 enable_testing()
+add_subdirectory(foundation)
 add_subdirectory(contract/abi)
 add_subdirectory(arch)
 add_subdirectory(image)

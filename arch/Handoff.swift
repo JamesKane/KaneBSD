@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-2-Clause
 import ArchC
+import KernelFoundation
 
 /// What the loader leaves behind when it jumps to the kernel.
 public struct Handoff {
@@ -21,32 +22,19 @@ public struct Handoff {
         self.linkedAt = linkedAt
     }
 
-    public func report(to console: inout EarlyConsole) {
-        func line(_ name: StaticString, _ value: UInt64) {
-            console.write("  ")
-            console.write(name)
-            console.write(" ")
-            console.write(hex: value)
-            console.write("\n")
-        }
-        line("running at", runningAt)
-        line("linked at ", linkedAt)
-        line("metadata  ", metadata)
-        line("kernel end", kernelEnd)
+    public func report() {
+        log("  running at \(hex: runningAt), linked at \(hex: linkedAt)")
+        log("  metadata at \(hex: metadata), kernel end \(hex: kernelEnd)")
         #if arch(x86_64)
-        line("cr0       ", cpu_read_cr0())
-        line("cr3       ", cpu_read_cr3())
-        line("cr4       ", cpu_read_cr4())
-        line("efer      ", cpu_read_efer())
+        log("  cr0 \(hex: cpu_read_cr0()) cr3 \(hex: cpu_read_cr3()) cr4 \(hex: cpu_read_cr4()) efer \(hex: cpu_read_efer())")
         #elseif arch(arm64)
         let level = cpu_read_currentel() >> 2
-        line("level     ", level)
-        line("sctlr     ", level == 2 ? cpu_read_sctlr_el2() : cpu_read_sctlr_el1())
-        line("ttbr0     ", level == 2 ? cpu_read_ttbr0_el2() : cpu_read_ttbr0_el1())
-        line("tcr       ", level == 2 ? cpu_read_tcr_el2() : cpu_read_tcr_el1())
+        let sctlr = level == 2 ? cpu_read_sctlr_el2() : cpu_read_sctlr_el1()
+        let ttbr0 = level == 2 ? cpu_read_ttbr0_el2() : cpu_read_ttbr0_el1()
+        let tcr = level == 2 ? cpu_read_tcr_el2() : cpu_read_tcr_el1()
+        log("  exception level \(level), sctlr \(hex: sctlr) ttbr0 \(hex: ttbr0) tcr \(hex: tcr)")
         #elseif arch(riscv64)
-        line("satp      ", cpu_read_satp())
-        line("sstatus   ", cpu_read_sstatus())
+        log("  satp \(hex: cpu_read_satp()) sstatus \(hex: cpu_read_sstatus())")
         #endif
     }
 }

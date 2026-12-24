@@ -69,6 +69,13 @@ import Testing
         #expect(layouts.records.first?.fields.map(\.name) == ["named", "shown", "call", "tail"])
     }
 
+    @Test func errors() {
+        let source = ABISources.errno([("EAGAIN", 35), ("EWOULDBLOCK", 35), ("EIO", 5)], header: "sys/errno.h")
+        #expect(source.contains("    case EAGAIN = 35\n    case EIO = 5\n"))
+        #expect(source.contains("static var EWOULDBLOCK: Errno { .EAGAIN }\n"))
+        #expect(source.contains("case .EIO: \"EIO\"\n") && !source.contains("case .EWOULDBLOCK"))
+    }
+
     static let master = """
         ; a comment
         0\tAUE_NULL\tSYSMUX {

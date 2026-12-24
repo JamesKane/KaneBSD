@@ -2,7 +2,7 @@
 
 *Draft of 2026-12-24.* What is built, in what order, and where a low-level design (LLD) is worth writing before the code. This is the only place milestones are listed.
 
-**Now: M0. Steps 1 to 5 are done, and step 6, the foundation types, is current: its experiment is done, and its design [`foundation`](lld/foundation.md) awaits review.**
+**Now: M0. Steps 1 to 6 are done, and step 7, the build checks, is next.**
 
 ## How to read this
 
@@ -95,7 +95,7 @@ D1, D2 and D13 are settled. The charter's other decisions are proposed, and each
 | 3 | **Oracle and harness.** *Done, 2026-12-24: `./kb oracle` and `./kb compare`. Stock runs `/rescue/sh` on all three ISAs.* Build stock FreeBSD for three ISAs. Boot either kernel with the same firmware, disks and script, and compare transcripts | — [14](design/14-verification.md) is enough |
 | 4 | **Measure the contract.** *Done, 2026-12-24: `./kb measure`, and the lists in [`contract/`](contract/README.md).* Trace the oracle from boot to installing a package: system calls, `sysctl` names, `ioctl` numbers, device nodes. Check the lists in | — A tool and its output. They corrected M4 and M5 below |
 | 5 | **ABI module and generators.** *Done, 2026-12-24: `./kb abi`, and [`contract/abi`](lld/abi-import.md).* FreeBSD's headers imported unchanged, layouts pinned, `ioctl` constants and the syscall table generated | ✎ [**`abi-import`**](lld/abi-import.md) (I). ⚗ first: which headers the C importer accepts, and what unions, bit-fields and trailing arrays turn into |
-| 6 | **Foundation types.** Locks that own their value through a pointer, context tokens, counted references, method tables, `Errno`, text output, addresses, flags | ✎ [**`foundation`**](lld/foundation.md) (I). Everything is written against these. ⚗ first: each shape compiled at `-Onone` and `-Osize`, and its code read |
+| 6 | **Foundation types.** *Done, 2026-12-24: [`foundation/`](lld/foundation.md).* Locks that own their value, context tokens, counted references, method tables, `Errno`, text output, addresses, flags | ✎ [**`foundation`**](lld/foundation.md) (I). Everything is written against these. ⚗ first: each shape compiled at `-Onone` and `-Osize`, and its code read |
 | 7 | **Build checks.** No reference counting linked, `unsafe` ceilings, layer imports, C header comments | — [01](design/01-types.md) lists them |
 
 **Exit test.** On three ISAs, `loader.efi` starts our kernel in QEMU and it prints its parsed boot metadata. The oracle runs `/rescue/sh` under the same harness. Planting a class, an `unsafe` in a zero-ceiling module and an upward import each fail the build.
@@ -110,7 +110,7 @@ D1, D2 and D13 are settled. The charter's other decisions are proposed, and each
 | Frame allocator, page tables, TLB shoot-down, kernel zones | ✎ **`kernel-memory`** (I, C). Frame record, per-CPU caches, who may wait for a shoot-down and with what held |
 | Threads, context switch, preemption, wait queues, priority lending, lock ranks, starting CPUs | ✎ **`threads`** (I, C). The wake-up and exit races, and the first rows of the lock-order table |
 | Machine graph from ACPI's fixed tables or a devicetree. No bytecode yet | ✎ **`machine-graph`** (I). The node and edge tables, and what "started" means. QEMU's devices only, but in the shape boards need |
-| Interrupt controllers, timers, clocks | — Public specifications, and FreeBSD's drivers |
+| Interrupt controllers, timers, clocks. The boot test that a spin lock turns interrupts on again, on amd64 and arm64 too | — Public specifications, and FreeBSD's drivers |
 | Console, panic, kernel debugger, crash dump and its reader. With panic, turn Swift's stack check back on (`cmake/toolchain.cmake`) | — Plain work. Do it first: everything after depends on it |
 | Model checker | — A host tool. VectraOS has one in Swift (`lib/check`): look at it, and its licence, before writing another |
 | Scheduler: one simple policy, behind the interface | — Fairness and CPU classes wait for real hardware (M6) |

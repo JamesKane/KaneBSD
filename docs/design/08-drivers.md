@@ -16,9 +16,9 @@ enum NvmeDriver: Driver {
     static var matches: MatchList { MatchList(.pciClass(0x01, 0x08, 0x02)) }   // no array literal
 
     static func start(_ lease: consuming Lease, _ inputs: borrowing Inputs,
-                      _ sleepable: borrowing Sleepable) throws(Errno) -> Started {
+                      _ context: inout Sleepable) throws(Errno) -> Started {
         let grant = try lease.registers(NvmeRegisters.self)
-        let hold = try inputs.island.hold(sleepable)
+        let hold = try inputs.island.hold(&context)
         // reset, identify, create queues ...
         let disk = try lease.publishDisk(geometry, NvmeDriver.diskTable)
         return Started(lease, state)

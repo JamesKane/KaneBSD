@@ -6,6 +6,8 @@ import KBCore
 struct ABI {
     static let directory = "contract/abi"
     static let imports = "IMPORTS.tsv"
+    /// The lowest layer uses it, and may not import the contract.
+    static let errno = "foundation/generated/Errno.swift"
     /// The oldest release whose programs run (charter D4).
     static let oldestRelease = 14
 
@@ -48,8 +50,7 @@ struct ABI {
     }
 
     private func existing() throws -> [String] {
-        try ["freebsd", "generated"].flatMap { part -> [String] in
-            let root = "\(Self.directory)/\(part)"
+        try ["\(Self.directory)/freebsd", "\(Self.directory)/generated", "foundation/generated"].flatMap { root -> [String] in
             guard let paths = FileManager.default.enumerator(atPath: root) else { return [] }
             return paths.compactMap { $0 as? String }.map { "\(root)/\($0)" }.filter {
                 var isDirectory: ObjCBool = false
@@ -82,6 +83,7 @@ struct ABI {
             add("include/\(module.name)/abi.h", module.umbrella(safe: list.safe))
             add("generated/layout-\(module.name).c", ABISources.layout(facts.mapValues(\.layouts), of: module.name))
             ioctls.merge(try self.ioctls(facts)) { first, _ in first }  // the same header, so the same
+            if let header = module.errnoHeader { files[Self.errno] = Data(try errno(facts, header).utf8) }
             if module.families.isEmpty { continue }
             add("generated/Constants-\(module.name).swift", ABISources.families(module.families.map { family in
                 (family, facts.mapValues { facts in
@@ -150,6 +152,22 @@ struct ABI {
         macro.name.hasPrefix(family.prefix) && macro.file.hasSuffix("/" + family.header)
     }
 
+    private func isError(_ macro: MacroDump.Macro, _ header: String?) -> Bool {
+        guard let header, macro.file.hasSuffix("/" + header) else { return false }
+        return macro.name.hasPrefix("E") && macro.name != "ELAST"  // a bound, and no error
+    }
+
+    private func errno(_ facts: [ISA: Facts], _ header: String) throws -> String {
+        let lists = ISA.allCases.map { isa in
+            facts[isa]!.macros.filter { isError($0, header) }.map { ($0.name, facts[isa]!.values[$0.name]!) }
+                .filter { Int64(bitPattern: $0.1) > 0 }
+        }
+        guard let first = lists.first, !first.isEmpty, lists.allSatisfy({ $0.elementsEqual(first, by: ==) }) else {
+            throw Failure(message: "\(header) has no errors, or not the same on every ISA")
+        }
+        return ABISources.errno(first, header: header)
+    }
+
     private func ioctls(_ facts: [ISA: Facts]) throws -> [String: [ISA: [(name: String, value: UInt64)]]] {
         var result: [String: [ISA: [(name: String, value: UInt64)]]] = [:]
         for (isa, facts) in facts {
@@ -191,7 +209,7 @@ struct ABI {
             throw Failure(message: "\(isa): \(family.header) defines nothing that starts with \(family.prefix)")
         }
         let wanted = macros.map { ($0, $0.name) }.filter { macro, _ in
-            MacroDump.isIoctl(macro) || module.families.contains { belongs(macro, to: $0) }
+            MacroDump.isIoctl(macro) || isError(macro, module.errnoHeader) || module.families.contains { belongs(macro, to: $0) }
         }.map(\.1)
         let values = try evaluate(wanted.map { ($0, $0) }, work) { try run($0, flags.ours) }
 

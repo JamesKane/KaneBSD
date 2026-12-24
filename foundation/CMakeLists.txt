@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# What everything is written against. docs/lld/foundation.md has the design.
+# The name is not `Foundation`: on the build machine, where its tests run, Swift has one.
+kane_swift_module(foundation-swift MODULE KernelFoundation
+  SOURCES Address.swift BitFlags.swift Cell.swift Context.swift Late.swift Ref.swift SpinLock.swift Text.swift
+    generated/Errno.swift
+  INCLUDES "${CMAKE_CURRENT_SOURCE_DIR}/include"
+  # For Cell.swift only. No other module gets it.
+  FEATURES RawLayout)

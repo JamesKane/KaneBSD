@@ -1,0 +1,4 @@
+module CFoundation {
+  header "processor.h"
+  header "services.h"
+}

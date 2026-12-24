@@ -22,6 +22,8 @@ public struct ABIList: Equatable, Sendable {
         public var name: String
         public var headers: [String] = []
         public var defines: [String] = []
+        /// The header whose error numbers become the foundation's `Errno`.
+        public var errnoHeader: String?
         public var families: [Family] = []
 
         /// FreeBSD's headers choose layouts by __FreeBSD__, which a bare-metal target does
@@ -76,6 +78,7 @@ public struct ABIList: Equatable, Sendable {
             guard !modules.isEmpty else { throw ParseError(line: index + 1, message: "no module yet") }
             let last = modules.count - 1
             switch (word, words.count) {
+            case ("errno", 2): modules[last].errnoHeader = words[1]
             case ("define", 2): modules[last].defines.append(words[1])
             case ("constants", 4):
                 modules[last].families.append(Family(name: words[1], header: words[2], prefix: words[3]))

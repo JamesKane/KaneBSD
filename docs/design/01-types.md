@@ -9,7 +9,7 @@ The evidence for this document is `../rust-to-swift-idioms` (the guide, and the 
 | | Choice |
 |---|---|
 | Compiler | Swift 6.4.4 (D13), pinned by `.swift-version`, with the clang, lld and llvm tools it ships |
-| Kernel flags | `-enable-experimental-feature Embedded`, `-enable-experimental-feature Lifetimes`, `-strict-memory-safety`, `-Werror StrictMemorySafety`, `-Werror EmbeddedRestrictions`, whole-module, `-Osize`. All of them are in `cmake/toolchain.cmake` |
+| Kernel flags | `-enable-experimental-feature Embedded`, `-enable-experimental-feature Lifetimes`, `RawLayout` for the foundation module only, `-strict-memory-safety`, `-Werror StrictMemorySafety`, `-Werror EmbeddedRestrictions`, whole-module, `-Osize`. All of them are in `cmake/toolchain.cmake` |
 | Targets | `x86_64-unknown-none-elf`, `aarch64-none-none-elf`, `riscv64-none-none-eabi`: the names Swift ships its embedded library under |
 | Build | CMake and Ninja for kernel images, one tree per ISA under `build/<isa>/`. SwiftPM for host tools and host tests |
 | Front door | One command builds, boots, tests and compares with the oracle. `./kb`, written in Swift and built by SwiftPM. No Python |
@@ -57,9 +57,9 @@ This costs less here than it would elsewhere. FreeBSD's kernel objects already c
 | A resource with one owner and an ending | `struct …: ~Copyable` with `deinit` | `consuming func` for a step that ends it. `discard self` to end it without the `deinit` |
 | A step from one state to the next | a `consuming func` from one `~Copyable` type to another: `Controller.Reset` → `Controller.Ready` | Preferred to a generic `Controller<State>`: every instance of a generic is specialised into each module that uses it |
 | A value that must not outlive another | `~Escapable`, with a lifetime dependence | The powered handle of [04](04-power.md) is one |
-| An address or a unit | one generic `Address<Space>` with the arithmetic in one extension | `Address<Physical> + 4096` compiles to one add. Physical, kernel-virtual, user-virtual and bus addresses do not mix |
+| An address or a unit | one generic `Address<Space>` with the arithmetic in one extension | `Address<Physical> + 4096` compiles to one add and a test for overflow. Physical, kernel-virtual, user-virtual and bus addresses do not mix |
 | Flags | a `BitFlags` protocol with `\|` | Never `OptionSet`: its array literal can allocate, depending on code nearby |
-| Proof of context | a zero-sized `~Copyable` token passed `borrowing` | `Sleepable`, `InInterrupt`, `InEpoch` ([05](05-execution.md)). It compiles to nothing |
+| Proof of context | a zero-sized `~Copyable` token passed `inout`. Passed `borrowing`, a closure that must not have it could capture it | `Sleepable`, `InInterrupt`, `InEpoch` ([05](05-execution.md)). It compiles to nothing |
 | An unknown value from outside | a case that keeps it, `other(UInt16)`, or a thrown error | Decide at each parser. `init(rawValue:)` silently chooses rejection |
 
 ```swift
@@ -89,9 +89,9 @@ The kernel cannot use `any Protocol`. Three forms replace it:
 |---|---|---|
 | A closed `enum` and a `switch` | A set that is known when the kernel is built | The interrupt controller on each ISA |
 | A generic over a protocol | Code specialised once or twice, with no stored value | Page tables over a per-ISA layout |
-| A method table: a struct of `@convention(c)` function pointers, plus a context word | An open set, and anything a module registers | Filesystems, device drivers, protocols, GEOM classes |
+| A method table: a struct of functions, made from a type that conforms to a protocol, plus a context word | An open set, and anything a module registers | Filesystems, device drivers, protocols, GEOM classes |
 
-The third is how FreeBSD already works, and it is what a loadable module needs. A table is registered once and checked once: a missing entry is refused at registration, not found at a call.
+The third is how FreeBSD already works, and it is what a loadable module needs. A missing entry does not compile. The functions are Swift's own, so they throw typed errors and take `Span`s. `@convention(c)` is for tables that C fills or calls ([`foundation`](../lld/foundation.md)).
 
 ## Errors
 
@@ -141,19 +141,22 @@ Every `.c`, `.h` and `.S` file of ours opens with why it is not Swift. "It was e
 
 ## Locks
 
-Swift 6.4 has no interior mutability, so a lock cannot own the value it guards the way it would in Rust.
+Swift 6.4 has no public form of interior mutability. The obvious substitute, a plain stored value changed through a cast pointer, compiles without a warning and **loses the write** at `-Osize`. So:
 
-- A lock is `~Copyable` and is used through `withLock { }`. The state it guards is stored through a pointer the lock owns, so the state is reachable only inside the closure.
+- A lock is `~Copyable`, owns its value, and is used through `withLock { }`. The value is reachable only inside the closure.
+- The value is in raw storage (`@_rawLayout`), which only `foundation/Cell.swift` may use. Swift's own `Atomic` is built the same way.
+- **A global that holds more than constants is a `Late`**, started at a known point of the boot. Swift would make it at its first use, and an interrupt during that use could wait for ever. A build check refuses such globals.
 - Each lock has a rank. A debug build checks the order at run time, as WITNESS does. The order is written once, in [05](05-execution.md).
-- A lock that may be held while sleeping and one that may not are different types. Taking the first needs a `Sleepable` token.
+- A lock that may be held while sleeping and one that may not are different types. Taking the first needs `inout Sleepable`.
 
 ## Build checks
 
-Each rule above is enforced by the compiler, or by one of these. A rule and its check land in the same change. The first and the last three exist. The others are M0's seventh step.
+Each rule above is enforced by the compiler, or by one of these. A rule and its check land in the same change. The first two and the last three exist. The others are M0's seventh step.
 
 | Check | Enforces |
 |---|---|
 | No error is boxed in any kernel module (`cmake/CheckBoxedErrors.cmake`) | The error rules |
+| No global is made at its first use (`cmake/CheckLazyGlobals.cmake`) | `Late`, and no `swift_once` |
 | No reference-counting symbols survive the kernel link | Ownership-only kernel |
 | Source scan for `OptionSet`, and for checked atomic `add` and `subtract` | Flags and atomics rules |
 | `unsafe.tsv` counter | Unsafe ceilings and comments |
@@ -166,7 +169,7 @@ Each rule above is enforced by the compiler, or by one of these. A rule and its 
 
 ## Text
 
-There is no `String` in the kernel. Console and log output goes through a `TextOutput` protocol with `write(_: StaticString)`, `write(hex:)` and the like, and a type prints itself with a `report(_:to:)` function. Names from userland are byte spans, compared as bytes.
+There is no `String` in the kernel. A line of text is made by interpolation, `log("nvme\(unit): timeout at \(hex: address)")`, in a fixed buffer on the stack. A type of ours adds itself with an extension. Names from userland are byte spans, compared as bytes.
 
 ## Testing shape
 

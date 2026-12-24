@@ -55,7 +55,9 @@ struct ProbeRunner: Sendable {
         let object = "\(output)/\(file.dropLast(6)).o"
         try? FileManager.default.removeItem(atPath: object)
         let compiled = try capture(command[0], Array(command.dropFirst()) + [
-            "-wmo", level.rawValue, "-I", directory, "-c", "\(directory)/\(file)", "-o", object,
+            "-wmo", level.rawValue, "-I", directory,
+            // Some probes show what the compiler refuses to do with our own types.
+            "-I", "build/\(isa)/modules/foundation-swift", "-I", "foundation/include", "-c", "\(directory)/\(file)", "-o", object,
         ])
         func report(_ failure: String?) -> Outcome {
             Outcome(probe: file, place: "\(isa) \(level.rawValue)", failure: failure)

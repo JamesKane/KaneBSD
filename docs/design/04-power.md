@@ -71,7 +71,7 @@ hold.release()                                  // consuming; the idle timer sta
 | When does it switch off? | After the last hold is released, plus an idle delay from the island's measured break-even time |
 | A step fails? | The steps already taken are undone in reverse. The state becomes `failed`, with the step and the errno, and every waiter gets the error |
 
-Powering up can sleep, so it needs a `Sleepable` token ([05](05-execution.md)). Code that cannot sleep must already hold power, and its types say so.
+Powering up can sleep, so it needs `inout Sleepable` ([05](05-execution.md)). Code that cannot sleep must already hold power, and its types say so.
 
 ## Performance domains
 

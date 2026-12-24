@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: BSD-2-Clause
+import KernelFoundation
+
 /// The list that FreeBSD's loader leaves in memory: one group of records for each file it
 /// loaded, the kernel first. sys/linker.h and each port's metadata.h define it.
 @safe public struct LoaderMetadata {
@@ -38,8 +40,8 @@
         unsafe start!.loadUnaligned(fromByteOffset: offset, as: type)
     }
 
-    public func report(to console: inout EarlyConsole) {
-        guard unsafe start != nil else { return console.write("  no metadata\n") }
+    public func report() {
+        guard unsafe start != nil else { return log("  no metadata") }
         var files = 0
         var name: Record?
         var howto: UInt32?
@@ -54,24 +56,13 @@
             default: break
             }
         }
-        guard isWhole else { return console.write("  the metadata has no end\n") }
+        guard isWhole else { return log("  the metadata has no end") }
         if let name, name.size > 0 {
-            console.write("  file       ")
             // Sound: as in `load`. The size counts the zero byte at the end.
             let text = unsafe Span<UInt8>(_unsafeStart: (start! + name.offset).assumingMemoryBound(to: UInt8.self), count: name.size - 1)
-            console.write(bytes: text)
-            console.write("\n")
+            log("  loaded \(files) files, the first is \(text)")
         }
-        line("files     ", UInt64(files), &console)
-        if let howto { line("boot howto", UInt64(howto), &console) }
-        if let kernelEnd { line("loaded end", kernelEnd, &console) }
-    }
-
-    private func line(_ name: StaticString, _ value: UInt64, _ console: inout EarlyConsole) {
-        console.write("  ")
-        console.write(name)
-        console.write(" ")
-        console.write(hex: value)
-        console.write("\n")
+        if let howto { log("  boot howto \(hex: howto)") }
+        if let kernelEnd { log("  loaded end \(hex: kernelEnd)") }
     }
 }

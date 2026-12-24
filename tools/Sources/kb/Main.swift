@@ -86,10 +86,14 @@ let usage = """
             for isa in isas { do { try configure(isa) } catch { _ = try ProbeRunner.command(for: isa) } }
             try checkOnly ? ABI().check() : ABI().write()
         case "probe":
-            for isa in isas { try configure(isa) }
+            for isa in isas {
+                try configure(isa)
+                try execute("cmake", ["--build", "--preset", isa.rawValue, "--target", "foundation-swift"])
+            }
             try probe(isas, only: filter)
         case "test":
             try execute("swift", ["test", "--quiet", "--package-path", "tools", "--scratch-path", "build/tools"])
+            try execute("swift", ["test", "--quiet", "--package-path", "foundation", "--scratch-path", "build/foundation"])
             try build(isas)
             try ABI().check()
             for isa in isas { try execute("ctest", ["--preset", isa.rawValue]) }
@@ -122,6 +126,7 @@ let usage = """
                 kernel: "build/\(isa)/image/kernel", from: "KaneBSD: hello", to: "KaneBSD: halted",
                 timeout: .seconds(120))
             print("== \(isa) booted\n\(report)")
+            if report.contains("FAILED") { throw Failure(message: "\(isa): a test in the kernel failed") }
         }
     }
 

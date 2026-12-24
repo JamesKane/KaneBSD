@@ -145,7 +145,7 @@ A CPU that removes or restricts a mapping must be sure that no other CPU still u
 public func shootDown(_ range: PageRange, _ context: inout Sleepable)
 ```
 
-**On every ISA**, first: the entries are cleared, then a sequentially consistent fence that the table walkers of other CPUs respect (`dsb ishst` on arm64, `fence` on riscv64), then the set of CPUs that are on is read. Then:
+**On every ISA**, first: the entries are cleared, then a sequentially consistent fence that the table walkers of other CPUs respect (`dsb ish` on arm64, `fence` on riscv64), then the set of CPUs that are on is read. Then:
 
 | ISA | How |
 |---|---|
@@ -233,7 +233,11 @@ public protocol MemoryWorld: World {                    // words, locks, masking
 
 What a magazine holds, and its count, are plain words of the world. So the checker can let an interrupt arrive between any two of them.
 
-The checker's TLB is a set for each CPU: the model may add an entry to it at any moment while the page table has one, and fails if a CPU has one for memory that has been reused. Each planted bug must be found:
+The checker's TLB is a set for each CPU: the model may add an entry to it at any moment while the page table has one, and fails if a CPU has one for memory that has been reused. More entries can only make a run fail, so each CPU is taken to have every entry that its walker could have read since its last invalidation.
+
+An interrupt sent to a starting CPU is lost in the model until that CPU has run the handler once, which is worse than what the hardware does. The models do not show that the fence in the join is needed, nor cover memory running out, stopped CPUs, or more than 64 CPUs.
+
+Each planted bug must be found:
 
 | Model | Cases | Planted bugs |
 |---|---|---|

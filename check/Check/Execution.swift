@@ -86,6 +86,10 @@ enum Op {
     case sleeping
     /// The interrupt has been taken.
     case woken
+    /// Nothing but a step: see `Environment.swift`.
+    case step(String)
+    /// The search takes each number below this one.
+    case choose(Int)
 }
 
 /// A thread or a handler as a coroutine.
@@ -146,6 +150,7 @@ public final class Model {
     var atomicNames: [String] = []
     var cells: [[Message]] = []
     var plains: [PlainCell] = []
+    var ghosts: [UInt64] = []
     var locks: [LockState] = []
     var threads: [(name: String, body: () -> Void, mayRemain: (() -> Bool)?)] = []
     /// Each with its first thread. `own`: made with that thread, by `thread`.
@@ -178,7 +183,7 @@ public final class Model {
 
     func start(tracing: Bool, _ setup: (Model) -> Void) {
         for fiber in fibers { fiber.free() }
-        atomicNames = []; cells = []; plains = []; locks = []; threads = []; cpus = []; handlers = [:]
+        atomicNames = []; cells = []; plains = []; ghosts = []; locks = []; threads = []; cpus = []; handlers = [:]
         hook = nil; ending = nil; apart = false
         started = false; failure = nil; running = -1; trace = []
         self.tracing = tracing
@@ -332,6 +337,12 @@ public final class Model {
         if failure == nil { failure = (kind, why) }
     }
 
+    /// Whether the running code has interrupts masked. A handler always has.
+    var masked: Bool {
+        precondition(running >= 0, "only a model's thread or handler may do this")
+        return running >= threads.count || !cores[cpu(running)].interruptsOn
+    }
+
     var currentName: String { running < 0 ? "model" : name(running) }
 
     private func label(_ t: Int) -> String { threads[t].name.isEmpty ? "T\(t)" : "T\(t) \(threads[t].name)" }
@@ -401,7 +412,9 @@ public final class Model {
             return strands[sleeper(i)].permit != nil ? [0] : []
         case .sleeping:
             return []
-        case .fence, .plain, .unlock, .unpark, .mask, .send, .switchTo, .halt, .woken:
+        case .choose(let count):
+            return Array(0..<count)
+        case .fence, .plain, .unlock, .unpark, .mask, .send, .switchTo, .halt, .woken, .step:
             return [0]
         }
     }
@@ -709,6 +722,12 @@ public final class Model {
                 note(i, "interrupt \(cpus[other].own ? label(cpus[other].first) : "CPU \(other)") \(strength.name)")
             }
             return 0
+        case .step(let what):
+            if tracing { note(i, what) }
+            return 0
+        case .choose(let count):
+            if tracing { note(i, "chooses \(variant) of \(count)") }
+            return UInt64(variant)
         case .woken:
             if tracing { note(i, "the wait is over") }
             return 0
@@ -823,6 +842,7 @@ public final class Model {
         }
         add(cells)
         add(sequential)
+        add(ghosts)
         for plain in plains { add(plain.value); add(plain.writer); add(plain.written); add(plain.reads) }
         for lock in locks { add(lock.holder); add(lock.view) }
         for core in cores {

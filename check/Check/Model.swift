@@ -323,11 +323,18 @@ extension Model {
     public func park() { _ = submit(.park) }
     public func unpark(_ thread: Int) { _ = submit(.unpark(thread)) }
 
-    /// Returns whether interrupts were on, for `restoreInterrupts`.
+    /// Returns whether interrupts were on, for `restoreInterrupts`. Masking what is masked
+    /// already is no step: nothing changes, and nobody can tell when it happened.
     @discardableResult
-    public func disableInterrupts() -> Bool { submit(.mask(false)) != 0 }
+    public func disableInterrupts() -> Bool {
+        if masked {
+            observe(0)
+            return false
+        }
+        return submit(.mask(false)) != 0
+    }
     public func enableInterrupts() { _ = submit(.mask(true)) }
-    public func restoreInterrupts(_ wereOn: Bool) { _ = submit(.mask(wereOn)) }
+    public func restoreInterrupts(_ wereOn: Bool) { if wereOn { enableInterrupts() } else { disableInterrupts() } }
 
     public func withInterruptsOff<R>(_ body: () -> R) -> R {
         let wereOn = disableInterrupts()

@@ -53,6 +53,18 @@ private struct Table: ~Copyable, Counted {
             isAtWork ? Use(adding: found, &spinning) : nil
         }
     }
+
+    /// The first use of a new one, which takes the place of one that has ended.
+    func replace(_ context: inout Sleepable) -> Use<Thing> {
+        let new = makeThing()
+        let old = thing.withLock(&context) { thing, _ in
+            let old = thing.share()
+            thing = new.share()
+            return old
+        }
+        _ = consume old
+        return Use(new: new)
+    }
 }
 
 private func makeThing() -> Ref<Thing> {
@@ -73,19 +85,9 @@ private enum User: ThreadBody {
             random ^= random << 13
             random ^= random >> 7
             random ^= random << 17
-            guard let use = table.object.find(&context) else {
-                // The others may have ended it. A new one takes its place.
-                let new = makeThing()
-                let first = Use(new: new.share())
-                let old = table.object.thing.withLock(&context) { thing, _ in
-                    let old = thing.share()
-                    thing = new.share()
-                    return old
-                }
-                _ = consume old
-                first.end(&context)
-                continue
-            }
+            // Used like one that was found: so last uses are dropped also when the threads
+            // happen to run one after the other.
+            let use = table.object.find(&context) ?? table.object.replace(&context)
             let another = use.share()
             another.object.isAtWork.withLock(&context) { isAtWork, _ in
                 if !isAtWork { counts.failures.wrappingAdd(1, ordering: .relaxed) }
@@ -115,7 +117,9 @@ private func testUses(_ context: inout Sleepable) -> Bool {
     if !isRight {
         log("    \(made) made, \(refused) refused, \(counts.ended.load(ordering: .relaxed)) ended, \(counts.freed.load(ordering: .relaxed)) freed")
     }
-    return isRight && made > 1 && droppedUses(&context) > dropped
+    let left = droppedUses(&context) - dropped
+    log("    \(made) made so far, \(left) last uses dropped")
+    return isRight && left > 0
 }
 
 private func spawnAndJoin(_ table: borrowing Ref<Table>, _ count: Int, _ context: inout Sleepable) {

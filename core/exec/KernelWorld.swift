@@ -23,7 +23,9 @@ public struct KernelWorld: World {
             switch order {
             case .relaxed: word.store(value, ordering: .relaxed)
             case .releasing: word.store(value, ordering: .releasing)
-            case .sequentiallyConsistent: word.store(value, ordering: .sequentiallyConsistent)
+            case .sequentiallyConsistent:
+                word.store(value, ordering: .sequentiallyConsistent)
+                fenceAfterOrderedStore()
             }
         }
         @inline(__always) public func exchange(_ value: UInt64, _ order: UpdateOrder) -> UInt64 {

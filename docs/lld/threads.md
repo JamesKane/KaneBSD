@@ -94,6 +94,7 @@ Nothing decides by `state`. It is for `ps` and the debugger.
 | Whoever compares with "what runs there" uses the note from step 3, under the queue's lock | Between steps 3 and 6 the CPU's current thread is still the old one |
 
 - **The last look in step 6** is at the queue and not at the thread, which may be gone by then. The store of `onCpu` and the load of the queue's count are sequentially consistent, and so are the waker's store of the count and its load of `onCpu`. So a thread that became free to move is noticed by one of the two.
+- **On arm64 a full barrier follows each sequentially consistent store** (`fenceAfterOrderedStore`). The architecture does not ask for it: `stlr` and a later `ldar` stay in order. QEMU on an x86 host lets the load overtake the store, and threads missed their wake-ups. `testClosePosts` shows it.
 - A thread that means to sleep always calls `reschedule(.block)`, even if it was woken meanwhile. It is then in this CPU's queue, and step 3 may pick it again.
 - A new thread's stack is prepared so that its first switch arrives in `thread_start`, which calls `finishSwitch` like any other.
 

@@ -88,6 +88,8 @@ private enum Runner: ThreadBody {
 
 // MARK: Waits that posts end
 
+/// One that goes back to its wait at once, without a deadline.
+private var closeAttender: UInt64 { 1100 }
 private var attenders: Int { 8 }
 private var postRounds: Int { 400 }
 
@@ -137,6 +139,7 @@ private func attend(_ program: borrowing TestProgram, _ context: inout Sleepable
                 program.seen.store(program.sent.load(ordering: .sequentiallyConsistent), ordering: .releasing)
             }
         }
+        if program.number == closeAttender { continue }
         // So that posts find it computing, and waiting for a lock that sleeps.
         if turn % 3 == 0 {
             shared.value.withLock(&context) { count, context in
@@ -245,6 +248,43 @@ private func testAttention(_ seed: UInt64, _ context: inout Sleepable) -> Bool {
     return isRight
 }
 
+/// Without arm64's `fenceAfterOrderedStore`, one of the first 4,000 was lost each time.
+private var closePosts: UInt64 { 20_000 }
+
+/// Posts to a thread just as it goes back to its wait: either the poster sees the wait, or the
+/// thread sees the post. The pause between its answer and the next post grows from nothing to
+/// longer than its way there, over and over.
+@inline(never) private func testClosePosts(_ context: inout Sleepable) -> Bool {
+    guard let object = Ref(TestProgram(closeAttender)) else { panic("no memory for a test") }
+    do throws(Errno) {
+        let handle = try spawn(Attender.self, object.share(), ThreadName("close attender"), priority: 120, &context)
+        while object.object.thread.load(ordering: .acquiring) == 0 {
+            sleepThread(until: platform.value.now() &+ platform.value.frequency / 20_000, &context)
+        }
+        var number: UInt64 = 0
+        var isRight = true
+        while isRight && number < closePosts {
+            number += 1
+            object.object.sent.store(number, ordering: .sequentiallyConsistent)
+            postLocked(.signal, to: object, &context)
+            let deadline = platform.value.now() &+ 2 * platform.value.frequency
+            while object.object.seen.load(ordering: .acquiring) < number {
+                if platform.value.now() > deadline {
+                    log("    post \(number) was not answered")
+                    isRight = false
+                    break
+                }
+            }
+            for _ in 0..<number % 1024 { _ = object.object.thread.load(ordering: .relaxed) }
+        }
+        postLocked(.end, to: object, &context)
+        handle.join(&context)
+        return isRight
+    } catch {
+        panic("spawn: error \(error.rawValue)")
+    }
+}
+
 private func testAttentions(_ loader: borrowing LoaderMetadata, _ context: inout Sleepable) {
     do throws(Errno) {
         try shared.start(SleepLock(0))
@@ -255,6 +295,7 @@ private func testAttentions(_ loader: borrowing LoaderMetadata, _ context: inout
     let setting = loader.number(of: "debug.kane.preempt_seed") ?? 0
     setPreemptSeed(0)
     report("posts to threads that wait", testAttention(1, &context))
+    report("posts to a thread that goes to its wait", testClosePosts(&context))
     let seed = setting != 0 ? setting : platform.value.now() | 1
     log("  with random preemption, seed \(seed)")
     setPreemptSeed(seed)

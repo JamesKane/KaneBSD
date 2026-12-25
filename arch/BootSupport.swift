@@ -3,6 +3,7 @@
 import ArchC
 import CFoundation
 import KernelFoundation
+import Synchronization
 
 // What `core` needs of an ISA to build the final table and the start table, and to shoot
 // down, so that it need not ask which ISA it is.
@@ -95,6 +96,16 @@ public func startTablePlaces(imageOffset: UInt64, lowPages: Address<Physical>?)
     arm64_dsb_ish()
     #elseif arch(riscv64)
     riscv_fence()
+    #endif
+}
+
+/// After each sequentially consistent store, so that no later load overtakes it. arm64 promises
+/// that for `stlr` and `ldar`, but QEMU on an x86 host does not keep it (seen with 11.1.3: a
+/// thread went to sleep and missed its wake-up). The other ISAs' stores have a fence.
+@inline(__always) public func fenceAfterOrderedStore() {
+    #if arch(arm64)
+    // A `dmb ish`.
+    atomicMemoryFence(ordering: .sequentiallyConsistent)
     #endif
 }
 

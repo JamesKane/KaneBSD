@@ -61,6 +61,8 @@ public struct Thread: ~Copyable, Counted {
     /// The reference that `entry` takes over. Written before the thread can run.
     let object = Atomic<UInt64>(0)
     let joining = SpinLock(Joining())
+    /// Of the program that it runs, if any.
+    public let user = UserSide()
 
     init(id: Int32, name: ThreadName, stackTop: Address<KernelVirtual>, priority: UInt8, boundTo cpu: Int?,
          entry: ThreadEntry) {

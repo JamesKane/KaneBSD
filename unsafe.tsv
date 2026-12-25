@@ -21,6 +21,7 @@ core/exec/Exit.swift	5
 core/exec/KernelWorld.swift	3
 core/exec/Pinned.swift	1
 core/exec/Platform.swift	3
+core/exec/Program.swift	21
 core/exec/SharedLock.swift	5
 core/exec/SleepLock.swift	6
 core/exec/StartCpus.swift	12
@@ -59,6 +60,7 @@ image/MemoryTest.swift	13
 image/PaddingTest.swift	1
 image/PanicTest.swift	1
 image/PlatformTest.swift	1
+image/ProgramTest.swift	1
 image/Services.swift	1
 image/SmpMemoryTest.swift	5
 image/ThreadTest.swift	2

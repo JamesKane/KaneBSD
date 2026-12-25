@@ -36,6 +36,8 @@ public struct ThreadCore<W: ExecWorld>: ~Copyable {
     public let queuedOn: W.Word
     /// A `WaitState`.
     public let wait: W.Word
+    /// `Attention`'s bits. Anybody sets them, and only the thread itself clears them.
+    public let attention: W.Word
     /// 0 to 255, lower is sooner. Changed only under the lending lock.
     public let basePriority: W.Word
     public let priority: W.Word
@@ -77,6 +79,7 @@ public struct ThreadCore<W: ExecWorld>: ~Copyable {
         onCpu = world.makeWord("on cpu", CpuField.none)
         queuedOn = world.makeWord("queued on", CpuField.none)
         wait = world.makeWord("wait", WaitState.none.rawValue)
+        attention = world.makeWord("attention", 0)
         basePriority = world.makeWord("base priority", UInt64(priority))
         self.priority = world.makeWord("priority", UInt64(priority))
         pinCount = world.makeWord("pin count", 0)

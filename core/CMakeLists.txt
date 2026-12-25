@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: BSD-2-Clause
 # Memory, threads and time. docs/lld/kernel-memory.md and docs/lld/threads.md have the design.
 kane_swift_module(core-swift MODULE Core LAYER 3
-  SOURCES Debugger.swift Dump.swift exec/Clock.swift exec/Exec.swift exec/Exit.swift exec/InterCpu.swift
-    exec/Interrupts.swift exec/KernelWorld.swift exec/Lending.swift exec/Pinned.swift exec/Platform.swift exec/RunQueue.swift
+  SOURCES Debugger.swift Dump.swift exec/Attention.swift exec/Clock.swift exec/Exec.swift exec/Exit.swift exec/InterCpu.swift
+    exec/Interrupts.swift exec/KernelWorld.swift exec/Lending.swift exec/Pinned.swift exec/Platform.swift exec/Program.swift exec/RunQueue.swift
     exec/SharedLock.swift exec/SleepLock.swift exec/StartCpus.swift exec/Stop.swift exec/Switch.swift exec/ThreadCore.swift exec/Thread.swift exec/ThreadOwned.swift
     exec/Timer.swift exec/TimerHeap.swift exec/Use.swift exec/WaitEnd.swift exec/WaitList.swift exec/World.swift
     mem/Allocate.swift mem/BootMemory.swift mem/Buddy.swift mem/Frames.swift mem/KernelSpace.swift

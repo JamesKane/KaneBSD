@@ -114,8 +114,8 @@ A transaction. All that can fail comes first.
 |---|---|---|
 | 1 | Gather the other threads at the boundary. They wait there | Restart |
 | 2 | Copy path, arguments and environment into kernel memory of its own: up to `ARG_MAX`, 512 KiB | `E2BIG`, `EFAULT` |
-| 3 | Look the file up, check that it may run, read its first page. `#!`: once more with the interpreter | `ENOENT`, `EACCES`, `ENOEXEC`, `ETXTBSY` |
-| 4 | Parse the ELF file, with the **lib** parser | `ENOEXEC` |
+| 3 | Look the file up, check that it may run, read its first page. `#!`: once more with the interpreter | `ENOENT`, `EACCES`, `ENOEXEC`, `ENAMETOOLONG`, `ETXTBSY` |
+| 4 | [Parse the ELF file](#the-elf-parser), with the **lib** parser. It may ask for more of the file than the first page | `ENOEXEC`, `EIO`, `EINVAL` |
 | 5 | **Make a new address space**: segments, interpreter, stack with arguments and auxiliary vector, shared page | `ENOMEM` and others |
 | 6 | Prepare a private descriptor table if it is shared, new credentials for set-user-id, a register area | `ENOMEM` |
 | 7 | **Commit.** Nothing can fail from here on | |
@@ -125,6 +125,16 @@ The commit, in this order: the gathering changes from *boundary* to *end*, and t
 - **The stack is written without the new space being loaded**: `space.write(at:)` faults in the new space's pages and copies through the direct map.
 - **When it fails, stock differs.** Stock destroys the old memory before it maps the program. If a segment cannot be mapped, or the ELF interpreter does not exist, there is nothing to return to, and the process ends with `SIGABRT`. We could return an errno. Programs can see that, so we end the process as well, for the failures where stock does. The old memory is still whole when we decide, so this is one line.
 - What a FreeBSD program finds at its start (the auxiliary vector, the stack's layout, the shared page) is FreeBSD's format. L6 supplies it through an interface that this layer defines, `ProgramFormat`. The same interface has the signal frame, and later the core dump.
+
+### The ELF parser
+
+`lib/elf` follows stock's `imgact_elf.c` and `imgact_shell.c`. It takes bytes and gives values: no memory, no file, no address space. *Built*.
+
+- **Stock reads more than the first page** when it must: program headers that are not all in it, or not at a multiple of 8; the interpreter's path; each segment of notes, of at most a page. So the parser says which bytes it needs, and `execve` reads them. A failed read of notes is no error.
+- **Its order of use** for the program: `ElfHeader` from the page; `ElfImage` from the header and the program headers; the interpreter's path; `ElfNoteSearch` and its brand. All of that is before the commit. Then `ElfImage.load(base:)` and `segment(at:base:)`: stock finds those defects with the old memory gone, and each such error says so (`isAfterCommit`). Of an interpreter's file every error is that late.
+- **A segment** is given as what stock maps: pages of the file, pages of zeros after them, and the bytes of one partial page to write there, which only a segment that may be written can have (else `EFAULT`). Two segments on one page are `EINVAL`. Where offset and address are at different places in their pages, stock maps the pages of each, without a word, and so do we.
+- **What the parser leaves to `execve`**: the room there is for the sum of the sizes (`ENOEXEC`), addresses that a program may not have (`EINVAL`), `RLIMIT_DATA`, `RLIMIT_VMEM` and the text's limit (`ENOMEM`), the random base, the stack, and the second level of `#!`, which it tells the parser about.
+- **Where we differ**: a sum of offsets, addresses or sizes that wraps is a defect, also where stock goes on with the wrapped value (a segment's offset, the entry, `AT_PHDR`, the sizes in a note). There are no Linux brands, and no 32-bit programs. Stock's kernel does not read `PT_TLS` of a program, and neither does the parser.
 
 ## Gathering the threads
 
@@ -235,7 +245,7 @@ The kernel makes process 0 for its own threads, and process 1 as a fork of nothi
 | Where | What |
 |---|---|
 | Host | The tree with random forks, exits, waits, debuggers and reapers, against a plain model: each zombie is collected once, by the one that stock's rules name. The id table. The signal machine, against cases recorded on stock |
-| Host | The ELF parser: every file in `/rescue`, `/bin` and `/lib` of stock, and fuzzing |
+| Host | The ELF parser: a case for each rule; every program, library and script of the stock world (skipped without one); fuzzing, each file also read by a plain model |
 | Checker | Below |
 | Kernel, 4 CPUs | Fork bombs with a limit, that are killed by group; parents and children that exit at once; `execve` and `_exit` from many threads; failing allocations. Then: no process, frame, stack or descriptor is left |
 | Call tests | Each call, on both kernels, with the order of `SIGCHLD`, `wait` and the end of a pipe |

@@ -50,16 +50,17 @@ Steps 1 to 5 take the result of the one before as a value, so they cannot run ea
 ## Frames
 
 ```swift
-// [kernel] sketch: 32 bytes, checked at build time. M2's `address-spaces` makes it 48
+// [kernel] sketch: 48 bytes, checked at boot
 struct FrameRecord: ~Copyable {
     let state: Atomic<UInt64>      // the kind in the low byte, then what belongs to the kind
     var next: UInt32, previous: UInt32     // frame numbers from directMapBase. All ones: none
-    var owner: UInt64              // for a slab: its zone, first free item, items in use
-    var reserved: UInt64           // for M2's objects
+    var owner: UInt64              // for a slab: its first free item, items in use. For a memory object's page: the object
+    var page: UInt64               // and the page's number in it
+    var firstMapping: UInt64, lastMapping: UInt64      // records of the page-table entries that name it
 }
 
-public enum FrameState { case absent, reserved, free(order: UInt8), kernel(FrameUse), slab(head: Bool) }
-public enum FrameUse { case pageTable, stack, cpuArea, mapping, slab, cached }      // pageTable and cpuArea are zeroed
+public enum FrameState { case absent, reserved, free(order: UInt8), kernel(FrameUse), slab(head: Bool), object(holds: UInt32) }
+public enum FrameUse { case pageTable, stack, cpuArea, mapping, slab, cached, page }      // pageTable and cpuArea are zeroed
 ```
 
 - **Records are touched only through a pointer**, in one type, `FrameTable`, and never through a borrowed `FrameRecord`. A plain field changed through a borrow loses its write ([`foundation`](foundation.md#what-the-experiment-showed)).

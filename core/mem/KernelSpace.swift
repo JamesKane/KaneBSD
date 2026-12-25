@@ -349,7 +349,7 @@ public enum KernelSpace {
     private static func mapFrameRecords(_ walker: PageTableWalker<KernelPageTable>, _ runs: inout MemoryRuns,
                                         _ tables: inout LaterTables) throws(Errno) {
         let block: UInt64 = 16 << 20
-        let perBlock: UInt64 = 4096 * 32
+        let perBlock = 4096 * FrameTable.recordSize
         var next: UInt64 = 0
         while true {
             // Taking pages changes the runs' number, but not what is RAM.
@@ -358,7 +358,7 @@ public enum KernelSpace {
             if index == runs.count { return }
             let at = max(next, runs[index].start.rawValue) & ~(block - 1)
             guard let records = runs.take(pages: perBlock / 4096) else { panic("no memory for the frame records") }
-            let start = AddressMap.kernel.frameRecords.start + 32 * ((at - directMapBase.rawValue) / 4096)
+            let start = AddressMap.kernel.frameRecords.start + FrameTable.recordSize * ((at - directMapBase.rawValue) / 4096)
             tables.refill(&runs)
             try walker.map(start, to: records, length: perBlock, Access(.readWrite), .normal, largest: 0, &tables)
             publish(PageRange(start: Address(start), pages: Int(perBlock / 4096)))

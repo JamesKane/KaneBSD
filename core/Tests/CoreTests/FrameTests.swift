@@ -16,8 +16,8 @@ final class Arena {
         self.pages = pages
         memory = .allocate(byteCount: pages * 4096, alignment: 16 << 20)
         let count = (pages + 4095) / 4096 * 4096
-        records = .allocate(byteCount: count * 32, alignment: 8)
-        records.initializeMemory(as: UInt8.self, repeating: 0xa5, count: count * 32)
+        records = .allocate(byteCount: count * Int(FrameTable.recordSize), alignment: 8)
+        records.initializeMemory(as: UInt8.self, repeating: 0xa5, count: count * Int(FrameTable.recordSize))
         table = FrameTable(records: UInt64(UInt(bitPattern: records)), base: Address(Self.base),
                            offset: UInt64(UInt(bitPattern: memory)) &- Self.base)
     }
@@ -44,7 +44,7 @@ final class Arena {
         #expect(FrameWord.absent.state == .absent && FrameWord.absent.rawValue == 0)
         #expect(FrameWord.reserved.state == .reserved)
         #expect(FrameWord.free(12).state == .free(order: 12))
-        for use in [FrameUse.pageTable, .stack, .cpuArea, .mapping, .slab, .cached] {
+        for use in [FrameUse.pageTable, .stack, .cpuArea, .mapping, .slab, .cached, .page] {
             let word = FrameWord.kernel(use, order: 7, isHead: true)
             #expect(word.state == .kernel(use) && word.order == 7 && word.isHead)
             #expect(!FrameWord.kernel(use, order: 7, isHead: false).isHead)
@@ -52,6 +52,38 @@ final class Arena {
         let slab = FrameWord.slab(zone: 255, order: 3, isHead: false)
         #expect(slab.state == .slab(head: false) && slab.zone == 255 && slab.order == 3)
         #expect(FrameWord.slab(zone: 1, order: 0, isHead: true).state == .slab(head: true))
+    }
+
+    @Test func aPageOfAnObjectStaysWhileItIsHeld() {
+        let arena = Arena(pages: 4096)
+        var lists = arena.lists()
+        let table = lists.table
+        let before = lists.free
+        for (holds, leavesAfter) in [(0, 0), (3, 0), (3, 2), (1, 1)] {
+            guard let frame = lists.take(0) else { return #expect(Bool(false)) }
+            table.claim(frame, order: 0, .page)
+            #expect(table.mappings(frame) == (0, 0))
+            table.enterObject(frame, 0x1000, page: 7)
+            #expect(table.object(frame) == (0x1000, 7) && !table.isFetchable(frame))
+            table.setFetchable(frame, true)
+            for _ in 0..<holds { table.hold(frame) }
+            #expect(table.state(frame) == .object(holds: UInt32(holds)) && table.isFetchable(frame))
+            table.moveObject(frame, to: 0x2000, page: 9)
+            #expect(table.object(frame) == (0x2000, 9))
+            table.setMappings(frame, first: 64, last: 128)
+            #expect(table.mappings(frame) == (64, 128))
+            table.setMappings(frame, first: 0, last: 0)
+            // It is freed once, by whichever is last.
+            var freed = 0
+            for dropped in 0...holds {
+                if dropped == leavesAfter, table.leaveObject(frame) { freed += 1 }
+                if dropped < holds, table.dropHold(frame) { freed += 1 }
+            }
+            #expect(freed == 1 && table.state(frame) == .kernel(.page))
+            table.release(frame, order: 0)
+            lists.give(frame, order: 0)
+        }
+        #expect(lists.free == before)
     }
 
     @Test func recordsOfAWholeBlockAreWritten() {

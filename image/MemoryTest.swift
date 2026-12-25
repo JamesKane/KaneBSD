@@ -215,7 +215,7 @@ private func testRecords(_ ram: borrowing MemoryRuns, held: UInt64) -> Bool {
                 step = 1 << UInt64(order)
                 free += step
             case .kernel(.cached): cached += 1
-            case .kernel: kernel += 1
+            case .kernel, .object: kernel += 1
             case .slab: slab += 1
             }
             next += step * 4096

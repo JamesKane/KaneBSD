@@ -3,8 +3,9 @@ import Arch
 import KernelFoundation
 import Synchronization
 
-/// What a block of frames is used for. A page table's and a CPU area's are zeroed.
-public enum FrameUse: UInt8, Sendable { case pageTable, stack, cpuArea, mapping, slab, cached }
+/// What a block of frames is used for. A page table's and a CPU area's are zeroed. `page` is
+/// for programs and files, before a memory object has the frame and after.
+public enum FrameUse: UInt8, Sendable { case pageTable, stack, cpuArea, mapping, slab, cached, page }
 
 /// What a frame is, as its record says it.
 public enum FrameState: Equatable, Sendable {
@@ -16,6 +17,8 @@ public enum FrameState: Equatable, Sendable {
     case free(order: UInt8)
     case kernel(FrameUse)
     case slab(head: Bool)
+    /// A page of a memory object, or one that has left it and is still held.
+    case object(holds: UInt32)
 }
 
 /// The state word of a record: the kind in the low byte, then what belongs to the kind.
@@ -36,18 +39,28 @@ struct FrameWord: Equatable, BitwiseCopyable {
         FrameWord(rawValue: 4 | UInt64(order) << 16 | (isHead ? 1 << 24 : 0) | UInt64(zone) << 32)
     }
 
+    /// `isLeft`: no object has it any more, and the last hold frees it. `isFetchable`: every
+    /// CPU's instruction cache agrees with it.
+    static func object(holds: UInt32, isLeft: Bool, isFetchable: Bool) -> FrameWord {
+        FrameWord(rawValue: 5 | (isLeft ? 1 << 24 : 0) | (isFetchable ? 1 << 25 : 0) | UInt64(holds) << 32)
+    }
+
     var state: FrameState {
         switch rawValue & 0xff {
         case 1: .reserved
         case 2: .free(order: UInt8(truncatingIfNeeded: rawValue >> 8))
         case 3: .kernel(FrameUse(rawValue: UInt8(truncatingIfNeeded: rawValue >> 8)) ?? .cached)
         case 4: .slab(head: isHead)
+        case 5: .object(holds: holds)
         default: .absent
         }
     }
     var isHead: Bool { rawValue & 1 << 24 != 0 }
     var order: UInt8 { UInt8(truncatingIfNeeded: rawValue >> 16) }
     var zone: UInt32 { UInt32(truncatingIfNeeded: rawValue >> 32) }
+    var holds: UInt32 { UInt32(truncatingIfNeeded: rawValue >> 32) }
+    var isLeft: Bool { rawValue & 1 << 24 != 0 }
+    var isFetchable: Bool { rawValue & 1 << 25 != 0 }
 }
 
 extension Message.Line {
@@ -62,26 +75,32 @@ extension Message.Line {
             appendLiteral("kernel, use ")
             appendInterpolation(use.rawValue)
         case .slab(let head): appendLiteral(head ? "a slab's head" : "in a slab")
+        case .object(let holds):
+            appendLiteral("a memory object's, holds ")
+            appendInterpolation(holds)
         }
     }
 }
 
-/// 32 bytes for each frame (docs/lld/kernel-memory.md, Frames).
+/// 48 bytes for each frame (docs/lld/kernel-memory.md, Frames).
 struct FrameRecord: ~Copyable {
     let state: Atomic<UInt64>
     /// Frame numbers: the links of a free list, or of a zone's list of slabs.
     var next: UInt32, previous: UInt32
     /// For a slab's head: its first free item and how many are in use. For its other
-    /// frames: the head.
+    /// frames: the head. For a memory object's page: the object's address.
     var owner: UInt64
-    /// For M2's objects.
-    var reserved: UInt64
+    /// For a memory object's page: its number there.
+    var page: UInt64
+    /// For the same: the first and the last mapping record, or 0. `mappingLists` guards them.
+    var firstMapping: UInt64, lastMapping: UInt64
 }
 
 /// The records of all frames, and the only code that touches them. A frame is named by its
 /// number, counted from `base`. Records exist for each 16 MiB block that has any RAM.
 @safe public struct FrameTable: BuddyStore, BitwiseCopyable, Sendable {
     public static var recordsPerBlock: UInt32 { 1 << 12 }
+    public static var recordSize: UInt64 { 48 }
 
     private let records: UInt64
     /// The physical address of frame 0.
@@ -93,7 +112,7 @@ struct FrameRecord: ~Copyable {
     /// with RAM must be memory that nothing else uses, for as long as the table is, and
     /// `physical + offset` must show the RAM.
     @unsafe public init(records: UInt64, base: Address<Physical>, offset: UInt64) {
-        precondition(MemoryLayout<FrameRecord>.stride == 32)
+        precondition(MemoryLayout<FrameRecord>.stride == Int(Self.recordSize))
         self.records = records
         self.base = base
         self.offset = offset
@@ -107,7 +126,7 @@ struct FrameRecord: ~Copyable {
     private func record(_ frame: UInt32) -> UnsafeMutablePointer<FrameRecord> {
         // Sound: `init`'s caller promises a record for each frame of a block with RAM, and
         // only such frames are asked for.
-        unsafe UnsafeMutablePointer<FrameRecord>(bitPattern: UInt(records &+ UInt64(frame) * 32))!
+        unsafe UnsafeMutablePointer<FrameRecord>(bitPattern: UInt(records &+ UInt64(frame) * Self.recordSize))!
     }
 
     func word(_ frame: UInt32) -> FrameWord {
@@ -142,7 +161,11 @@ struct FrameRecord: ~Copyable {
         // Sound: the same.
         unsafe record(frame).pointee.owner = 0
         // Sound: the same.
-        unsafe record(frame).pointee.reserved = 0
+        unsafe record(frame).pointee.page = 0
+        // Sound: the same.
+        unsafe record(frame).pointee.firstMapping = 0
+        // Sound: the same.
+        unsafe record(frame).pointee.lastMapping = 0
     }
 
     /// Step 4: writes every record of each block that has RAM. Usable frames are free, but
@@ -216,6 +239,95 @@ struct FrameRecord: ~Copyable {
     func setOwner(_ frame: UInt32, _ to: UInt64) {
         // Sound: the same.
         unsafe record(frame).pointee.owner = to
+    }
+
+    // MARK: Pages of memory objects (docs/lld/address-spaces.md, The parts)
+    //
+    // From `enterObject` on, the lock of the frame's list of mappings guards the state word
+    // and the ends of that list. The object's lock guards `owner` and `page`.
+
+    /// A single frame of use `page` becomes page `page` of the object at `object`.
+    func enterObject(_ frame: UInt32, _ object: UInt64, page: UInt64) {
+        // Sound: as in `record`. The frame is this caller's alone.
+        unsafe record(frame).pointee.owner = object
+        // Sound: the same.
+        unsafe record(frame).pointee.page = page
+        take(frame, from: .kernel(.page, order: 0, isHead: true), to: .object(holds: 0, isLeft: false, isFetchable: false))
+    }
+
+    /// Collapse gives a page to the object in front. Both objects' locks are held.
+    func moveObject(_ frame: UInt32, to object: UInt64, page: UInt64) {
+        _ = objectWord(frame)
+        // Sound: as in `record`. The locks guard it.
+        unsafe record(frame).pointee.owner = object
+        // Sound: the same.
+        unsafe record(frame).pointee.page = page
+    }
+
+    func object(_ frame: UInt32) -> (address: UInt64, page: UInt64) {
+        // Sound: as in `record`. The object's lock guards it.
+        unsafe (record(frame).pointee.owner, record(frame).pointee.page)
+    }
+
+    /// The word of a frame that must be an object's, or be held after that.
+    private func objectWord(_ frame: UInt32) -> FrameWord {
+        let found = word(frame)
+        guard case .object = found.state else { panic("frame \(address(frame)) is \(found.state), expected a memory object's") }
+        return found
+    }
+
+    /// The object lets go of the frame, whose mappings are gone. True: it is of use `page`
+    /// again, and the caller frees it. False: it is held, and the last hold does.
+    func leaveObject(_ frame: UInt32) -> Bool {
+        let found = objectWord(frame)
+        let mappings = mappings(frame)
+        if found.isLeft || mappings.first != 0 {
+            panic("frame \(address(frame)) leaves its object \(found.isLeft ? "twice" : "while it is mapped")")
+        }
+        if found.holds == 0 {
+            take(frame, from: found, to: .kernel(.page, order: 0, isHead: true))
+            return true
+        }
+        take(frame, from: found, to: .object(holds: found.holds, isLeft: true, isFetchable: false))
+        return false
+    }
+
+    /// The frame stays until `dropHold`, whatever becomes of its object.
+    func hold(_ frame: UInt32) {
+        let found = objectWord(frame)
+        if found.isLeft { panic("frame \(address(frame)) is held after it has left its object") }
+        precondition(found.holds < .max)
+        take(frame, from: found, to: .object(holds: found.holds + 1, isLeft: false, isFetchable: found.isFetchable))
+    }
+
+    /// True: it was the last, and no object has the frame. It is of use `page` again, and the
+    /// caller frees it.
+    func dropHold(_ frame: UInt32) -> Bool {
+        let found = objectWord(frame)
+        if found.holds == 0 { panic("frame \(address(frame)) has no hold to drop") }
+        if found.isLeft && found.holds == 1 {
+            take(frame, from: found, to: .kernel(.page, order: 0, isHead: true))
+            return true
+        }
+        take(frame, from: found, to: .object(holds: found.holds - 1, isLeft: found.isLeft, isFetchable: found.isFetchable))
+        return false
+    }
+
+    func isFetchable(_ frame: UInt32) -> Bool { objectWord(frame).isFetchable }
+    func setFetchable(_ frame: UInt32, _ to: Bool) {
+        let found = objectWord(frame)
+        take(frame, from: found, to: .object(holds: found.holds, isLeft: found.isLeft, isFetchable: to))
+    }
+
+    func mappings(_ frame: UInt32) -> (first: UInt64, last: UInt64) {
+        // Sound: as in `record`. The list's lock guards it.
+        unsafe (record(frame).pointee.firstMapping, record(frame).pointee.lastMapping)
+    }
+    func setMappings(_ frame: UInt32, first: UInt64, last: UInt64) {
+        // Sound: the same.
+        unsafe record(frame).pointee.firstMapping = first
+        // Sound: the same.
+        unsafe record(frame).pointee.lastMapping = last
     }
 
     // The links. Whoever has the list the frame is on has its lock.

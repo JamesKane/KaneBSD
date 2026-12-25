@@ -365,7 +365,7 @@ public func startCpuCaches(of cpu: Int) throws(Errno) {
 /// Steps 4 to 7, once, by the one CPU that runs. `runs` is what is left of `BootMemory`'s
 /// list, after what was taken for the tables and the records.
 ///
-/// The record of frame n, counted from `base`, is at `records + 32 n`, and those of each
+/// The record of frame n, counted from `base`, is at `records + FrameTable.recordSize * n`, and those of each
 /// aligned 16 MiB block that has any of `runs` in it must be mapped, with contents that do
 /// not matter. A physical address plus `offset` must show the RAM. In the final kernel they
 /// are `AddressMap.kernel.frameRecords.start` and what `directMapped` adds.

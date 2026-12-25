@@ -33,7 +33,7 @@ core/exec/Timer.swift	14
 core/exec/Use.swift	13
 core/exec/WaitList.swift	1
 core/mem/Allocate.swift	46
-core/mem/Frames.swift	33
+core/mem/Frames.swift	43
 core/mem/KernelSpace.swift	29
 core/mem/Magazines.swift	38
 core/mem/MemoryRuns.swift	9

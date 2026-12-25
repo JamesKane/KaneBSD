@@ -10,13 +10,16 @@ public struct SignalRecord: Counted, ~Copyable {
         /// The queue's own reference to the one after it.
         var next: Ref<SignalRecord>? = nil
         var isQueued = false
+        /// It was made for a queue, and counts against the process's limit. The record of a
+        /// `SIGCHLD` does not.
+        var isCounted = false
     }
     public let references = RefCount()
     let content: GuardedCell<Content, ProcessState>
 
     /// `process` is the serial of the one it is for.
-    public init(_ info: SignalInfo, for process: UInt64) {
-        content = GuardedCell(Content(info: info), key: process)
+    public init(_ info: SignalInfo, for process: UInt64, isCounted: Bool = false) {
+        content = GuardedCell(Content(info: info, isCounted: isCounted), key: process)
     }
 
     /// For a child whose parent changes. The record is on no queue, or it would be on the

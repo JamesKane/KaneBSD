@@ -42,6 +42,12 @@ public struct ProgramThread: Numbered, ~Copyable {
 
     private static let lastSerial = Atomic<UInt64>(0)
 
+    /// Before the thread is on the list, so that whoever posts a signal reaches it.
+    public borrowing func runs(as thread: ThreadRef) {
+        // Releasing: pairs with the load of whoever asks it to look.
+        self.thread.store(thread.rawValue, ordering: .releasing)
+    }
+
     public init(id: Int32, of process: consuming Ref<Process>, mask: SignalSet) {
         self.id = id
         // Relaxed: only that no two are the same matters.

@@ -21,3 +21,7 @@ let package = Package(
     ],
     swiftLanguageModes: [.v5]
 )
+
+// The steps of signals, for the models in SignalModels.swift.
+package.dependencies += [.package(path: "../../services/process"), .package(path: "../../lib/signals")]
+package.targets[1].dependencies += [.product(name: "Processes", package: "process"), .product(name: "Signals", package: "signals")]

@@ -74,6 +74,7 @@ public func kernel_main(_ metadata: UInt64, _ kernelEnd: UInt64, _ imagePhysical
     let rootMount = startRoot(listed, handoff, &context)
     testTmpFs(rootMount, listed, handoff, &context)
     testProcesses(&context)
+    testSignals(seed: listed.number(of: "debug.kane.preempt_seed") ?? 1, &context)
     releaseRootArchive(listed, handoff)
     testSecurity()
     testMaps()

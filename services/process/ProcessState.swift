@@ -54,6 +54,8 @@ public struct ProcessState: CellGuard, ~Copyable {
     public var threads = ThreadList()
     public var gathering: Gathering? = nil
     public var stopped: Stop? = nil
+    /// It went on after a complete stop, and `wait` has not collected that.
+    public var isContinued = false
     /// These are nil from the exit on.
     public var space: Use<AddressSpace>?
     public var files: Use<DescriptorTable>?

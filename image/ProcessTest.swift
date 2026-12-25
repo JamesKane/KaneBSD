@@ -28,7 +28,7 @@ private func newRecord(for process: UInt64) throws(Errno) -> Ref<SignalRecord> {
     return record
 }
 
-@inline(never) private func newState(_ serial: UInt64, _ top: borrowing Use<Vnode>) throws(Errno) -> ProcessState {
+@inline(never) func newState(_ serial: UInt64, _ top: borrowing Use<Vnode>) throws(Errno) -> ProcessState {
     let caller = try rootCaller(top, try newDescriptorTable())
     let space = try AddressSpace.make(MapLayout(first: 1, end: AddressSpace.endPage, text: 0x400, heapEnd: 0x600))
     return ProcessState(
@@ -62,7 +62,7 @@ private func newRecord(for process: UInt64) throws(Errno) -> Ref<SignalRecord> {
 }
 
 /// What exit gives back, which may sleep.
-@inline(never) private func empty(_ process: borrowing Ref<Process>, _ context: inout Sleepable) {
+@inline(never) func empty(_ process: borrowing Ref<Process>, _ context: inout Sleepable) {
     let space = process.object.state.withLock(&context) { state, _ in state.space.take() }
     let files = process.object.state.withLock(&context) { state, _ in state.files.take() }
     let directories = process.object.state.withLock(&context) { state, _ in state.directories.take() }

@@ -16,7 +16,8 @@ struct Machine {
     /// more than this machine has.
     var memory: String?
 
-    var directory: String { "build/\(isa)/\(name)" }
+    /// Apart from the build's own directories, since it is emptied for each boot.
+    var directory: String { "build/\(isa)/qemu/\(name)" }
 
     private var efiName: String {
         switch isa {
@@ -239,7 +240,7 @@ struct Machine {
     /// directories were all locked before they started.
     func lock() throws {
         if Self.locked.contains(directory) { return }
-        try FileManager.default.createDirectory(atPath: "build/\(isa)", withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(atPath: "build/\(isa)/qemu", withIntermediateDirectories: true)
         let lock = open("\(directory).lock", O_RDWR | O_CREAT | O_CLOEXEC, 0o644)
         guard lock >= 0 else { throw Failure(message: "cannot open \(directory).lock") }
         guard flock(lock, LOCK_EX | LOCK_NB) == 0 else {

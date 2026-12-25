@@ -16,10 +16,20 @@ var treeRootNumber: UInt64 { 1 }
 var treeInodes: Int { 96 }
 var treeEntries: Int { 256 }
 var treeTextBytes: Int { 1024 }
+/// A volume has room for the data of so many files, each of at most that.
+var treeFiles: Int { 8 }
+var treeFileBytes: Int { 256 * 1024 }
+var treePageBytes: Int { 4096 }
+
+/// Gives a reader a part of a page where it lies: a borrowed element of the table would be
+/// copied to the stack first.
+private func take(_ part: inout MutableRawSpan, into data: inout DataMover) -> Int {
+    data.take(part.bytes)
+}
 
 /// What a test can make go wrong once, the next time it is asked.
 enum TreeStep: UInt32 {
-    case none = 0, node, lookup, find, create, remove, link, rename, readLink, lastUse
+    case none = 0, node, lookup, find, create, remove, link, rename, readLink, lastUse, read, write, truncate
 }
 
 struct TreeInode: BitwiseCopyable {
@@ -33,6 +43,10 @@ struct TreeInode: BitwiseCopyable {
     var parent: UInt64 = 0
     var device: UInt64 = 0
     var textCount = 0
+    /// Of a regular file. `data` is its room, counted from 1: 0 while it has none. Bytes of
+    /// the room beyond `size` are zero.
+    var size: UInt64 = 0
+    var data = 0
 }
 
 struct TreeEntry: BitwiseCopyable {
@@ -54,6 +68,9 @@ struct TreeDisk: ~Copyable {
     var inodes: Table<TreeInode>
     var entries: Table<TreeEntry>
     var texts: Table<InlineArray<1024, UInt8>>
+    var pages: Table<InlineArray<4096, UInt8>>
+    /// Whose each room is, by inode number. 0: nobody's.
+    var owners = InlineArray<8, UInt64>(repeating: 0)
 
     init() throws(Errno) {
         // Every try comes before the first of this is set.
@@ -63,11 +80,43 @@ struct TreeDisk: ~Copyable {
         for _ in 0..<treeEntries { try entries.append(TreeEntry()) }
         var texts: Table<InlineArray<1024, UInt8>> = try Table(capacity: treeInodes)
         for _ in 0..<treeInodes { try texts.append(InlineArray(repeating: 0)) }
+        var pages: Table<InlineArray<4096, UInt8>> = try Table(capacity: treeFiles * treeFileBytes / treePageBytes)
+        for _ in 0..<pages.capacity { try Self.addPage(&pages) }
+        self.pages = pages
         inodes[Int(treeRootNumber)] = TreeInode(isUsed: true, kind: .directory, mode: 0o755, links: 2,
                                                 parent: treeRootNumber)
         self.inodes = inodes
         self.entries = entries
         self.texts = texts
+    }
+
+    /// A page is large for a kernel stack, so no caller's frame has one.
+    @inline(never) private static func addPage(_ pages: inout Table<InlineArray<4096, UInt8>>) throws(Errno) {
+        try pages.append(InlineArray(repeating: 0))
+    }
+
+    /// Gives the file room, if it has none and there is some.
+    mutating func makeRoom(_ id: Int) -> Bool {
+        if inodes[id].data != 0 { return true }
+        for index in 0..<treeFiles where owners[index] == 0 {
+            owners[index] = UInt64(id)
+            inodes[id].data = index + 1
+            return true
+        }
+        return false
+    }
+
+    /// The page of the file that has the byte at `at`.
+    borrowing func page(_ id: Int, _ at: Int) -> Int {
+        (inodes[id].data - 1) * (treeFileBytes / treePageBytes) + at / treePageBytes
+    }
+
+    /// Zeroes of the page of `from` what lies before `end`, and returns where to go on.
+    mutating func clear(_ id: Int, _ from: Int, to end: Int) -> Int {
+        let page = page(id, from), offset = from % treePageBytes
+        let count = min(treePageBytes - offset, end - from)
+        for index in offset..<offset + count { pages[page][index] = 0 }
+        return from + count
     }
 
     borrowing func entry(_ directory: UInt64, _ name: borrowing Name) -> Int? {
@@ -221,9 +270,22 @@ enum TreeFs: FileSystem {
         if file.node.isFreed { return }
         let id = file.node.id, mode = file.node.mode, owner = file.node.owner, group = file.node.group
         let links = file.node.links
+        if links == 0 {
+            var from = 0
+            var end = 1
+            while from < end {
+                file.volume.disk.withLock(&context) { disk, _ in
+                    end = Int(disk.inodes[Int(id)].size)
+                    if from < end && disk.inodes[Int(id)].data != 0 { from = disk.clear(Int(id), from, to: end) }
+                    else { from = end }
+                }
+            }
+        }
         file.volume.disk.withLock(&context) { disk, _ in
             expect(disk.inodes[Int(id)].isUsed, "a file that is not on the disk is written")
             if links == 0 {
+                let room = disk.inodes[Int(id)].data
+                if room != 0 { disk.owners[room - 1] = 0 }
                 disk.inodes[Int(id)] = TreeInode()
             } else {
                 disk.inodes[Int(id)].mode = mode
@@ -290,6 +352,8 @@ enum TreeFs: FileSystem {
                                 owner: file.node.owner, group: file.node.group, id: file.node.id,
                                 volume: file.vnode.mount.object.number, size: 0, blocks: 0, blockSize: 512)
         status.device = file.node.device
+        let id = Int(file.node.id)
+        status.size = file.volume.disk.withLock(&context) { disk, _ in disk.inodes[id].size }
         return status
     }
 
@@ -325,8 +389,71 @@ enum TreeFs: FileSystem {
     static func statistics(_ volume: borrowing Volume, _: inout Sleepable) throws(Refusal) -> VolumeStatistics {
         throw .errno(.EOPNOTSUPP)
     }
-    static func read(_ file: borrowing Locked<Self>, at: UInt64, _ data: inout DataMover, _: inout Sleepable) throws(Refusal) {
-        throw .errno(.EOPNOTSUPP)
+    static func read(_ file: borrowing Locked<Self>, at: UInt64, _ data: inout DataMover, _ context: inout Sleepable)
+        throws(Refusal) {
+        let id = Int(file.node.id)
+        let size = file.volume.disk.withLock(&context) { disk, _ in disk.inodes[id].size }
+        var from = at
+        while from < size && data.remaining > 0 {
+            // Also in the middle: the layer goes on where this stopped.
+            try file.volume.ask(.read, file.node.id, &context)
+            let want = Int(min(size - from, UInt64(treePageBytes)))
+            let moved = file.volume.disk.withLock(&context) { disk, _ -> Int in
+                let offset = Int(from) % treePageBytes
+                let count = min(treePageBytes - offset, want)
+                if disk.inodes[id].data == 0 { return data.takeZeros(count) }
+                let page = disk.page(id, Int(from))
+                // Lent as for a write: a borrowed element would be copied to the stack.
+                var elements = disk.pages[page].mutableSpan
+                var bytes = elements.mutableBytes
+                var part = bytes._mutatingExtracting(offset..<offset + count)
+                return take(&part, into: &data)
+            }
+            from += UInt64(moved)
+        }
+    }
+
+    /// When rough it says to try again in the middle, or takes only a part, as a filesystem
+    /// may.
+    static func write(_ file: inout Locked<Self>, at: UInt64, _ data: inout DataMover, _ context: inout Sleepable)
+        throws(Refusal) {
+        let id = Int(file.node.id)
+        var from = at
+        while data.remaining > 0 {
+            try file.volume.ask(.write, file.node.id, &context)
+            if from >= UInt64(treeFileBytes) { throw .errno(.EFBIG) }
+            let moved = file.volume.disk.withLock(&context) { disk, _ -> Int in
+                if !disk.makeRoom(id) { return -1 }
+                let offset = Int(from) % treePageBytes
+                let page = disk.page(id, Int(from))
+                var elements = disk.pages[page].mutableSpan
+                var bytes = elements.mutableBytes
+                var part = bytes._mutatingExtracting(offset..<offset + min(treePageBytes - offset, data.remaining))
+                let count = data.give(&part)
+                disk.inodes[id].size = max(disk.inodes[id].size, from + UInt64(count))
+                return count
+            }
+            if moved < 0 { throw .errno(.ENOSPC) }
+            from += UInt64(moved)
+            if file.volume.isRough.load(ordering: .relaxed) && file.volume.draw() & 31 == 0 { return }
+        }
+    }
+
+    static func truncate(_ file: inout Locked<Self>, to size: UInt64, _ context: inout Sleepable) throws(Refusal) {
+        try file.volume.ask(.truncate, file.node.id, &context)
+        if size > UInt64(treeFileBytes) { throw .errno(.EFBIG) }
+        let id = Int(file.node.id)
+        var from = Int(size)
+        let old = file.volume.disk.withLock(&context) { disk, _ -> Int in
+            let old = Int(disk.inodes[id].size)
+            disk.inodes[id].size = size
+            return old
+        }
+        while from < old {
+            file.volume.disk.withLock(&context) { disk, _ in
+                if disk.inodes[id].data != 0 { from = disk.clear(id, from, to: old) } else { from = old }
+            }
+        }
     }
     static func unmount(_ volume: borrowing Volume, _ context: inout Sleepable) {}
 

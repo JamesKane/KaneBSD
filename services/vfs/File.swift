@@ -38,6 +38,12 @@ public struct Transfer: BitwiseCopyable, Sendable {
     public var mode: OpenMode
     /// `RLIMIT_FSIZE`: a regular file does not grow past it.
     public var sizeLimit: UInt64
+    /// How many bytes the whole call is for, and how many of them were moved before this part.
+    public var request = 0
+    public var moved = 0
+    /// The program's memory ends before what the call asks for: the data that is lent is all
+    /// that can be moved, and who has more for it, or wants more of it, throws `EFAULT`.
+    public var isCut = false
     public init(offset: UInt64, mode: OpenMode, sizeLimit: UInt64) {
         self.offset = offset
         self.mode = mode

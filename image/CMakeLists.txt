@@ -38,10 +38,9 @@ kane_swift_module(kernel-swift MODULE Kernel LAYER 7 SOURCES "${_expected_source
     ConsoleTest.swift CpuTest.swift FaultTest.swift FileTest.swift FoundationTest.swift KernelSpaceTest.swift Main.swift MemoryTest.swift
     LockTest.swift MapTest.swift ObjectTest.swift PaddingTest.swift PanicTest.swift PlatformTest.swift ProgramTest.swift SecurityTest.swift Services.swift SmpMemoryTest.swift ThreadTest.swift TimerTest.swift UseTest.swift
     UserTableTest.swift SpaceTest.swift UserModeTest.swift VnodeTest.swift TreeFs.swift WalkTest.swift
-    Root.swift TmpFsTest.swift
-  IMPORTS fs-tmpfs-swift archive-swift
+    OpenFileTest.swift Root.swift TmpFsTest.swift
   INCLUDES "${CMAKE_CURRENT_SOURCE_DIR}/include"
-  IMPORTS foundation-swift arch-swift machine-swift core-swift security-swift vfs-swift maps-swift abi-swift C_IMPORTS ArchC CFoundation CFreeBSD KernelLinked)
+  IMPORTS foundation-swift arch-swift machine-swift core-swift security-swift vfs-swift fs-tmpfs-swift archive-swift maps-swift abi-swift C_IMPORTS ArchC CFoundation CFreeBSD KernelLinked)
 
 # FreeBSD's loader refuses a kernel that has no dynamic section, and lld writes one into
 # a fixed-address image only when a shared library is linked. So there is an empty one,

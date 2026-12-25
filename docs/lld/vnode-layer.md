@@ -255,7 +255,7 @@ public struct Directories: ~Copyable, Used { … }        // root, current direc
 public struct DescriptorTable: ~Copyable, Used {   // its last use closes every file, with the caller's context
     let slots: SpinLock<Slots>              // rank 30
 }
-struct Slot { var file: Use<File>; var closeOnExec, closeOnFork: Bool; var rights: CapabilityRights; var ioctls, fcntls: … }
+struct Slot { var file: Use<File>; var flags: DescriptorFlags; var rights: CapabilityRights; var ioctls: IoctlLimit; var fcntls: FcntlRights }
 ```
 
 - **What a file does needs a `Use<File>`**, not only the `File`: without one it may be closed at any moment. The last use takes the body out and gives it to its own `close`.
@@ -270,7 +270,15 @@ struct Slot { var file: Use<File>; var closeOnExec, closeOnFork: Bool; var right
 - The range lock is stock's, and is there for the reason that is ours: the vnode's lock is not held over the whole `read`.
 - `O_APPEND` takes the whole file as its range, and asks for the end under the vnode's lock.
 
-**Pipes**: one spin lock, a ring of pages, two wait lists. A write of at most `PIPE_BUF` is whole. The program's pages are held first, so that the copy to and from the ring cannot fault, and is done under the spin lock, at most a page at a time. So a bad buffer takes no bytes out of the pipe, as on stock. Its last writer's `close` wakes the readers.
+- **The range lock** takes no memory: a vnode has 8 places. Who comes draws a number, gets a place in the order of the numbers, and waits until no range with a lower number is in its way. So none is passed by for ever; with 8 there, the next waits for a place. A `write` takes its own bytes. Stock also takes the whole file for a `write` without a position, which a program cannot see.
+- **A truncation** takes the whole file as its range, also the one of `open` with `O_TRUNC`.
+- **The program's memory may end in the middle of a part.** What is held is moved, and `Transfer.isCut` says that the call asked for more. A read then fails with `EFAULT` only if the file has more to give, and a write after what was held is written. Stock's `tmpfs` puts a file's size back after a failed write; we do not.
+
+**Pipes**: both ends read and write, as on stock, so a pipe is two directions, each with a spin lock, a ring of pages and two wait lists. The direction into the first descriptor has 64 KiB, the other 4 KiB. The program's pages are held first, so that the copy to and from the ring cannot fault; it is done under the spin lock, a page at a time. Because the lock is let go between pages, one reader or writer at a time *has the buffer*, as with stock's `pipelock`, from its look at what is there to its change of it. Nobody sleeps for data or for room while it has it.
+
+- A write of at most `PIPE_BUF` waits for room for all of it. A `writev` of so little is put together on the stack first.
+- A bad buffer takes no bytes out of the pipe and puts none in, part by part, as on stock.
+- The last close of an end wakes those who wait at the other. A write without a reader is `EPIPE`, which `write` returns as `WriteFailure.brokenPipe`, for the call to post `SIGPIPE`.
 
 ## `devfs` and `tmpfs`
 
@@ -337,6 +345,8 @@ An address-space map comes last, but no vnode's holder ever takes one: that woul
 | Suspend against a writer whose last use writes, and a `kill` | One class instead of two; waiting for the second with a vnode locked |
 | Unmount against a walk that crosses into it | No `crossings`; the table left open |
 | `close` against a read and a second `close` | The slot freed after the use is ended |
+| Two writers and a reader of ranges, on two places | Looked at and taken in two holds of the lock; no wake at unlock |
+| Two writers and a reader of a pipe; a reader that goes away | The buffer given back before the count; no wake of the writers; no wake at close |
 
 ## Jobs
 
@@ -346,7 +356,7 @@ An address-space map comes last, but no vnode's holder ever takes one: that woul
 | Life and mounts | `Life`, `Gates`: the states; `VnodeNames`, `MountTable`, `Mount`, the vnode ender; the models. *Built* | Shared |
 | The test filesystem | `image/TreeFs`: small, in memory, behaves like UFS. *Built* | Shared |
 | Walking and changing | `Path`, `Walk`, `Tree`, `TreeRename`, `VnodeTree`, `Rename`, `Changes`; the models. *Built* | Life and mounts; the test filesystem |
-| Files and descriptors | `File`, `DescriptorTable`, `Ranges`, `ReadWrite`, `Pipe`, rights | Shared; `HeldPages` |
+| Files and descriptors | `File`, `DescriptorTable`, `Ranges`, `ReadWrite`, `VnodeFile`, `Pipe`, rights. *Built*; named fifos, `fsync`, pipes' `ioctl` and `poll` are not | Shared; `HeldPages` |
 | `tmpfs`; the archive and the root | `services/fs-tmpfs/`, `lib/archive` | Life, objects |
 | `devfs` and the console terminal | `services/fs-devfs/`, `services/terminal/`; characters from the serial port's interrupt to the terminal, and its signals to a group | Files; the process tree and signals |
 | Calls | `contract/syscall/Files.swift`, `Descriptors.swift`, `Mounts.swift` | Each |

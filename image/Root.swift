@@ -28,12 +28,10 @@ func rootCaller(_ top: borrowing Use<Vnode>, _ files: borrowing Use<DescriptorTa
     return FileCaller(credential, limits, files.share(), Use(new: directories))
 }
 
-/// A table of descriptors, whose end is not built: one use of it is kept for good.
-func keptDescriptorTable() throws(Errno) -> Use<DescriptorTable> {
+/// An empty table of descriptors.
+func newDescriptorTable() throws(Errno) -> Use<DescriptorTable> {
     guard let table = Ref(try DescriptorTable()) else { throw .ENOMEM }
-    let files = Use(new: table)
-    _ = files.share().leak()
-    return files
+    return Use(new: table)
 }
 
 /// Mounts the root and unpacks the archive into it. Nil when the loader preloaded none, or
@@ -73,7 +71,7 @@ func keptDescriptorTable() throws(Errno) -> Use<DescriptorTable> {
         let top = try tmpFsRoot(mount.object, &context)
         let caller: FileCaller
         do throws(Errno) {
-            caller = try rootCaller(top, try keptDescriptorTable())
+            caller = try rootCaller(top, try newDescriptorTable())
         } catch {
             top.end(&context)
             throw error

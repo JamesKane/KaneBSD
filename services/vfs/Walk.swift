@@ -442,7 +442,7 @@ struct Walker: ~Copyable {
 // MARK: Trying again
 
 /// A call that a signal or the end of its thread waits for does not begin again.
-private func lookAtSignals(_ context: inout Sleepable) throws(Failure) {
+func lookAtSignals(_ context: inout Sleepable) throws(Failure) {
     if !hasProgram() || ownAttention().rawValue & EndsFor.signals.bits == 0 { return }
     if case .interrupted(let restart) = lookAtAttention(&context) { throw .interrupted(restart: restart) }
 }

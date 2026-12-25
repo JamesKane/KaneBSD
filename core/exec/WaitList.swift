@@ -133,8 +133,9 @@ extension Exec {
         }
     }
 
-    /// The second form, with any list that `lock` guards.
-    func wait<L: WaitLock & ~Copyable, R: ~Copyable>(
+    /// The second form, with any list that `lock` guards: for a value with more than one, such
+    /// as a pipe's readers and writers.
+    public func wait<L: WaitLock & ~Copyable, R: ~Copyable>(
         _ lock: borrowing L, list: (borrowing L.Value, (borrowing WaitQueue<W>) -> Void) -> Void,
         _ context: inout Sleepable, reason: UInt64, deadline: UInt64?, endsFor: EndsFor,
         _ body: (inout L.Value, inout Spinning) -> R?

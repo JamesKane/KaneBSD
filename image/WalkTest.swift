@@ -23,9 +23,12 @@ private struct Counts: ~Copyable {
 }
 private let counts = Counts()
 
+// What calls the kernel, or logs, is not inlined into the tests: a test would have the locals
+// of every call in its frame, and a kernel stack has 16 KiB.
+
 private func add(_ counter: borrowing Atomic<Int>) { counter.wrappingAdd(1, ordering: .relaxed) }
 private func value(_ counter: borrowing Atomic<Int>) -> Int { counter.load(ordering: .relaxed) }
-private func expect(_ isRight: Bool, _ what: StaticString) {
+@inline(never) private func expect(_ isRight: Bool, _ what: StaticString) {
     if !isRight {
         add(counts.failures)
         log("    walk: \(what)")
@@ -90,7 +93,7 @@ private func failure(_ result: Failure) -> Int {
     return -1
 }
 
-private func expectError(
+@inline(never) private func expectError(
     _ errno: Errno, _ what: StaticString, _ context: inout Sleepable,
     _ body: (inout Sleepable) throws(Failure) -> Void
 ) {
@@ -106,6 +109,7 @@ private func expectError(
     }
 }
 
+@inline(never)
 private func expectDone(_ what: StaticString, _ context: inout Sleepable, _ body: (inout Sleepable) throws(Failure) -> Void) {
     do throws(Failure) {
         try body(&context)
@@ -116,7 +120,7 @@ private func expectDone(_ what: StaticString, _ context: inout Sleepable, _ body
 }
 
 /// The number that a path leads to, or minus the error.
-private func number(
+@inline(never) private func number(
     _ caller: borrowing FileCaller, _ from: borrowing Start, _ path: RawSpan, _ options: WalkOptions,
     _ context: inout Sleepable
 ) -> Int {
@@ -130,7 +134,7 @@ private func number(
     }
 }
 
-private func find(
+@inline(never) private func find(
     _ caller: borrowing FileCaller, _ path: StaticString, _ context: inout Sleepable, _ options: WalkOptions = .none
 ) -> Int {
     let none: Start = nil
@@ -138,6 +142,7 @@ private func find(
 }
 private func refusal(_ errno: Errno) -> Int { -Int(errno.rawValue) }
 
+@inline(never)
 private func links(_ caller: borrowing FileCaller, _ path: StaticString, _ context: inout Sleepable) -> Int {
     let none: Start = nil
     do throws(Failure) {
@@ -150,6 +155,7 @@ private func links(_ caller: borrowing FileCaller, _ path: StaticString, _ conte
     }
 }
 
+@inline(never)
 private func mode(_ caller: borrowing FileCaller, _ path: StaticString, _ context: inout Sleepable) -> Int {
     let none: Start = nil
     do throws(Failure) {
@@ -162,7 +168,7 @@ private func mode(_ caller: borrowing FileCaller, _ path: StaticString, _ contex
     }
 }
 
-private func setMode(
+@inline(never) private func setMode(
     _ caller: borrowing FileCaller, _ path: StaticString, _ new: UInt16, _ context: inout Sleepable
 ) {
     let none: Start = nil
@@ -180,12 +186,13 @@ private func setMode(
 
 // The calls with their names as text, and their results ended.
 
+@inline(never)
 private func mkdir(_ caller: borrowing FileCaller, _ path: RawSpan, _ context: inout Sleepable, mode: UInt16 = 0o777)
     throws(Failure) {
     let none: Start = nil
     try createDirectory(from: none, path, mode: mode, caller, &context).end(&context)
 }
-private func touch(
+@inline(never) private func touch(
     _ caller: borrowing FileCaller, _ path: RawSpan, _ context: inout Sleepable, _ options: CreateOptions = .none,
     mode: UInt16 = 0o666
 ) throws(Failure) {
@@ -193,32 +200,36 @@ private func touch(
     let opened = try openOrCreate(from: none, path, mode: mode, options, caller, &context)
     opened.take().end(&context)
 }
+@inline(never)
 private func symlink(_ caller: borrowing FileCaller, _ text: RawSpan, _ path: RawSpan, _ context: inout Sleepable)
     throws(Failure) {
     let none: Start = nil
     try createSymbolicLink(to: text, from: none, path, caller, &context).end(&context)
 }
+@inline(never)
 private func node(_ caller: borrowing FileCaller, _ type: NodeType, _ path: RawSpan, _ context: inout Sleepable)
     throws(Failure) {
     let none: Start = nil
     try createNode(type, from: none, path, mode: 0o666, caller, &context).end(&context)
 }
-private func hardLink(
+@inline(never) private func hardLink(
     _ caller: borrowing FileCaller, _ source: RawSpan, _ path: RawSpan, _ context: inout Sleepable,
     _ options: LinkOptions = .none
 ) throws(Failure) {
     let none: Start = nil
     try createLink(from: none, source, to: none, path, options, caller, &context)
 }
+@inline(never)
 private func remove(_ caller: borrowing FileCaller, _ path: RawSpan, _ context: inout Sleepable) throws(Failure) {
     let none: Start = nil
     try unlink(from: none, path, .none, caller, &context)
 }
+@inline(never)
 private func rmdir(_ caller: borrowing FileCaller, _ path: RawSpan, _ context: inout Sleepable) throws(Failure) {
     let none: Start = nil
     try removeDirectory(from: none, path, .none, caller, &context)
 }
-private func move(
+@inline(never) private func move(
     _ caller: borrowing FileCaller, _ source: RawSpan, _ path: RawSpan, _ context: inout Sleepable,
     _ options: RenameOptions = .none
 ) throws(Failure) {
@@ -228,7 +239,7 @@ private func move(
 
 // MARK: Mounts
 
-private func newMount(
+@inline(never) private func newMount(
     _ type: borrowing Ref<FileSystemType>, number: UInt64, on directory: consuming Use<Vnode>?, _ context: inout Sleepable
 ) throws(Errno) -> Ref<Mount> {
     var directory: Use<Vnode>? = directory
@@ -242,6 +253,7 @@ private func newMount(
     return try addMount(mount, on: directory.take(), &context)
 }
 
+@inline(never)
 private func rootOf(_ mount: borrowing Ref<Mount>, _ context: inout Sleepable) throws(Errno) -> Use<Vnode> {
     do throws(Refusal) { return try mount.object.vnode(treeRootNumber, .none, &context) } catch { throw .EIO }
 }
@@ -268,7 +280,8 @@ private func rootOf(_ mount: borrowing Ref<Mount>, _ context: inout Sleepable) t
 
 }
 
-@inline(never) private func testPaths(_ root: borrowing FileCaller, _ user: borrowing FileCaller, _ context: inout Sleepable) {
+@inline(never)
+private func testPaths(_ root: borrowing FileCaller, _ user: borrowing FileCaller, _ context: inout Sleepable) {
     let none: Start = nil
     let top = Int(treeRootNumber)
     expectDone("the tree", &context) { context throws(Failure) in
@@ -468,7 +481,8 @@ private func shared(_ found: borrowing Start) throws(Errno) -> Use<Vnode> {
 
 // MARK: Changes
 
-@inline(never) private func testChanges(_ root: borrowing FileCaller, _ user: borrowing FileCaller, _ context: inout Sleepable) {
+@inline(never)
+private func testChanges(_ root: borrowing FileCaller, _ user: borrowing FileCaller, _ context: inout Sleepable) {
     expectDone("a place to change", &context) { context throws(Failure) in
         try mkdir(root, str("c"), &context)
         try touch(root, str("c/f"), &context)
@@ -516,7 +530,8 @@ private func shared(_ found: borrowing Start) throws(Errno) -> Use<Vnode> {
 
 }
 
-@inline(never) private func testRemoving(_ root: borrowing FileCaller, _ user: borrowing FileCaller, _ context: inout Sleepable) {
+@inline(never)
+private func testRemoving(_ root: borrowing FileCaller, _ user: borrowing FileCaller, _ context: inout Sleepable) {
     // Removing.
     expectError(.ENOENT, "unlink of nothing", &context) { context throws(Failure) in try remove(root, str("c/none"), &context) }
     expectError(.EPERM, "unlink of a directory", &context) { context throws(Failure) in try remove(root, str("c/d"), &context) }
@@ -538,7 +553,8 @@ private func shared(_ found: borrowing Start) throws(Errno) -> Use<Vnode> {
 
 }
 
-@inline(never) private func testHardLinks(_ root: borrowing FileCaller, _ user: borrowing FileCaller, _ context: inout Sleepable) {
+@inline(never)
+private func testHardLinks(_ root: borrowing FileCaller, _ user: borrowing FileCaller, _ context: inout Sleepable) {
     // Hard links.
     expectError(.EPERM, "a link to a directory", &context) { context throws(Failure) in
         try hardLink(root, str("c/d"), str("c/again"), &context)
@@ -566,7 +582,8 @@ private func shared(_ found: borrowing Start) throws(Errno) -> Use<Vnode> {
 
 }
 
-@inline(never) private func testOpenCreate(_ root: borrowing FileCaller, _ user: borrowing FileCaller, _ context: inout Sleepable) {
+@inline(never)
+private func testOpenCreate(_ root: borrowing FileCaller, _ user: borrowing FileCaller, _ context: inout Sleepable) {
     // `open` with `O_CREAT`.
     expectError(.EEXIST, "O_EXCL on a file", &context) { context throws(Failure) in
         try touch(root, str("c/f"), &context, .exclusive)
@@ -618,7 +635,8 @@ private func shared(_ found: borrowing Start) throws(Errno) -> Use<Vnode> {
 
 }
 
-@inline(never) private func testSticky(_ root: borrowing FileCaller, _ user: borrowing FileCaller, _ context: inout Sleepable) {
+@inline(never)
+private func testSticky(_ root: borrowing FileCaller, _ user: borrowing FileCaller, _ context: inout Sleepable) {
     // The sticky bit: only the owner of the file or of the directory.
     expectDone("a sticky directory", &context) { context throws(Failure) in
         try mkdir(root, str("sticky"), &context)
@@ -649,7 +667,8 @@ private func shared(_ found: borrowing Start) throws(Errno) -> Use<Vnode> {
 
 // MARK: Rename
 
-@inline(never) private func testRename(_ root: borrowing FileCaller, _ user: borrowing FileCaller, _ context: inout Sleepable) {
+@inline(never)
+private func testRename(_ root: borrowing FileCaller, _ user: borrowing FileCaller, _ context: inout Sleepable) {
     expectDone("a place to rename in", &context) { context throws(Failure) in
         try mkdir(root, str("r"), &context)
         try mkdir(root, str("r/x"), &context)
@@ -689,7 +708,8 @@ private func shared(_ found: borrowing Start) throws(Errno) -> Use<Vnode> {
 
 }
 
-@inline(never) private func testRenameErrors(_ root: borrowing FileCaller, _ user: borrowing FileCaller, _ context: inout Sleepable) {
+@inline(never)
+private func testRenameErrors(_ root: borrowing FileCaller, _ user: borrowing FileCaller, _ context: inout Sleepable) {
     expectError(.ENOTDIR, "a file with a slash", &context) { context throws(Failure) in
         try move(root, str("r/two/"), str("r/else"), &context)
     }
@@ -739,7 +759,8 @@ private func shared(_ found: borrowing Start) throws(Errno) -> Use<Vnode> {
 
 }
 
-@inline(never) private func testRenameMoves(_ root: borrowing FileCaller, _ user: borrowing FileCaller, _ context: inout Sleepable) {
+@inline(never)
+private func testRenameMoves(_ root: borrowing FileCaller, _ user: borrowing FileCaller, _ context: inout Sleepable) {
     // A directory goes elsewhere: its `..` and the links of both follow.
     expectDone("a directory moves", &context) { context throws(Failure) in
         try mkdir(root, str("r/y/empty"), &context)
@@ -856,7 +877,8 @@ private func shared(_ found: borrowing Start) throws(Errno) -> Use<Vnode> {
 
 // MARK: Trying again, and errors
 
-@inline(never) private func testAnswers(_ mount: borrowing Ref<Mount>, _ root: borrowing FileCaller, _ context: inout Sleepable) {
+@inline(never)
+private func testAnswers(_ mount: borrowing Ref<Mount>, _ root: borrowing FileCaller, _ context: inout Sleepable) {
     expectDone("a place to fail in", &context) { context throws(Failure) in
         try mkdir(root, str("e"), &context)
         try mkdir(root, str("e/d"), &context)
@@ -1140,7 +1162,7 @@ private enum Worker: ThreadBody {
     }
 }
 
-private func spawnAll(_ load: borrowing Ref<Load>, _ count: Int, _ context: inout Sleepable,
+@inline(never) private func spawnAll(_ load: borrowing Ref<Load>, _ count: Int, _ context: inout Sleepable,
                       _ then: (inout Sleepable) -> Void) throws(Errno) {
     if count == 0 { return then(&context) }
     let thread = try spawn(Worker.self, load.share(), ThreadName("walk", count), priority: 120, &context)
@@ -1154,7 +1176,8 @@ private func spawnAll(_ load: borrowing Ref<Load>, _ count: Int, _ context: inou
     thread.join(&context)
 }
 
-@inline(never) private func testLoad(_ mount: borrowing Ref<Mount>, _ load: borrowing Ref<Load>, _ context: inout Sleepable)
+@inline(never)
+private func testLoad(_ mount: borrowing Ref<Mount>, _ load: borrowing Ref<Load>, _ context: inout Sleepable)
     throws(Errno) {
     mount.object[volumeOf: TreeFs.self].isRough.store(true, ordering: .relaxed)
     try spawnAll(load, workerCount, &context) { context in
@@ -1206,7 +1229,7 @@ private func spawnAll(_ load: borrowing Ref<Load>, _ count: Int, _ context: inou
     var isDone = false
     do throws(Errno) {
         guard let type = Ref(FileSystemType(TreeFs.self)), let table = Ref(try DescriptorTable()) else { throw .ENOMEM }
-        // Its end is not built, so this one use of it is kept.
+        // One use is kept: else the ender frees it while the next test counts memory.
         let common = Common(files: Use(new: table))
         _ = common.files.share().leak()
         let mount = try newMount(type, number: 10, on: nil, &context)

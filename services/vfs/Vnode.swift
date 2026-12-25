@@ -21,6 +21,8 @@ public struct Vnode: ~Copyable, Used, GroupLocked {
     /// What the filesystem last said to `needsLastUse`.
     private let isLastUseDue = Atomic<UInt64>(0)
     let life = SpinLock(Life())
+    /// For reading and writing (`ReadWrite`).
+    let ranges = SpinLock(RangeList<KernelWorld>(KernelWorld()))
 
     /// Without a node: *making*.
     init(_ mount: consuming Ref<Mount>, id: UInt64, _ lock: consuming Ref<GroupLock>) {

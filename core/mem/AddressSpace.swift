@@ -90,6 +90,14 @@ public struct AddressSpace: ~Copyable, Used, ProgramSpace {
         checkRunning()
         return hold(UInt64(range.start), count: range.count, wanted, grows: true, &context)
     }
+
+    /// The same for who may not name the CPU's accesses. `isWritten`: the pages are to be
+    /// written, as for a `read` of a file.
+    public borrowing func hold(
+        _ range: UserRange, isWritten: Bool, _ context: inout Sleepable
+    ) -> HeldPages<KernelWorld> {
+        hold(range, isWritten ? .write : .read, &context)
+    }
 }
 
 /// Serves a fault of the running thread's program, its own or the kernel's in a copy. It may

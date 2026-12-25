@@ -77,6 +77,7 @@ image/KernelSpaceTest.swift	3
 image/Main.swift	6
 image/MemoryTest.swift	13
 image/ObjectTest.swift	2
+image/OpenFileTest.swift	2
 image/PaddingTest.swift	1
 image/PanicTest.swift	1
 image/PlatformTest.swift	1

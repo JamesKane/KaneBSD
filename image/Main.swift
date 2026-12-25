@@ -65,6 +65,7 @@ public func kernel_main(_ metadata: UInt64, _ kernelEnd: UInt64, _ imagePhysical
     testFiles(&context)
     testVnodes(&context)
     testWalk(&context)
+    testOpenFileLayer(seed: listed.number(of: "debug.kane.preempt_seed") ?? 0, &context)
     testMemoryObjects(&context)
     testAddressSpaces(&context)
     testFaults(seed: listed.number(of: "debug.kane.preempt_seed") ?? 0, &context)

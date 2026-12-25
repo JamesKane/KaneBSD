@@ -45,13 +45,22 @@ import KernelFoundation
     /// moved. 0 when there are none.
     private mutating func next(_ limit: Int) -> (start: UInt, count: Int) {
         while piece < pieceCount && place == pieces[piece].count { (piece, place) = (piece + 1, 0) }
-        let count = piece < pieceCount ? min(limit, pieces[piece].count - place) : 0
+        let count = piece < pieceCount ? min(min(limit, remaining), pieces[piece].count - place) : 0
         if count <= 0 { return (0, 0) }
         let start = pieces[piece].start + UInt(place)
         place += count
         moved += count
         remaining -= count
         return (start, count)
+    }
+
+    /// Lends it with no more than `limit` bytes left, and the rest is there again afterwards:
+    /// for whoever may not move all of it, as under `RLIMIT_FSIZE`.
+    public mutating func withLimit<R, E: Error>(_ limit: Int, _ body: (inout DataMover) throws(E) -> R) throws(E) -> R {
+        let held = max(remaining - max(limit, 0), 0)
+        remaining -= held
+        defer { remaining += held }
+        return try body(&self)
     }
 
     /// For a read: bytes of the file go to the caller. Returns how many there was room for.

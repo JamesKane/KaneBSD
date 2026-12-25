@@ -22,10 +22,13 @@ private struct Counts: ~Copyable {
 }
 private let counts = Counts()
 
-private func failed(_ what: StaticString, _ detail: Int = 0) {
+// What calls the kernel, or logs, is not inlined into the tests: a test would have the locals
+// of every call in its frame, and a kernel stack has 16 KiB.
+
+@inline(never) private func failed(_ what: StaticString, _ detail: Int = 0) {
     if counts.failures.wrappingAdd(1, ordering: .relaxed).oldValue < 20 { log("    tmpfs: \(what) (\(detail))") }
 }
-private func expect(_ isRight: Bool, _ what: StaticString, _ detail: Int = 0) {
+@inline(never) private func expect(_ isRight: Bool, _ what: StaticString, _ detail: Int = 0) {
     if !isRight { failed(what, detail) }
 }
 private func failureCount() -> Int { counts.failures.load(ordering: .relaxed) }
@@ -93,23 +96,25 @@ private func str(_ text: StaticString) -> RawSpan { text.bytes }
 
 private typealias Start = Use<Vnode>?
 
-private func open(
+@inline(never) private func open(
     _ caller: borrowing FileCaller, _ path: RawSpan, _ options: WalkOptions, _ context: inout Sleepable
 ) throws(Failure) -> Use<Vnode> {
     try walk(from: nil, path, options, caller, &context)
 }
 
+@inline(never)
 private func makeDirectory(_ caller: borrowing FileCaller, _ path: RawSpan, _ context: inout Sleepable) -> Int {
     result { () throws(Failure) in try createDirectory(from: nil, path, mode: 0o777, caller, &context).end(&context) }
 }
 
+@inline(never)
 private func makeFile(_ caller: borrowing FileCaller, _ path: RawSpan, _ context: inout Sleepable) -> Int {
     result { () throws(Failure) in
         try openOrCreate(from: nil, path, mode: 0o666, .exclusive, caller, &context).take().end(&context)
     }
 }
 
-private func makeSymbolic(
+@inline(never) private func makeSymbolic(
     _ caller: borrowing FileCaller, _ target: RawSpan, _ path: RawSpan, _ context: inout Sleepable
 ) -> Int {
     result { () throws(Failure) in
@@ -117,24 +122,27 @@ private func makeSymbolic(
     }
 }
 
+@inline(never)
 private func makeLink(_ caller: borrowing FileCaller, _ source: RawSpan, _ path: RawSpan, _ context: inout Sleepable) -> Int {
     result { () throws(Failure) in try createLink(from: nil, source, to: nil, path, .none, caller, &context) }
 }
 
-private func remove(_ caller: borrowing FileCaller, _ path: RawSpan, _ context: inout Sleepable) -> Int {
+@inline(never) private func remove(_ caller: borrowing FileCaller, _ path: RawSpan, _ context: inout Sleepable) -> Int {
     result { () throws(Failure) in try unlink(from: nil, path, .none, caller, &context) }
 }
 
+@inline(never)
 private func removeEmpty(_ caller: borrowing FileCaller, _ path: RawSpan, _ context: inout Sleepable) -> Int {
     result { () throws(Failure) in try removeDirectory(from: nil, path, .none, caller, &context) }
 }
 
+@inline(never)
 private func move(_ caller: borrowing FileCaller, _ from: RawSpan, _ to: RawSpan, _ context: inout Sleepable) -> Int {
     result { () throws(Failure) in try rename(from: nil, from, to: nil, to, .none, caller, &context) }
 }
 
 /// A step under the vnode's lock, in the write section, as often as it asks to be made again.
-private func changing(
+@inline(never) private func changing(
     _ vnode: borrowing Use<Vnode>, _ context: inout Sleepable,
     _ body: (inout LockedVnode, inout Sleepable) throws(Refusal) -> Void
 ) -> Int {
@@ -155,7 +163,7 @@ private func changing(
     return code(.ENOMEM)
 }
 
-private func truncate(_ file: borrowing Use<Vnode>, _ size: UInt64, _ context: inout Sleepable) -> Int {
+@inline(never) private func truncate(_ file: borrowing Use<Vnode>, _ size: UInt64, _ context: inout Sleepable) -> Int {
     changing(file, &context) { (locked, context) throws(Refusal) in try locked.truncate(to: size, &context) }
 }
 
@@ -165,7 +173,7 @@ private func pattern(_ seed: UInt8, _ offset: Int) -> UInt8 {
 }
 
 /// Writes `count` bytes of the pattern at `offset`, in pieces of at most 512. 0 or an error.
-private func put(
+@inline(never) private func put(
     _ file: borrowing Use<Vnode>, at offset: UInt64, count: Int, seed: UInt8, _ context: inout Sleepable
 ) -> Int {
     var chunk = InlineArray<512, UInt8>(repeating: 0)
@@ -189,7 +197,7 @@ private func put(
 }
 
 /// Up to 512 bytes from `offset`. Returns how many there were.
-private func get(
+@inline(never) private func get(
     _ file: borrowing Use<Vnode>, at offset: UInt64, into buffer: inout InlineArray<512, UInt8>, count: Int,
     _ context: inout Sleepable
 ) -> Int {
@@ -204,7 +212,7 @@ private func get(
     return mover.moved
 }
 
-private func status(_ file: borrowing Use<Vnode>, _ context: inout Sleepable) -> FileStatus {
+@inline(never) private func status(_ file: borrowing Use<Vnode>, _ context: inout Sleepable) -> FileStatus {
     var found = FileStatus(.file, mode: 0, links: 0, owner: 0, group: 0, id: 0, volume: 0, size: 0, blocks: 0,
                            blockSize: 0)
     file.object.withShared(&context) { locked, context in
@@ -214,7 +222,7 @@ private func status(_ file: borrowing Use<Vnode>, _ context: inout Sleepable) ->
 }
 
 /// The names of a directory, a buffer at a time. `each` gets each name, its number and kind.
-private func list(
+@inline(never) private func list(
     _ directory: borrowing Use<Vnode>, _ context: inout Sleepable,
     _ each: (RawSpan, UInt64, VnodeKind) -> Void
 ) -> Int {
@@ -253,7 +261,7 @@ private struct Fixture: ~Copyable {
     var caller: FileCaller
 }
 
-private func newFixture(
+@inline(never) private func newFixture(
     _ files: borrowing Use<DescriptorTable>, _ options: Options, _ number: UInt64, _ context: inout Sleepable
 ) throws(Errno) -> Fixture {
     let mount = try mountTmpFs(options, on: nil, number: number, &context)
@@ -272,7 +280,7 @@ private func newFixture(
     }
 }
 
-private func end(_ fixture: consuming Fixture, _ context: inout Sleepable) {
+@inline(never) private func end(_ fixture: consuming Fixture, _ context: inout Sleepable) {
     let mount = fixture.mount.share()
     _ = consume fixture
     // The caller's directories are dropped, and end on the ender.
@@ -332,7 +340,7 @@ private func isReplaced(_ archive: RawSpan, _ name: RawSpan, after number: Int) 
     return false
 }
 
-private func compareContents(_ file: borrowing Use<Vnode>, _ data: RawSpan, _ context: inout Sleepable) {
+@inline(never) private func compareContents(_ file: borrowing Use<Vnode>, _ data: RawSpan, _ context: inout Sleepable) {
     var buffer = InlineArray<512, UInt8>(repeating: 0)
     var offset = 0
     while offset < data.byteCount {
@@ -403,6 +411,7 @@ private func compareContents(_ file: borrowing Use<Vnode>, _ data: RawSpan, _ co
 }
 
 /// How many names the tree has below `directory`, at most `depth` deep.
+@inline(never)
 private func countNames(_ directory: borrowing Use<Vnode>, depth: Int, _ context: inout Sleepable) -> Int {
     var total = 0
     var below = InlineArray<16, UInt64>(repeating: 0)
@@ -733,7 +742,7 @@ private func mayHoldDirectory(_ model: borrowing Model, _ directory: Int, _ name
     model.depth(directory) < 4 && (name != 3 || directory == 0)
 }
 
-private func modelCreate(
+@inline(never) private func modelCreate(
     _ model: inout Model, _ kind: Kind, _ spot: Spot, _ caller: borrowing FileCaller, _ random: inout Random,
     _ context: inout Sleepable
 ) {
@@ -789,7 +798,7 @@ private func named(_ model: borrowing Model, _ spot: Spot) -> Int {
     return model.child(above, spot.name) ?? -code(.ENOENT)
 }
 
-private func modelLink(
+@inline(never) private func modelLink(
     _ model: inout Model, _ source: Spot, _ target: Spot, _ caller: borrowing FileCaller, _ context: inout Sleepable
 ) {
     let node = named(model, source)
@@ -816,7 +825,7 @@ private func modelLink(
     model.add(above, target.name, node)
 }
 
-private func modelRemove(
+@inline(never) private func modelRemove(
     _ model: inout Model, _ spot: Spot, isDirectory: Bool, _ caller: borrowing FileCaller, _ context: inout Sleepable
 ) {
     let node = named(model, spot)
@@ -857,7 +866,7 @@ private func renameError(_ model: borrowing Model, _ node: Int, _ above: Int, _ 
     return 0
 }
 
-private func modelRename(
+@inline(never) private func modelRename(
     _ model: inout Model, _ source: Spot, _ destination: Spot, _ caller: borrowing FileCaller,
     _ context: inout Sleepable
 ) {
@@ -897,7 +906,7 @@ private func modelRename(
 private func pagesOf(_ bytes: Int) -> Int { (bytes + 4095) / 4096 }
 
 /// A write, a truncation or a read of a file, if the spot names one.
-private func modelData(
+@inline(never) private func modelData(
     _ model: inout Model, _ spot: Spot, _ caller: borrowing FileCaller, _ random: inout Random,
     _ context: inout Sleepable
 ) {
@@ -1051,7 +1060,7 @@ private func modelData(
     }
 }
 
-private func modelStep(
+@inline(never) private func modelStep(
     _ model: inout Model, _ caller: borrowing FileCaller, _ random: inout Random, _ context: inout Sleepable
 ) {
     let isLink = random.below(5) == 0
@@ -1100,6 +1109,7 @@ private func modelStep(
 
 // MARK: Data
 
+@inline(never)
 private func isZeros(_ file: borrowing Use<Vnode>, at offset: UInt64, count: Int, _ context: inout Sleepable) -> Bool {
     var buffer = InlineArray<512, UInt8>(repeating: 0xee)
     if get(file, at: offset, into: &buffer, count: count, &context) != count { return false }
@@ -1107,7 +1117,7 @@ private func isZeros(_ file: borrowing Use<Vnode>, at offset: UInt64, count: Int
     return true
 }
 
-private func isPattern(
+@inline(never) private func isPattern(
     _ file: borrowing Use<Vnode>, at offset: UInt64, count: Int, seed: UInt8, _ context: inout Sleepable
 ) -> Bool {
     var buffer = InlineArray<512, UInt8>(repeating: 0)
@@ -1116,7 +1126,7 @@ private func isPattern(
     return true
 }
 
-private func holesAndTruncation(_ file: borrowing Use<Vnode>, _ context: inout Sleepable) {
+@inline(never) private func holesAndTruncation(_ file: borrowing Use<Vnode>, _ context: inout Sleepable) {
     expect(put(file, at: 10000, count: 100, seed: 1, &context) == 0, "a write behind a hole")
     var what = status(file, &context)
     expect(what.size == 10100 && what.blocks == 8, "a hole costs nothing", Int(what.blocks))
@@ -1142,7 +1152,7 @@ private func holesAndTruncation(_ file: borrowing Use<Vnode>, _ context: inout S
     expect(truncate(file, 0, &context) == 0 && status(file, &context).blocks == 0, "cut to nothing")
 }
 
-private func setTo(
+@inline(never) private func setTo(
     _ file: borrowing Use<Vnode>, _ caller: borrowing FileCaller, _ change: StatusChange, _ context: inout Sleepable
 ) -> Int {
     changing(file, &context) { (locked, context) throws(Refusal) in
@@ -1167,11 +1177,11 @@ private func later(_ one: Timestamp, _ other: Timestamp) -> Bool {
     one.seconds > other.seconds || (one.seconds == other.seconds && one.nanoseconds > other.nanoseconds)
 }
 
-private func pause(_ context: inout Sleepable) {
+@inline(never) private func pause(_ context: inout Sleepable) {
     sleepThread(until: platform.value.now() &+ platform.value.frequency / 1000, &context)
 }
 
-private func timesAndFlags(
+@inline(never) private func timesAndFlags(
     _ caller: borrowing FileCaller, _ top: borrowing Use<Vnode>, _ file: borrowing Use<Vnode>,
     _ context: inout Sleepable
 ) {
@@ -1253,7 +1263,7 @@ private func numbered(_ number: Int) -> Text {
     return text
 }
 
-private func nodeLimit(_ caller: borrowing FileCaller, _ context: inout Sleepable) {
+@inline(never) private func nodeLimit(_ caller: borrowing FileCaller, _ context: inout Sleepable) {
     // The root is the first of the ten.
     for number in 0..<9 { expect(makeFile(caller, numbered(number).span, &context) == 0, "a file", number) }
     expect(makeFile(caller, str("x"), &context) == code(.ENOSPC), "a file too many")
@@ -1270,7 +1280,7 @@ private func nodeLimit(_ caller: borrowing FileCaller, _ context: inout Sleepabl
     for number in 1..<9 { expect(remove(caller, numbered(number).span, &context) == 0, "a removal", number) }
 }
 
-private func sizeLimit(_ caller: borrowing FileCaller, _ context: inout Sleepable) {
+@inline(never) private func sizeLimit(_ caller: borrowing FileCaller, _ context: inout Sleepable) {
     expect(makeFile(caller, str("f"), &context) == 0, "a file")
     do throws(Failure) {
         let file = try open(caller, str("f"), .none, &context)
@@ -1304,7 +1314,7 @@ private func sizeLimit(_ caller: borrowing FileCaller, _ context: inout Sleepabl
     }
 }
 
-private func checkStatistics(_ top: borrowing Use<Vnode>, _ context: inout Sleepable) {
+@inline(never) private func checkStatistics(_ top: borrowing Use<Vnode>, _ context: inout Sleepable) {
     do throws(Errno) {
         let numbers = try tmpFsStatistics(top.object.mount.object, &context)
         expect(numbers.blockSize == 4096 && numbers.blocks == 16, "blocks", Int(numbers.blocks))
@@ -1315,6 +1325,7 @@ private func checkStatistics(_ top: borrowing Use<Vnode>, _ context: inout Sleep
     }
 }
 
+@inline(never)
 private func pathLimits(_ top: borrowing Use<Vnode>, _ caller: borrowing FileCaller, _ context: inout Sleepable) {
     top.object.withShared(&context) { locked, _ in
         do throws(Refusal) {
@@ -1358,7 +1369,7 @@ private func pathLimits(_ top: borrowing Use<Vnode>, _ caller: borrowing FileCal
 // MARK: Unmounting
 
 /// A forced unmount with a file in use, which was also removed.
-private func forced(_ files: borrowing Use<DescriptorTable>, _ context: inout Sleepable) throws(Errno) {
+@inline(never) private func forced(_ files: borrowing Use<DescriptorTable>, _ context: inout Sleepable) throws(Errno) {
     let fixture = try newFixture(files, Options(), 112, &context)
     expect(makeDirectory(fixture.caller, str("d"), &context) == 0, "a directory")
     expect(makeFile(fixture.caller, str("d/f"), &context) == 0, "a file")
@@ -1457,6 +1468,7 @@ private func isAllowed(_ error: Int) -> Bool {
     return error
 }
 
+@inline(never)
 private func loadStep(_ caller: borrowing FileCaller, _ random: inout Random, _ context: inout Sleepable) -> Int {
     let path = loadPath(&random), other = loadPath(&random)
     switch random.below(14) {
@@ -1487,7 +1499,7 @@ private enum Worker: ThreadBody {
     }
 }
 
-private func spawnAll(
+@inline(never) private func spawnAll(
     _ load: borrowing Ref<Load>, _ count: Int, _ context: inout Sleepable, _ then: (inout Sleepable) -> Void
 ) throws(Errno) {
     if count == 0 { return then(&context) }
@@ -1502,7 +1514,7 @@ private func spawnAll(
     thread.join(&context)
 }
 
-private func sleepFor(_ milliseconds: UInt64, _ context: inout Sleepable) {
+@inline(never) private func sleepFor(_ milliseconds: UInt64, _ context: inout Sleepable) {
     sleepThread(until: platform.value.now() &+ platform.value.frequency / 1000 * milliseconds, &context)
 }
 
@@ -1552,7 +1564,7 @@ private func outstanding() -> (frames: UInt64, items: UInt64) {
     return (outstandingFrames() - 4 * UInt64(cachedStacks()) - pageTableFrames(), items)
 }
 
-private func isAllBack(_ before: (frames: UInt64, items: UInt64), _ context: inout Sleepable) -> Bool {
+@inline(never) private func isAllBack(_ before: (frames: UInt64, items: UInt64), _ context: inout Sleepable) -> Bool {
     var now = before
     for _ in 0..<200 {
         finishDropped(&context)
@@ -1599,7 +1611,7 @@ private var deepestRename: Int { 8 << 10 }
     _ root: borrowing Ref<Mount>?, _ loader: borrowing LoaderMetadata, _ handoff: Handoff, _ context: inout Sleepable
 ) {
     do throws(Errno) {
-        let files = try keptDescriptorTable()
+        let files = try newDescriptorTable()
         testRoot(root, loader, handoff, files, &context)
         testModel(files, &context)
         testData(files, &context)

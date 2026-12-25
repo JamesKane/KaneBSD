@@ -216,74 +216,6 @@ private func testInterCpu() {
 }
 
 #if arch(x86_64)
-/// What the second CPU is to do at its next NMI.
-private enum Errand: UInt32, AtomicRepresentable {
-    case none, join, answer, arm
-}
-
-private let errand = Atomic<Errand>(.none)
-private let bootTables = Atomic<UInt64>(0)
-
-/// The NMI handler, once the platform runs. The CPU that `testArch` started waits with
-/// interrupts masked in `secondary_main`, so an NMI is all that reaches it. The first one
-/// makes it do what a CPU that arrives does, and go on with interrupts on.
-func testNonMaskable(_ frame: inout TrapFrame) {
-    guard cpuHint() != 0 else { return platformNonMaskable(&frame) }
-    switch errand.exchange(.none, ordering: .acquiring) {
-    case .none: return platformNonMaskable(&frame)
-    case .join:
-        // It is still on the start table, which maps no registers.
-        table_switch(bootTables.load(ordering: .relaxed))
-        withInterruptsMasked { platform.value.startHere(&$0) }
-        frame.rflags |= 0x200
-    case .answer: platform.value.send(.timers, to: 0)
-    case .arm: platform.value.setTimer(at: platform.value.now() + platform.value.frequency / 100)
-    }
-}
-
-private func ask(_ what: Errand, _ cpu: HardwareId) {
-    errand.store(what, ordering: .releasing)
-    LocalApic.sendStop(to: cpu)
-}
-
-private func testSecondCpu() {
-    let second = platform.value.frequency
-    guard arrivedCpus() == 1, let other = platform.value.hardwareId(ofCpu: 1) else {
-        return report("a second CPU", false)
-    }
-    var before = platformCounts()
-    platform.value.sendStop(to: 1)
-    _ = wait(second / 50)
-    report("no NMI to a CPU that has not started", platformCounts().nonMaskable == before.nonMaskable)
-
-    bootTables.store(cpu_read_cr3(), ordering: .relaxed)
-    ask(.join, other)
-    let joined = wait(second, until: { canInterrupt(other) })
-
-    before = platformCounts()
-    platform.value.send(.shootDown, to: 1)
-    let sent = wait(second, until: { platformCounts().interCpu != before.interCpu })
-    var counts = platformCounts()
-    report("an interrupt to another CPU", joined && sent && counts.lastInterCpu == 1
-        && counts.lastKinds == InterCpu.shootDown.rawValue)
-
-    before = counts
-    ask(.answer, other)
-    let answered = receive(within: second, until: { platformCounts().interCpu != before.interCpu })
-    counts = platformCounts()
-    report("an interrupt from another CPU", answered && counts.lastInterCpu == 0 && counts.lastKinds == InterCpu.timers.rawValue)
-
-    before = counts
-    ask(.arm, other)
-    let fired = wait(second, until: { platformCounts().timers != before.timers })
-    report("another CPU's timer", fired && platformCounts().lastTimerCpu == 1)
-
-    before = platformCounts()
-    platform.value.sendStop(to: 1)
-    let stopped = wait(second, until: { platformCounts().nonMaskable != before.nonMaskable })
-    report("a stop to another CPU is an NMI", stopped && platformCounts().lastNonMaskableCpu == 1)
-}
-
 private func testCounter() {
     let frequency = platform.value.frequency
     log("  counter \(frequency) Hz, \(Tsc.frequencyFromCpu == nil ? "measured" : "as CPUID says")")
@@ -389,9 +321,6 @@ func testPlatform(_ loader: borrowing LoaderMetadata) {
     #endif
     testTimer()
     testInterCpu()
-    #if arch(x86_64)
-    testSecondCpu()
-    #endif
     testConsoleDevice()
     let counts = platformCounts()
     log("  spurious interrupts \(counts.spurious), strays \(counts.strays), storms \(counts.storms)")

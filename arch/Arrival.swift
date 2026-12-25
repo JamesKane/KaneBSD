@@ -15,12 +15,15 @@ public struct Arrival: Sendable {
     public let area: UInt64
     /// An address on its stack.
     public let stack: UInt64
+    /// What its area said of the stack's top. The first switch writes over it.
+    public let kernelStackTop: UInt64
 }
 
 private let arrivals = Atomic<UInt32>(0)
 private let arrivedId = Atomic<UInt32>(0)
 private let arrivedArea = Atomic<UInt64>(0)
 private let arrivedStack = Atomic<UInt64>(0)
+private let arrivedStackTop = Atomic<UInt64>(0)
 
 /// How many CPUs have arrived.
 public func arrivedCpus() -> UInt32 {
@@ -32,17 +35,20 @@ public func arrivedCpus() -> UInt32 {
 public func lastArrival() -> Arrival {
     // Relaxed: the caller's load of the count orders these.
     Arrival(id: arrivedId.load(ordering: .relaxed), area: arrivedArea.load(ordering: .relaxed),
-            stack: arrivedStack.load(ordering: .relaxed))
+            stack: arrivedStack.load(ordering: .relaxed),
+            kernelStackTop: arrivedStackTop.load(ordering: .relaxed))
 }
 
 /// Where a started CPU goes on, on its stack, with its area and with interrupts masked. It
-/// says that it came, and halts: there are no threads yet.
+/// says that it came, and goes on to the scheduler.
 @c @implementation
 public func secondary_main(_ area: UnsafeMutablePointer<percpu>) -> Never {
     arrivedId.store(percpu_id(), ordering: .relaxed)
     arrivedArea.store(UInt64(UInt(bitPattern: area)), ordering: .relaxed)
     arrivedStack.store(processor_frame(), ordering: .relaxed)
-    // Releasing: whoever sees the count sees the three above.
+    // Sound: this CPU's own area, which only it writes by now.
+    arrivedStackTop.store(unsafe area.pointee.kernel_stack_top, ordering: .relaxed)
+    // Releasing: whoever sees the count sees the four above.
     arrivals.wrappingAdd(1, ordering: .releasing)
-    while true { cpu_wait() }
+    cpu_arrived()
 }

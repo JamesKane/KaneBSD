@@ -239,14 +239,14 @@ private func makeThread(_ name: ThreadName, priority: UInt8, boundTo cpu: Int?, 
 }
 
 /// Starts a thread that runs `B.run(object, context)`. `ENOMEM` when there is no memory for
-/// it, and then `object` is dropped. `EINVAL` for a CPU that is not there.
+/// it, and then `object` is dropped. `EINVAL` for a CPU that is not there, or is off.
 public func spawn<B: ThreadBody>(
     _: B.Type, _ object: consuming Ref<B.Object>, _ name: ThreadName, priority: UInt8, on binding: Binding = .any,
     _ context: inout Sleepable
 ) throws(Errno) -> ThreadHandle {
     var bound: Int? = nil
     if case .cpu(let cpu) = binding {
-        if cpu < 0 || cpu >= KernelWorld().cpuCount { throw .EINVAL }
+        if !isCpuUsable(cpu) { throw .EINVAL }
         bound = cpu
     }
     let thread = try makeThread(name, priority: priority, boundTo: bound, entry: thinEntry(B.self), &context)
@@ -281,7 +281,7 @@ private func currentThreadName() -> InlineArray<20, UInt8> {
     return unsafe pointer(current.rawValue).pointee.name.bytes
 }
 
-private func enableInterrupts() {
+func enableInterrupts() {
     #if arch(x86_64)
     interrupts_restore(0x200)
     #elseif arch(arm64)

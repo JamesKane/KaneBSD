@@ -21,6 +21,8 @@ public struct CpuWord: ~Copyable {
     let isStarted: Atomic<Bool>
     /// What was sent to it and not yet taken.
     let kinds: Atomic<UInt32>
+    /// What it has taken since `takenKinds` was last asked, for the tests.
+    let taken: Atomic<UInt32>
     /// What its timer was set to. All ones: nothing.
     let deadline: Atomic<UInt64>
     /// amd64: the next NMI is a stop.
@@ -35,7 +37,7 @@ public struct CpuWords: ~Copyable {
     /// The next CPU's, in the order of our numbers.
     public mutating func add(hardwareId: UInt64, context: Int? = nil, pins: UInt8 = 0) throws(Errno) {
         try table.append(CpuWord(hardwareId: hardwareId, interface: Atomic(context.map { UInt64($0) + 1 } ?? 0),
-                                 pins: pins, isStarted: Atomic(false), kinds: Atomic(0), deadline: Atomic(.max),
+                                 pins: pins, isStarted: Atomic(false), kinds: Atomic(0), taken: Atomic(0), deadline: Atomic(.max),
                                  isStopAsked: Atomic(false)))
     }
 
@@ -80,7 +82,15 @@ func post(_ kinds: UInt8, to id: HardwareId) -> Bool {
 /// What was sent to this CPU since the last time. Only once the interrupt has been taken
 /// from the hardware, so that what is sent from here on raises another.
 func takeKinds() -> UInt8 {
-    UInt8(truncatingIfNeeded: cpuWords.value[cpuHint()].kinds.exchange(0, ordering: .acquiring))
+    let cpu = cpuHint()
+    let kinds = cpuWords.value[cpu].kinds.exchange(0, ordering: .acquiring)
+    cpuWords.value[cpu].taken.bitwiseOr(kinds, ordering: .relaxed)
+    return UInt8(truncatingIfNeeded: kinds)
+}
+
+/// The kinds of interrupt that the CPU has taken since the last call. For the tests.
+public func takenKinds(by cpu: UInt32) -> UInt8 {
+    UInt8(truncatingIfNeeded: cpuWords.value[cpu].taken.exchange(0, ordering: .relaxed))
 }
 
 /// A lock for registers that two CPUs change by reading and writing back. Interrupts are

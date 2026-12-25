@@ -167,8 +167,9 @@ arm64_start_offer(uint64_t hardware_id, uint64_t stack_top, struct percpu *_Nonn
 static inline _Bool
 arm64_start_take_back(uint64_t hardware_id)
 {
+	/* A failed exchange leaves in `hardware_id` what is there: NONE if it was given up before. */
 	return (__atomic_compare_exchange_n(&arm64_start_block.expected, &hardware_id, START_NONE, 0,
-	    __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE));
+	    __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE) || hardware_id == START_NONE);
 }
 
 static inline uint64_t

@@ -7,9 +7,9 @@ import Core
 import KernelFoundation
 import Synchronization
 
-// What only this port can test, at every boot: its traps, its tables, its switch and the
-// start of a CPU. The handlers stay in place afterwards, and take nothing they do not
-// expect, so the panic tests see what a kernel without them would.
+// What only this port can test, at every boot: its traps, its tables and its switch. The
+// handlers stay in place afterwards, and take nothing they do not expect, so the panic tests
+// see what a kernel without them would.
 
 private enum Kind: UInt32 {
     case none, page, breakpoint, singleStep, illegalInstruction, alignment, machineCheck, systemCall, unknown, userTrip
@@ -558,70 +558,6 @@ private func testSwitch() -> Bool {
     return check(passed && otherFaults.load(ordering: .relaxed) == 0, "two threads switch with their registers")
 }
 
-// MARK: Another CPU
-
-/// The area of a CPU that is to start, in a page of the pool.
-private func makeArea(_ pages: inout Pages, id: UInt32, stack: UInt64) -> UInt64 {
-    let area = pages.page()
-    store(area + UInt64(PERCPU_SELF), area)
-    // The id, and the hardware id's low half beside it.
-    store(area + UInt64(PERCPU_ID), UInt64(id) | UInt64(id) << 32)
-    store(area + UInt64(PERCPU_EMERGENCY_STACK_TOP), arm64_test_stack_top(stack + 1))
-    return area
-}
-
-private func offer(_ id: HardwareId, area: UInt64, stack: UInt64) {
-    // Sound: the area and the stacks are this test's, for this CPU alone.
-    unsafe prepareStart(of: id, stackTop: Address(arm64_test_stack_top(stack)),
-                           area: UnsafeMutablePointer(bitPattern: UInt(area))!)
-}
-
-private func start(_ id: HardwareId) -> Bool {
-    do throws(Errno) {
-        try startCpu(id)
-        return true
-    } catch {
-        log("  startCpu: error \(error.rawValue)")
-        return false
-    }
-}
-
-private func testSecondCpu(_ pages: inout Pages) {
-    // QEMU's `virt` takes PSCI by HVC at EL1, and by SMC at EL2.
-    usePsci(cpu_read_currentel() >> 2 == 2 ? .smc : .hvc)
-    let first = HardwareId(1)
-    let firstArea = makeArea(&pages, id: 1, stack: 0)
-    offer(first, area: firstArea, stack: 0)
-    var passed = check(start(first), "PSCI starts a CPU")
-    passed = check(wait(1000, { arrivedCpus() == 1 }), "it arrives") && passed
-    let arrival = lastArrival()
-    let top = arm64_test_stack_top(0)
-    passed = check(arrival.id == 1 && arrival.area == firstArea, "with its own area") && passed
-    passed = check(arrival.stack < top && arrival.stack >= top - StackSlot.stackSize, "on its own stack") && passed
-    passed = check(load(firstArea + UInt64(PERCPU_KERNEL_STACK_TOP)) == top - 16, "its area has its stack's top") && passed
-    passed = check(!giveUpStart(of: first) && startBlockExpects() == UInt64(START_ARRIVED),
-                   "it claimed the block") && passed
-    report("second CPU", passed)
-
-    // Given up before it comes: it must halt, and leave the stack and the area alone.
-    let second = HardwareId(2)
-    let area = makeArea(&pages, id: 2, stack: 2)
-    let stackTop = arm64_test_stack_top(2)
-    for address in stride(from: stackTop - StackSlot.stackSize, to: stackTop, by: 8) { store(address, magic) }
-    offer(second, area: area, stack: 2)
-    passed = check(giveUpStart(of: second), "CPU 0 takes the block back")
-    passed = check(start(second), "PSCI starts it all the same") && passed
-    _ = wait(100, { false })
-    passed = check(isPoweredOn(second), "it is on") && passed
-    passed = check(arrivedCpus() == 1 && startBlockExpects() == UInt64(START_NONE), "it did not arrive") && passed
-    var untouched = load(area + UInt64(PERCPU_THREAD)) == 0 && load(area + UInt64(PERCPU_KERNEL_STACK_TOP)) == 0 && load(area + UInt64(PERCPU_ON_EMERGENCY_STACK)) == 0
-    for address in stride(from: stackTop - StackSlot.stackSize, to: stackTop, by: 8) where load(address) != magic {
-        untouched = false
-    }
-    passed = check(untouched, "it touched nothing") && passed
-    report("refused CPU", passed)
-}
-
 // MARK: All of it
 
 private func testGic(_ pages: inout Pages) {
@@ -662,7 +598,6 @@ func testArch(_ loader: borrowing LoaderMetadata) {
     report("fixups", testFixups())
     testGic(&pages)
     report("switch", testSwitch())
-    testSecondCpu(&pages)
     report("handlers masked", ranUnmasked.load(ordering: .relaxed) == 0 && strayInterrupts.load(ordering: .relaxed) == 0)
 }
 #endif

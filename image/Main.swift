@@ -46,13 +46,16 @@ public func kernel_main(_ metadata: UInt64, _ kernelEnd: UInt64, _ imagePhysical
         log("  random preemption, seed \(seed)")
         setPreemptSeed(seed)
     }
+    startAndTestCpus(listed, &context)
     panicForTest(listed, &context)
+    testCpus(&context)
+    testSmpMemory(&context)
     testThreads(listed, &context)
-    testLocks(&context)
-    // Nothing else is to run any more.
-    _ = interrupts_mask()
+    testLocks(listed, &context)
     log("KaneBSD: halted")
-    while true { cpu_wait() }
+    // The others go on, and may ask this CPU for a shoot-down, so it sleeps rather than
+    // stops.
+    while true { sleepThread(until: platform.value.now() &+ platform.value.frequency, &context) }
 }
 
 /// docs/lld/kernel-memory.md, From boot to zones. Returns what is RAM, with what the boot

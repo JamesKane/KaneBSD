@@ -1,4 +1,5 @@
 file	lines
+arch/Arrival.swift	1
 arch/BootSupport.swift	3
 arch/CpuTable.swift	2
 arch/CpuWords.swift	1
@@ -22,13 +23,14 @@ core/exec/Pinned.swift	1
 core/exec/Platform.swift	3
 core/exec/SharedLock.swift	3
 core/exec/SleepLock.swift	6
+core/exec/StartCpus.swift	12
 core/exec/Stop.swift	6
 core/exec/Thread.swift	42
 core/exec/Timer.swift	14
 core/exec/WaitList.swift	1
 core/mem/Allocate.swift	46
 core/mem/Frames.swift	33
-core/mem/KernelSpace.swift	27
+core/mem/KernelSpace.swift	29
 core/mem/Magazines.swift	38
 core/mem/MemoryRuns.swift	9
 core/mem/PageTableWalker.swift	4
@@ -44,9 +46,10 @@ foundation/SpinLock.swift	4
 foundation/Table.swift	30
 foundation/Text.swift	1
 image/ArchTest+AMD64.swift	14
-image/ArchTest+ARM64.swift	11
-image/ArchTest+RISCV64.swift	17
+image/ArchTest+ARM64.swift	10
+image/ArchTest+RISCV64.swift	15
 image/ConsoleTest.swift	10
+image/CpuTest.swift	5
 image/FoundationTest.swift	3
 image/KernelSpaceTest.swift	3
 image/Main.swift	6
@@ -55,5 +58,6 @@ image/PaddingTest.swift	1
 image/PanicTest.swift	1
 image/PlatformTest.swift	1
 image/Services.swift	1
+image/SmpMemoryTest.swift	5
 image/ThreadTest.swift	2
 image/TimerTest.swift	10

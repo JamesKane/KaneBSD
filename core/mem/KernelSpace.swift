@@ -3,6 +3,7 @@ import Arch
 import ArchC
 import CFoundation
 import KernelFoundation
+import Synchronization
 
 // The kernel's half of the address space: the final table, and what is mapped in the
 // dynamic region (docs/lld/kernel-memory.md, From boot to zones, and Mappings).
@@ -14,6 +15,11 @@ public struct SpareTablePages: ~Copyable {
 }
 
 // MARK: Table memory
+
+private let addedTables = Atomic<UInt64>(0)
+
+/// The frames that have become tables of the running kernel. They stay.
+public func pageTableFrames() -> UInt64 { addedTables.load(ordering: .relaxed) }
 
 /// The tables in use: reached through the direct map, new ones from the frames.
 public struct KernelTables: TableMemory {
@@ -29,6 +35,7 @@ public struct KernelTables: TableMemory {
             try space.value.tables.withLock(&masked) { (_: inout Void, _: inout Spinning) throws(Errno) in
                 if slot.entry != .none { return }
                 let table = try allocateFrames(order: 0, .pageTable).leak()
+                addedTables.wrappingAdd(1, ordering: .relaxed)
                 // The zeroed page is seen by every walker before its address is. QEMU does
                 // not check this.
                 fenceForTableWalkers()
@@ -565,6 +572,18 @@ private func withStackCache<R>(_ body: (StackCache) -> R) -> R {
             unsafe body(StackCache(UnsafeMutableRawPointer(all).assumingMemoryBound(to: UInt64.self) + cpu * (1 + cachedPerCPU)))
         }
     }
+}
+
+/// How many stacks the CPUs keep, mapped. Exact only while no CPU makes or ends one.
+public func cachedStacks() -> Int {
+    var count = 0
+    withUnsafeMutablePointer(to: &stackCaches) { all in
+        // Sound: the counts, one in each CPU's part. They are only read.
+        let words = unsafe UnsafeMutableRawPointer(all).assumingMemoryBound(to: UInt64.self)
+        // Sound: the same.
+        for cpu in 0..<CpuSet.capacity { count += Int(unsafe words[cpu * (1 + cachedPerCPU)]) }
+    }
+    return count
 }
 
 /// A kernel stack of 16 KiB, with 16 KiB below it that are never mapped. It must be ended.

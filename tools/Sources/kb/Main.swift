@@ -153,15 +153,19 @@ let usage = """
     static func boot(_ isas: [ISA], memory: String? = nil) throws {
         for isa in isas {
             try boot(Machine(isa: isa, memory: memory), "\(isa)")
+            // One CPU in the middle of the list does not start, and the others run.
+            try boot(
+                Machine(isa: isa, memory: memory), "\(isa) with a CPU refused",
+                settings: "debug.kane.test_refuse_cpu=\"2\"\n")
             if isa == .arm64 { try boot(Machine(isa: isa, name: "machine-el2", isAtEL2: true, memory: memory), "arm64 at EL2") }
         }
     }
 
-    private static func boot(_ machine: Machine, _ name: String) throws {
+    private static func boot(_ machine: Machine, _ name: String, settings: String = "") throws {
         let kernel = "build/\(machine.isa)/image/kernel"
         // Memory for a dump, so that a panic can be looked at.
         switch try machine.boot(
-            kernel: kernel, settings: "debug.kane.dump_memory=\"64\"\n", from: "KaneBSD: hello", to: "KaneBSD: halted",
+            kernel: kernel, settings: "debug.kane.dump_memory=\"64\"\n" + settings, from: "KaneBSD: hello", to: "KaneBSD: halted",
             timeout: .seconds(120)) {
         case .reached(let report):
             print("== \(name) booted\n\(report)")

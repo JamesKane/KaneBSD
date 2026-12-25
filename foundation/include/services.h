@@ -46,3 +46,9 @@ _Bool panic_begins(void);
 
 /* The report is written. Stops the other CPUs, and does whatever else a panic brings. */
 void panic_reported(void);
+
+/*
+ * A CPU that was started has arrived: on its stack, with its area and with interrupts
+ * masked. It goes on to be scheduled.
+ */
+_Noreturn void cpu_arrived(void);

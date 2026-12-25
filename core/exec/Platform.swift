@@ -183,6 +183,12 @@ public struct Platform: ~Copyable {
         return HardwareId(description.hardwareId)
     }
 
+    /// Whether firmware says that the CPU never starts.
+    public borrowing func isDisabled(cpu: Int) -> Bool {
+        let cpus = machine.graph.cpus()
+        return cpu >= 0 && cpu < cpus.count && machine.graph.block(cpus[cpu]).isDisabled
+    }
+
     /// Nothing is sent to a CPU that has not started its interrupts.
     public borrowing func send(_ kind: InterCpu, to cpu: Int) {
         if let id = hardwareId(ofCpu: cpu) { Cpu.send(kind.rawValue, to: id) }

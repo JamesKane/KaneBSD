@@ -14,11 +14,8 @@ import Synchronization
 private enum Page {
     static var switchStack: Int { 0 }  // 4 pages
     static var userTrapStack: Int { 4 }  // 4
-    static var firstStack: Int { 8 }  // 4
     static var secondStack: Int { 12 }  // 4
-    static var firstArea: Int { 16 }
     static var secondArea: Int { 17 }
-    static var firstEmergency: Int { 18 }  // 4
     static var secondEmergency: Int { 22 }  // 4
     static var tableCopy: Int { 26 }
     static var userRoot: Int { 27 }
@@ -174,7 +171,7 @@ private func onInterrupt(_ source: InterruptSource, _ frame: inout TrapFrame, _ 
 }
 
 private func onNonMaskable(_ frame: inout TrapFrame) {
-    if platform.isStarted { return testNonMaskable(&frame) }
+    if platform.isStarted { return platformNonMaskable(&frame) }
     checkHandlerState()
     check(gsBase() == bootArea())
     record(.nonMaskable)
@@ -611,21 +608,9 @@ private func testStart() {
     let start = PageTableWalker(KernelSpace.walker.layout, root: KernelSpace.startRoot)
     let oneToOne = start.find(KernelSpace.startPage.rawValue, in: KernelTables()).slot
 
-    // The APIC ids of QEMU's machine. Another machine's come from its tables, later.
-    prepare(1, 1, area: Page.firstArea, stack: Page.firstStack, emergency: Page.firstEmergency)
+    // The APIC ids of QEMU's machine. A CPU that does start is tested once the scheduler
+    // starts them all (CpuTest.swift).
     let before = arrivedCpus()
-    do throws(Errno) { try startCpu(HardwareId(1)) } catch { return report("start a CPU", false) }
-    var waited = 0
-    while arrivedCpus() == before, waited < 10000 {
-        wait(cycles: 100_000)
-        waited += 1
-    }
-    let arrival = lastArrival()
-    let tss = page(Page.firstArea) + UInt64(AMD64_AREA_GDT) + 8 * 9
-    report("start a CPU", arrivedCpus() == before + 1 && arrival.id == 1 && arrival.area == page(Page.firstArea)
-        && arrival.stack > page(Page.firstStack) && arrival.stack < page(Page.firstStack + 4)
-        && amd64_start_expected() == 0xffff_ffff_ffff_fffe && !giveUpStart(of: HardwareId(1))
-        && (read(tss) >> 40) & 0xff == 0x8b)  // its TSS is loaded
 
     // One that comes after it was given up: it walks the start table, and touches nothing.
     let pattern: UInt64 = 0x5afe_5afe_5afe_5afe
@@ -639,7 +624,7 @@ private func testStart() {
     var untouched = true
     for offset: UInt64 in 0..<2048 where read(page(Page.secondStack) + 8 * offset) != pattern { untouched = false }
     let secondTss = page(Page.secondArea) + UInt64(AMD64_AREA_GDT) + 8 * 9
-    report("a CPU that comes too late halts", givenUp && untouched && arrivedCpus() == before + 1
+    report("a CPU that comes too late halts", givenUp && untouched && arrivedCpus() == before
         && oneToOne.entry.bits & 0x20 != 0 && amd64_start_expected() == 0xffff_ffff_ffff_ffff
         && (read(secondTss) >> 40) & 0xff == 0x89  // never loaded
         && read(page(Page.secondArea) + UInt64(PERCPU_KERNEL_STACK_TOP)) == 0)

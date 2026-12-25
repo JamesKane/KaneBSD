@@ -42,9 +42,14 @@ struct PanicTest {
         var missing: [String] = []
         if !part("panic, on CPU 0").contains(test.expected[0]) { missing.append("the panic") }
         for name in test.dumped where !part("CPU 0,").contains(name) { missing.append("\(name) in CPU 0's backtrace") }
-        // amd64's second CPU takes interrupts, so an NMI stops it where it waits.
-        if isa == .amd64 && !(part("CPU 1,").contains(": stopped") && part("CPU 1,").contains("secondary_main")) {
-            missing.append("CPU 1, stopped, with secondary_main")
+        // Each other CPU is stopped where it spins, and its thread is known.
+        for cpu in 1...3 {
+            if !(part("CPU \(cpu),").contains(": stopped") && part("CPU \(cpu),").contains("spinForPanic")) {
+                missing.append("CPU \(cpu), stopped, with spinForPanic")
+            }
+            if !cpus.contains(where: { $0.contains(" spinner \(cpu),") && $0.contains("on CPU \(cpu)") }) {
+                missing.append("the thread that CPU \(cpu) ran")
+            }
         }
         // A thread that sleeps: its saved registers lead to where it left the CPU.
         let reaper = cpus.first { $0.hasPrefix("thread ") && $0.contains(" reaper,") } ?? ""
@@ -63,7 +68,7 @@ struct PanicTest {
         guard let image = FileManager.default.contents(atPath: kernel),
               let constants = elfSection(".rodata", in: Array(image)) else { return ["\(isa): \(kernel) has no .rodata"] }
         let mapped = "0x" + String((constants.address + 7) & ~7, radix: 16)
-        let commands = ["help", "cpus", "bt", "regs", "x \(mapped) 2", "x 0x1000", "bt 99", "nonsense", "threads", "zones",
+        let commands = ["help", "cpus", "bt", "bt 1", "bt 2", "bt 3", "regs", "regs 3", "x \(mapped) 2", "x 0x1000", "bt 99", "nonsense", "threads", "zones",
                         "frames", "dmesg", "c"]
         let steps = (commands + ["halt"]).map { (after: "db> ", send: $0 + "\r") }
         let text: String
@@ -84,10 +89,12 @@ struct PanicTest {
         var expected = ["CPU 0: the debugger's", "\(mapped): 0x", "0x1000: not mapped as RAM", "that CPU has not stopped",
                         "no such command", " swapper state 1 on CPU 0", "frames, read without locks",
                         "zones, read without locks", "KaneBSD: hello from Swift", "refused: the kernel has panicked"]
-        expected.append(isa == .amd64 ? "CPU 1: stopped at 0x" : "CPU 1: takes no interrupts")
+        for cpu in 1...3 { expected += ["CPU \(cpu): stopped at 0x", " spinner \(cpu) state 1 on CPU \(cpu)"] }
         expected.append(isa == .amd64 ? "  rip 0x" : isa == .arm64 ? "  elr 0x" : "  sepc 0x")
         missing += expected.filter { !session.contains($0) }
         if !names.contains("panicOnPurpose") { missing.append("panicOnPurpose in bt") }
+        let spinning = names.components(separatedBy: "spinForPanic").count - 1
+        if spinning < 3 { missing.append("spinForPanic in bt of CPUs 1 to 3") }
         return missing.isEmpty ? [] : ["\(isa): the debugger after a panic lacks \(missing):\n\(session)\n\(names)"]
     }
 
@@ -97,13 +104,36 @@ struct PanicTest {
         do {
             let text = try machine.converse(
                 kernel: "build/\(isa)/image/kernel", settings: "kane.test=\"break\"\n",
-                steps: [(after: "db> ", send: "cpus\r"), (after: "db> ", send: "c\r")],
+                steps: [(after: "db> ", send: "cpus\r"), (after: "db> ", send: "threads\r"), (after: "db> ", send: "c\r")],
                 ending: "KaneBSD: halted", timeout: .seconds(120))
-            let missing = ["debugger on CPU 0", "went on after the debugger"].filter { !text.contains($0) }
-            return missing.isEmpty && !text.contains("panic: ") ? [] : ["\(isa): going on lacks \(missing):\n\(text)"]
+            var expected = ["debugger on CPU 0", "went on after the debugger", "test each CPU runs threads: passed",
+                            "test memory on 4 CPUs: passed", "threads on 4 CPUs"]
+            for cpu in 1...3 { expected += ["CPU \(cpu): stopped at 0x", " spinner \(cpu) state 1 on CPU \(cpu)"] }
+            let missing = expected.filter { !text.contains($0) }
+            return missing.isEmpty && !text.contains("panic: ") && !text.contains("FAILED")
+                ? [] : ["\(isa): going on lacks \(missing):\n\(text)"]
         } catch {
             return ["\(isa): the debugger without a panic: \((error as? Failure)?.message ?? "\(error)")"]
         }
+    }
+
+    /// Two CPUs panic at once: one report, and the other stands.
+    private static func twoAtOnce(_ machine: Machine) -> [String] {
+        let isa = machine.isa
+        let text: String
+        do {
+            text = try machine.converse(
+                kernel: "build/\(isa)/image/kernel", settings: "kane.test=\"two\"\ndebug.kane.debugger=\"1\"\n",
+                steps: [(after: "db> ", send: "cpus\r"), (after: "db> ", send: "halt\r")],
+                ending: "halted\n", timeout: .seconds(120))
+        } catch {
+            return ["\(isa): two panics at once: \((error as? Failure)?.message ?? "\(error)")"]
+        }
+        let reports = text.components(separatedBy: "panic: ").count - 1
+        let stopped = text.components(separatedBy: ": stopped at 0x").count - 1
+        let whole = reports == 1 && text.contains("panic: test: two CPUs panic at once\n")
+            && text.contains(PanicReport.end) && !text.contains("panic during a panic") && stopped == 3
+        return whole ? [] : ["\(isa): two panics at once gave \(reports) reports, \(stopped) CPUs stopped:\n\(text)"]
     }
 
     /// Boots each ISA's kernel once for each way, all side by side.
@@ -111,10 +141,12 @@ struct PanicTest {
         let boots = isas.flatMap { isa in all.map { (isa: isa, test: $0, machine: Machine(isa: isa, name: "panic-\($0.name)")) } }
         for boot in boots { try boot.machine.lock() }
         let talkers = isas.map { isa in (isa: isa, panic: Machine(isa: isa, name: "debugger-panic"),
-                                         goOn: Machine(isa: isa, name: "debugger-break")) }
+                                         goOn: Machine(isa: isa, name: "debugger-break"),
+                                         two: Machine(isa: isa, name: "debugger-two")) }
         for talker in talkers {
             try talker.panic.lock()
             try talker.goOn.lock()
+            try talker.two.lock()
         }
         let endings = Mutex<[String: Result<Machine.Ending, Failure>]>([:])
         DispatchQueue.concurrentPerform(iterations: boots.count) { index in
@@ -149,16 +181,17 @@ struct PanicTest {
             }
         }
         let conversations = Mutex<[String]>([])
-        DispatchQueue.concurrentPerform(iterations: 2 * talkers.count) { index in
-            let talker = talkers[index / 2]
-            let found = index % 2 == 0 ? debugAfterPanic(talker.panic) : debugAndGoOn(talker.goOn)
+        DispatchQueue.concurrentPerform(iterations: 3 * talkers.count) { index in
+            let talker = talkers[index / 3]
+            let found = index % 3 == 0 ? debugAfterPanic(talker.panic)
+                : index % 3 == 1 ? debugAndGoOn(talker.goOn) : twoAtOnce(talker.two)
             conversations.withLock { $0 += found }
         }
         failures += conversations.withLock { $0 }
         if !failures.isEmpty { throw Failure(message: failures.joined(separator: "\n\n")) }
         for isa in isas {
             print("panics on \(isa): \(all.map(\.name).joined(separator: ", ")) as expected")
-            print("crash dump and debugger on \(isa): as expected")
+            print("crash dump, debugger and two panics at once on \(isa): as expected")
         }
     }
 }

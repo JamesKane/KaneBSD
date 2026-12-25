@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: BSD-2-Clause
+import Arch
 import CFoundation
 import Core
 import KernelFoundation
 import Synchronization
 
 // The locks that sleep, between threads. It needs four CPUs: CPU 0 is left to the thread
-// that runs the tests, and the scenes of lending bind their threads to CPUs 1 to 3.
+// that runs the tests, and the scenes of lending bind their threads to three others.
 //
 // What lending is tested by is who holds which priority, not who ran first, so the same holds
 // with random preemption.
@@ -43,13 +44,36 @@ private func together<B: ThreadBody>(
     _ body: B.Type, _ object: borrowing Ref<B.Object>, _ count: Int, _ name: StaticString, _ context: inout Sleepable
 ) -> Bool {
     if count == 0 { return true }
-    do throws(Errno) {
-        let thread = try spawn(body, object.share(), ThreadName(name, count), priority: 120, &context)
-        let rest = together(body, object, count - 1, name, &context)
-        thread.join(&context)
-        return rest
-    } catch {
-        return false
+    while true {
+        do throws(Errno) {
+            let thread = try spawn(body, object.share(), ThreadName(name, count), priority: 120, &context)
+            let rest = together(body, object, count - 1, name, &context)
+            thread.join(&context)
+            return rest
+        } catch {
+            // Allocations may be made to fail.
+            if error != .ENOMEM { return false }
+            sleepThread(until: platform.value.now() &+ platform.value.frequency / 1000, &context)
+        }
+    }
+}
+
+// Allocations may be made to fail.
+private func makeFight() -> Ref<Fight> {
+    while true {
+        if let fight = Ref(Fight()) { return fight }
+    }
+}
+
+private func makeScene() -> Ref<Scene> {
+    while true {
+        if let scene = Ref(Scene()) { return scene }
+    }
+}
+
+private func makeLibrary() -> Ref<Library> {
+    while true {
+        if let library = Ref(Library()) { return library }
     }
 }
 
@@ -77,7 +101,8 @@ private enum Fighter: ThreadBody {
 }
 
 private func testFight(_ context: inout Sleepable) -> Bool {
-    guard let fight = Ref(Fight()), together(Fighter.self, fight, fighters, "fighter", &context) else { return false }
+    let fight = makeFight()
+    guard together(Fighter.self, fight, fighters, "fighter", &context) else { return false }
     return fight.object.total.withLock(&context) { total, _ in total == UInt64(fighters * rounds) }
 }
 
@@ -107,14 +132,21 @@ private struct Scene: ~Copyable, Counted {
 }
 
 private func start<B: ThreadBody>(
-    _ body: B.Type, _ scene: borrowing Ref<Scene>, _ name: StaticString, _ priority: UInt8, _ cpu: Int,
+    _ body: B.Type, _ scene: borrowing Ref<Scene>, _ name: StaticString, _ priority: UInt8, _ helper: Int,
     _ context: inout Sleepable
 ) -> ThreadHandle? where B.Object == Scene {
-    do throws(Errno) {
-        return try spawn(body, scene.share(), ThreadName(name), priority: priority, on: .cpu(cpu), &context)
-    } catch {
-        scene.object.check(false, "a thread was not made")
-        return nil
+    // The helpers' CPUs are the first, second and third after CPU 0 that are on.
+    let cpu = usableCpu(helper)
+    while true {
+        do throws(Errno) {
+            return try spawn(body, scene.share(), ThreadName(name), priority: priority, on: .cpu(cpu), &context)
+        } catch {
+            if error != .ENOMEM {
+                scene.object.check(false, "a thread was not made")
+                return nil
+            }
+            sleepThread(until: platform.value.now() &+ platform.value.frequency / 1000, &context)
+        }
     }
 }
 
@@ -218,7 +250,7 @@ private enum WaitingHigh: ThreadBody {
 }
 
 private func testRunning(_ context: inout Sleepable) -> Bool {
-    guard let scene = Ref(Scene()) else { return false }
+    let scene = makeScene()
     let first = start(RunningLow.self, scene, "low", low, 1, &context)
     let second = start(RunningHigh.self, scene, "high", high, 2, &context)
     join(first, &context)
@@ -227,7 +259,7 @@ private func testRunning(_ context: inout Sleepable) -> Bool {
 }
 
 private func testQueued(_ context: inout Sleepable) -> Bool {
-    guard let scene = Ref(Scene()) else { return false }
+    let scene = makeScene()
     let first = start(QueuedLow.self, scene, "low", low, 1, &context)
     let second = start(QueuedHigh.self, scene, "high", high, 2, &context)
     join(first, &context)
@@ -236,7 +268,7 @@ private func testQueued(_ context: inout Sleepable) -> Bool {
 }
 
 private func testWaiting(_ context: inout Sleepable) -> Bool {
-    guard let scene = Ref(Scene()) else { return false }
+    let scene = makeScene()
     let first = start(Holder.self, scene, "holder", low, 1, &context)
     let second = start(WaitingLow.self, scene, "low", low, 2, &context)
     let third = start(WaitingHigh.self, scene, "high", high, 3, &context)
@@ -308,7 +340,8 @@ private enum User: ThreadBody {
 }
 
 private func testShared(_ context: inout Sleepable) -> Bool {
-    guard let library = Ref(Library()), together(Meeter.self, library, 2, "meeter", &context),
+    let library = makeLibrary()
+    guard together(Meeter.self, library, 2, "meeter", &context),
           together(User.self, library, users, "user", &context) else { return false }
     let written = UInt64(users / 3 * 500)
     let isWhole = library.object.pair.withShared(&context) { pair, _ in pair.first == written && pair.second == written }
@@ -317,9 +350,9 @@ private func testShared(_ context: inout Sleepable) -> Bool {
 
 // MARK: All of it
 
-func testLocks(_ context: inout Sleepable) {
+private func testRound(_ context: inout Sleepable) {
     report("a lock that all fight for", testFight(&context))
-    if KernelWorld().cpuCount < 4 {
+    if usableCpus() < 4 {
         log("  lending is not tested: it needs 4 CPUs")
         report("readers and writers", testShared(&context))
         return
@@ -328,4 +361,18 @@ func testLocks(_ context: inout Sleepable) {
     report("lending to a queued thread", testQueued(&context))
     report("lending along a chain to a waiting thread", testWaiting(&context))
     report("readers and writers", testShared(&context))
+}
+
+func testLocks(_ loader: borrowing LoaderMetadata, _ context: inout Sleepable) {
+    testRound(&context)
+    let setting = loader.number(of: "debug.kane.preempt_seed") ?? 0
+    let seed = setting != 0 ? setting : platform.value.now() | 1
+    log("  locks with random preemption, seed \(seed)")
+    setPreemptSeed(seed)
+    testRound(&context)
+    log("  locks with failing allocations")
+    failAllocations(7, every: true)
+    testRound(&context)
+    failAllocations(0)
+    setPreemptSeed(setting)
 }

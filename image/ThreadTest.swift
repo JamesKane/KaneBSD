@@ -92,6 +92,22 @@ private func together<B: ThreadBody>(
 
 private let spawned = Atomic<UInt64>(0)
 
+/// Until the threads of the tests before these are given back too, and counts them in, so
+/// that `settle` waits for these tests' own. What is left is the swapper, the reaper and
+/// the idle threads.
+private func settleEarlier(_ context: inout Sleepable) {
+    var others = 0
+    repeat {
+        others = 0
+        forEachThread(&context) { thread in
+            if thread.core.basePriority.load(.relaxed) != 255 { others += 1 }
+        }
+        if others > 2 { pause(milliseconds(1), &context) }
+        // One that has left the list may still be in the reaper's hands.
+    } while others > 2 || reapedThreads() < endedThreads()
+    spawned.store(reapedThreads(), ordering: .relaxed)
+}
+
 /// Until the reaper has given back what the ended threads had.
 private func settle(_ context: inout Sleepable) -> Bool {
     let deadline = counter() + milliseconds(10_000)
@@ -230,7 +246,9 @@ private func outstanding() -> (frames: UInt64, items: UInt64) {
         let text = name.utf8CodeUnitCount
         if text != 9 { items &+= counts.allocations &- counts.frees }
     }
-    return (outstandingFrames(), items)
+    // Which CPU keeps how many stacks is chance, so those are not counted. Nor are tables,
+    // which stay, and are added when stacks spread over more addresses.
+    return (outstandingFrames() - 4 * UInt64(cachedStacks()) - pageTableFrames(), items)
 }
 
 private func testMany(_ threads: Int, _ context: inout Sleepable) -> Bool {
@@ -444,8 +462,22 @@ private func testJoinAndDetach(_ context: inout Sleepable) -> Bool {
 
 /// Each allocation of `spawn` fails in turn: it throws, and nothing is left behind.
 private func testRefusedSpawn(_ context: inout Sleepable) -> Bool {
+    drive(RefusingDriver.self, &context)
+}
+
+private struct RefusingDriver: ThreadBody {
+    static func run(_ arena: consuming Ref<Arena>, _ context: inout Sleepable) {
+        // `settle` is not to wait for this thread, which waits for it.
+        spawned.wrappingSubtract(1, ordering: .relaxed)
+        if !refuseSpawns(&context) { arena.object.isRight.store(false, ordering: .relaxed) }
+        spawned.wrappingAdd(1, ordering: .relaxed)
+    }
+}
+
+private func refuseSpawns(_ context: inout Sleepable) -> Bool {
     let arena = makeArena()
-    // More threads than the cache has stacks for, so that new ones are mapped.
+    // More threads than the cache has stacks for, so that new ones are mapped. The caller
+    // is bound, so that they all come from one CPU's cache.
     if !makeAndJoin(2 * batch, &context) { return false }
     let before = outstanding()
     var number: UInt64 = 0
@@ -514,7 +546,8 @@ private func testRound(_ many: Int, _ context: inout Sleepable) {
 }
 
 func testThreads(_ loader: borrowing LoaderMetadata, _ context: inout Sleepable) {
-    log("  threads on \(KernelWorld().cpuCount) CPUs")
+    log("  threads on \(usableCpus()) CPUs")
+    settleEarlier(&context)
     let setting = loader.number(of: "debug.kane.preempt_seed") ?? 0
     setPreemptSeed(0)
     testRound(10_000, &context)

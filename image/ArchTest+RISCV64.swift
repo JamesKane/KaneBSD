@@ -7,7 +7,7 @@ import Core
 import KernelFoundation
 import Synchronization
 
-// Traps, interrupts, switches, page tables, a program and a second hart, at every boot.
+// Traps, interrupts, switches, page tables and a program, at every boot.
 // Its routines are in arch/riscv64/test.S.
 
 /// What the trap handler is to take: 0 nothing, 1 the trap that is being provoked, 2 the
@@ -455,7 +455,7 @@ func traps(_ access: TestAccess, _ address: UInt64) -> Bool {
     }
 }
 
-// MARK: A program and another hart
+// MARK: A program
 
 /// The program runs in an address space of its own: a copy of the final table with a page
 /// in the user half.
@@ -490,101 +490,6 @@ private func testProgram() -> Bool {
         && returnsChecked.load(ordering: .relaxed) == checked + 3
 }
 
-/// SBI's state of a hart: 0 started, 1 stopped. Nil when there is no such hart.
-private func state(of hart: UInt64) -> Int? {
-    let result = riscv_sbi(0x48534D, 2, UInt(hart), 0, 0, 0)
-    return result.error == 0 ? Int(result.value) : nil
-}
-
-private func wait(ticks: UInt64, until done: () -> Bool) -> Bool {
-    let start = cpu_counter()
-    while !done() {
-        if cpu_counter() - start > ticks { return false }
-    }
-    return true
-}
-
-/// The area of a CPU that is to start: what assembly reads of `struct percpu`.
-private func fillArea(_ area: UInt64, id: UInt64, hart: UInt64, emergencyTop: UInt64) {
-    setWord(area + UInt64(PERCPU_SELF), area)
-    setWord(area + UInt64(PERCPU_ID), id | hart << 32)  // and the hardware id beside it
-    setWord(area + UInt64(PERCPU_EMERGENCY_STACK_TOP), emergencyTop)
-}
-
-private func prepare(_ hart: UInt64, stackTop: UInt64, area: UInt64) {
-    // Sound: the stack and the area are the test's, and stay.
-    unsafe prepareStart(of: HardwareId(hart), stackTop: Address(stackTop),
-                        area: UnsafeMutablePointer<percpu>(bitPattern: UInt(area))!)
-}
-
-private func isUntouched(_ from: UInt64, _ to: UInt64) -> Bool {
-    for address in stride(from: from, to: to, by: 8) where word(address) != pattern { return false }
-    return true
-}
-
-private func testStart(_ pages: inout Pages, bootHart: HardwareId?) -> Bool {
-    guard let bootHart, state(of: bootHart.rawValue) == 0 else {
-        log("    the loader did not say which hart booted")
-        return false
-    }
-    var first: UInt64?
-    var late: UInt64?
-    for hart in 0..<16 as Range<UInt64> where hart != bootHart.rawValue && state(of: hart) == 1 {
-        if first == nil { first = hart } else if late == nil { late = hart }
-    }
-    guard let first, let late else {
-        log("    fewer than two harts are stopped")
-        return false
-    }
-
-    let memory = riscv_address_of_test_memory()
-    let stackTop = memory + 3 * StackSlot.size
-    let area = pages.page()
-    fillArea(area, id: 1, hart: first, emergencyTop: memory + 4 * StackSlot.size)
-    // Sound: nothing names CPU 1 yet.
-    unsafe setHardwareId(of: 1, to: HardwareId(first))
-    prepare(first, stackTop: stackTop, area: area)
-    do throws(Errno) {
-        try startCpu(HardwareId(first))
-    } catch {
-        log("    startCpu failed: \(error.rawValue)")
-        return false
-    }
-    if !wait(ticks: second, until: { arrivedCpus() == 1 }), giveUpStart(of: HardwareId(first)) {
-        log("    hart \(first) did not arrive")
-        return false
-    }
-    guard wait(ticks: second, until: { arrivedCpus() == 1 }) else { return false }
-    let arrival = lastArrival()
-    var isRight = arrival.area == area && arrival.id == 1
-        && arrival.stack > stackTop - StackSlot.stackSize && arrival.stack <= stackTop - 16
-        && word(area + UInt64(PERCPU_KERNEL_STACK_TOP)) == stackTop - 16
-        && state(of: first) == 0 && !giveUpStart(of: HardwareId(first))
-    log("  hart \(first) started, beside the boot hart \(bootHart.rawValue)")
-
-    // A hart that comes after CPU 0 has given up: it finds NONE, halts, and writes nothing.
-    let lateTop = memory + 5 * StackSlot.size
-    let lateArea = pages.page()
-    prepare(late, stackTop: lateTop, area: lateArea)
-    // After the preparing, which writes to the area: the hart is to find all of this as it is.
-    for address in stride(from: lateTop - StackSlot.stackSize, to: lateTop, by: 8) { setWord(address, pattern) }
-    for address in stride(from: lateArea, to: lateArea + 4096, by: 8) { setWord(address, pattern) }
-    // And once more: it stays given up.
-    guard giveUpStart(of: HardwareId(late)), giveUpStart(of: HardwareId(late)) else { return false }
-    do throws(Errno) { try startCpu(HardwareId(late)) } catch { return false }
-    guard wait(ticks: second, until: { state(of: late) == 0 }) else { return false }
-    _ = wait(ticks: second / 10, until: { false })
-    if arrivedCpus() != 1 || riscv_start_expected() != 0xffff_ffff_ffff_ffff { isRight = false }
-    if !isUntouched(lateTop - StackSlot.stackSize, lateTop) || !isUntouched(lateArea, lateArea + 4096) { isRight = false }
-
-    // The other hart is told to forget. A failure of SBI's call is a panic.
-    var others = CpuSet()
-    others.insert(1)
-    invalidateOthers(PageRange(start: Address(testVirtual), pages: 2), others)
-    invalidateOthers(PageRange(start: Address(testVirtual), pages: 1000), others)
-    return isRight
-}
-
 /// What only this port can test, at every boot.
 func testArch(_ loader: borrowing LoaderMetadata) {
     do throws(Errno) {
@@ -602,7 +507,6 @@ func testArch(_ loader: borrowing LoaderMetadata) {
     var pages = Pages()
     report("page tables", testTables(&pages))
     report("program", testProgramInItsSpace(&pages))
-    report("second hart", testStart(&pages, bootHart: loader.bootHart()))
     report("handlers run masked", unmasked.load(ordering: .relaxed) == 0)
     report("frames hold the registers", badFrames.load(ordering: .relaxed) == 0)
 }

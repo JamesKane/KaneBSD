@@ -25,6 +25,7 @@ struct Sleepers: Waitable, ~Copyable {
 let graveyard = Late<SpinLock<Graveyard>>()
 let sleepers = Late<SpinLock<Sleepers>>()
 private let reaped = Atomic<UInt64>(0)
+private let buried = Atomic<UInt64>(0)
 
 /// Sleeps until the counter has reached `deadline`.
 public func sleepThread(until deadline: UInt64, _ context: inout Sleepable) {
@@ -39,6 +40,10 @@ public func sleepThread(until deadline: UInt64, _ context: inout Sleepable) {
 // Acquiring: pairs with the reaper, so what it gave back is seen.
 public func reapedThreads() -> UInt64 { reaped.load(ordering: .acquiring) }
 
+/// How many threads have been handed to the reaper. It has finished with all of them when
+/// `reapedThreads` is as large.
+public func endedThreads() -> UInt64 { buried.load(ordering: .relaxed) }
+
 /// The thread's stack is no longer in use: the reaper gets it.
 func bury<C: Context & ~Copyable>(_ thread: ThreadRef, _ context: inout C) {
     let world = KernelWorld()
@@ -46,6 +51,7 @@ func bury<C: Context & ~Copyable>(_ thread: ThreadRef, _ context: inout C) {
         // It is on no wait list, so the link is free.
         world[thread].waitNext.store(graveyard.first)
         graveyard.first = thread.rawValue
+        buried.wrappingAdd(1, ordering: .relaxed)
         graveyard.waiters.wakeOne(&spinning)
     }
 }

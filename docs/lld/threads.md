@@ -1,6 +1,6 @@
 # LLD: `threads`
 
-*Accepted by the owner on 2026-12-24, with every recommendation at its end. Built, except starting the other CPUs and the models. So far it has run on one CPU.* M1. High-level design: [05 Execution](../design/05-execution.md). It builds on [`kernel-layout`](kernel-layout.md) and [`kernel-memory`](kernel-memory.md).
+*Accepted by the owner on 2026-12-24, with every recommendation at its end. Built, with its models. It runs on all CPUs that start; QEMU gives it 4.* M1. High-level design: [05 Execution](../design/05-execution.md). It builds on [`kernel-layout`](kernel-layout.md) and [`kernel-memory`](kernel-memory.md).
 
 **Purpose.** Run threads on every CPU: switch between them, put them to sleep and wake them, lend priority, end them, and start the CPUs. Give the rest of the kernel locks that sleep, timers, and the first lock-order table.
 

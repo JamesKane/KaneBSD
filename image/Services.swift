@@ -46,6 +46,9 @@ public func lock_check(_ rank: UInt8, _ taken: Bool) {
 }
 
 @c @implementation
+public func cpu_arrived() -> Never { runArrivedCpu() }
+
+@c @implementation
 public func panic_begins() -> Bool { beginPanic() }
 
 @c @implementation

@@ -74,22 +74,98 @@ private func overflowOnThread(_ context: inout Sleepable) {
     }
 }
 
+// MARK: The other CPUs
+
+/// What the threads that keep the other CPUs busy are told.
+private struct Busy: Counted, ~Copyable {
+    let references = RefCount()
+    let running = Atomic<Int>(0)
+    let isOver = Atomic<Bool>(false)
+    /// Whether those on the second and third CPU are to panic, and how many are about to.
+    let isToPanic = Atomic<Bool>(false)
+    let panicking = Atomic<Int>(0)
+}
+
+@inline(never) private func spinForPanic(_ busy: borrowing Ref<Busy>) {
+    let cpu = Int(cpuHint())
+    busy.object.running.wrappingAdd(1, ordering: .relaxed)
+    while !busy.object.isOver.load(ordering: .relaxed) {
+        if busy.object.isToPanic.load(ordering: .relaxed) && (cpu == 1 || cpu == 2) {
+            busy.object.panicking.wrappingAdd(1, ordering: .relaxed)
+            while busy.object.panicking.load(ordering: .relaxed) < 2 { processor_pause() }
+            panic("test: two CPUs panic at once")
+        }
+        processor_pause()
+    }
+}
+
+private enum Spinner: ThreadBody {
+    static func run(_ busy: consuming Ref<Busy>, _ context: inout Sleepable) { spinForPanic(busy) }
+}
+
+private func nap(_ context: inout Sleepable) {
+    sleepThread(until: platform.value.now() + platform.value.frequency / 100, &context)
+}
+
+private enum Way {
+    case two, panic, stack, trap, overflow, locked, `break`, nested
+}
+
+private func way(_ loader: borrowing LoaderMetadata) -> Way? {
+    if loader.isSet("kane.test", to: "two") { return .two }
+    if loader.isSet("kane.test", to: "panic") { return .panic }
+    if loader.isSet("kane.test", to: "stack") { return .stack }
+    if loader.isSet("kane.test", to: "trap") { return .trap }
+    if loader.isSet("kane.test", to: "overflow") { return .overflow }
+    if loader.isSet("kane.test", to: "locked") { return .locked }
+    if loader.isSet("kane.test", to: "break") { return .break }
+    if loader.isSet("kane.test", to: "nested") { return .nested }
+    return nil
+}
+
+/// Ends the kernel that way, with a thread spinning on each other CPU.
+private func withBusyCpus(_ busy: borrowing Ref<Busy>, from index: Int, _ way: Way, _ context: inout Sleepable) {
+    if index < usableCpus() {
+        do throws(Errno) {
+            // Less urgent than this thread, so that it does not push it off a CPU.
+            let cpu = usableCpu(index)
+            let thread = try spawn(Spinner.self, busy.share(), ThreadName("spinner", cpu), priority: 130,
+                                   on: .cpu(cpu), &context)
+            withBusyCpus(busy, from: index + 1, way, &context)
+            thread.join(&context)
+        } catch {
+            panic("spawn: \(error)")
+        }
+        return
+    }
+    // Sleeping, this thread leaves any other CPU to its spinner, and wakes on the boot CPU,
+    // which alone is idle.
+    repeat { nap(&context) } while busy.object.running.load(ordering: .relaxed) < usableCpus() - 1
+    endKernel(way, busy, &context)
+    busy.object.isOver.store(true, ordering: .relaxed)
+}
+
 func panicForTest(_ loader: borrowing LoaderMetadata, _ context: inout Sleepable) {
-    if loader.isSet("kane.test", to: "panic") {
+    guard let way = way(loader) else { return }
+    guard let busy = Ref(Busy()) else { panic("no memory") }
+    withBusyCpus(busy, from: 1, way, &context)
+}
+
+private func endKernel(_ way: Way, _ busy: borrowing Ref<Busy>, _ context: inout Sleepable) {
+    switch way {
+    case .two:
+        busy.object.isToPanic.store(true, ordering: .relaxed)
+        while true { processor_pause() }
+    case .panic:
         // Meanwhile the reaper runs and goes to sleep, so the dump has a thread that switched.
         sleepThread(until: platform.value.now() + platform.value.frequency / 100, &context)
         panicOnPurpose(42)
-    }
-    if loader.isSet("kane.test", to: "stack") { overrunStack() }
-    if loader.isSet("kane.test", to: "trap") { breakSwiftRule() }
-    if loader.isSet("kane.test", to: "overflow") { overflowOnThread(&context) }
-    if loader.isSet("kane.test", to: "locked") {
-        Console.whileHeld { panic("test: a panic with the console lock held") }
-    }
-    if loader.isSet("kane.test", to: "break") {
-        breakIntoDebugger()
-    }
-    if loader.isSet("kane.test", to: "nested") {
+    case .stack: overrunStack()
+    case .trap: breakSwiftRule()
+    case .overflow: overflowOnThread(&context)
+    case .locked: Console.whileHeld { panic("test: a panic with the console lock held") }
+    case .break: breakIntoDebugger()
+    case .nested:
         _ = panic_begins()
         panic("test: not shown")
     }

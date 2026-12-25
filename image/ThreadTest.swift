@@ -37,12 +37,27 @@ private struct Gate: Waitable, ~Copyable {
     let waiters = WaitList()
 }
 
+/// One of several who wait under one lock, each on a list of its own, as processes do under
+/// the tree's.
+private struct Mailboxes: ~Copyable {
+    var letters = InlineArray<4, Int>(repeating: 0)
+    var read = 0
+}
+
+/// What a wait returns that cannot be copied.
+private struct Letter: ~Copyable {
+    let number: Int
+}
+
 /// What the threads of one test share.
 private struct Arena: Counted, ~Copyable {
     let references = RefCount()
     let nodes = InlineArray<16, SpinLock<Node>> { _ in SpinLock(Node()) }
     let queue = SpinLock(Queue())
     let gate = SpinLock(Gate())
+    let mail = SpinLock(Mailboxes())
+    let readers = InlineArray<4, GuardedWaitList<Mailboxes>> { _ in GuardedWaitList() }
+    let writer = GuardedWaitList<Mailboxes>()
     let joined = Atomic<Int>(0)
     let members = Atomic<Int>(0)
     let passes = Atomic<Int>(0)
@@ -449,6 +464,67 @@ private func testTimeout(_ context: inout Sleepable) -> Bool {
     return timedOut && atOnce && isEmpty && took >= milliseconds(20) && took < milliseconds(1000)
 }
 
+private var lettersEach: Int { 200 }
+
+private struct Reader: ThreadBody {
+    static func run(_ arena: consuming Ref<Arena>, _ context: inout Sleepable) {
+        let mine = arena.object.joined.wrappingAdd(1, ordering: .relaxed).oldValue
+        for number in 1...lettersEach {
+            do throws(Errno) {
+                let letter = try arena.object.mail.wait(on: arena.object.readers[mine], &context, reason: "letter", deadline: nil) {
+                    mail, spinning -> Letter? in
+                    if mail.letters[mine] == 0 { return nil }
+                    let letter = Letter(number: mail.letters[mine])
+                    mail.letters[mine] = 0
+                    mail.read += 1
+                    arena.object.writer.wakeAll(&mail, &spinning)
+                    return letter
+                }
+                if letter.number != number { arena.object.isRight.store(false, ordering: .relaxed) }
+            } catch {
+                arena.object.isRight.store(false, ordering: .relaxed)
+            }
+        }
+    }
+}
+
+/// Four threads, each woken through its own list only. A wake-up on a wrong list would leave
+/// one asleep for ever.
+private func testOutsideLists(_ context: inout Sleepable) -> Bool {
+    let arena = makeArena()
+    together(Reader.self, arena, 4, "reader", priority: 120, on: .any, &context) { context in
+        for number in 1...lettersEach {
+            for reader in 0..<4 {
+                do throws(Errno) {
+                    try arena.object.mail.wait(on: arena.object.writer, &context, reason: "box", deadline: nil) {
+                        mail, spinning -> Void? in
+                        if mail.letters[reader] != 0 { return nil }
+                        mail.letters[reader] = number
+                        arena.object.readers[reader].wakeOne(&mail, &spinning)
+                        return ()
+                    }
+                } catch {
+                    arena.object.isRight.store(false, ordering: .relaxed)
+                }
+            }
+        }
+    }
+    // One that times out leaves its list too.
+    var timedOut = false
+    do throws(Errno) {
+        let deadline = counter() + milliseconds(5)
+        let _: Bool = try arena.object.mail.wait(on: arena.object.writer, &context, reason: "never", deadline: deadline) { _, _ in nil }
+    } catch {
+        timedOut = error == .ETIMEDOUT
+    }
+    let isOver = arena.object.mail.withLock(&context) { mail, _ in
+        var isEmpty = arena.object.writer.isEmpty(mail)
+        for reader in 0..<4 { isEmpty = isEmpty && arena.object.readers[reader].isEmpty(mail) }
+        return isEmpty && mail.read == 4 * lettersEach
+    }
+    return timedOut && isOver && arena.object.isRight.load(ordering: .relaxed)
+}
+
 private func testJoinAndDetach(_ context: inout Sleepable) -> Bool {
     let arena = makeArena()
     let ended = start(Counted1.self, arena, "ended", priority: 120, on: .any, &context)
@@ -568,5 +644,7 @@ func testThreads(_ loader: borrowing LoaderMetadata, _ context: inout Sleepable)
     let refused = refusedAllocations()
     failAllocations(0)
     report("allocations were refused", refused > 0)
+    setPreemptSeed(seed)
+    report("lists outside of the value", testOutsideLists(&context))
     setPreemptSeed(setting)
 }

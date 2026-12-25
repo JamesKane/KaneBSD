@@ -5,7 +5,7 @@ kane_swift_module(arch-swift MODULE Arch LAYER 1 SOURCES AddressMap.swift ArmTim
     Plic.swift Sbi.swift Tsc.swift Uart.swift
     PerCpu.swift Stack.swift StartCpu+AMD64.swift StartCpu+ARM64.swift StartCpu+RISCV64.swift
     Trap.swift Trap+AMD64.swift Trap+ARM64.swift Trap+RISCV64.swift
-    ../contract/abi/generated/Constants-CLoader.swift
+    UserFrame.swift ../contract/abi/generated/Constants-CLoader.swift
   INCLUDES "${CMAKE_CURRENT_SOURCE_DIR}/include" ${KANE_LOADER_INCLUDES}
   IMPORTS foundation-swift C_IMPORTS ArchC CFoundation CLoader
   DEPENDS "${KANE_FREEBSD_STAMP}")

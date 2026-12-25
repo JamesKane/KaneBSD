@@ -91,7 +91,7 @@ One node never has two vnodes. In stock this is `vfs_hash_insert`, where both ma
 
 1. Enter the write section's second class. Under the table's lock: stage *reclaiming*, so that who looks for the number now waits, and gets a new one. Take the exclusive lock, so every operation under way ends first. Nobody waits for something slow (a fifo, a terminal) while holding it.
 2. Under it: `lastUse`, if it is due or somebody still uses the file, so that a file without links is freed on disk. Then the layer writes back its pages, `reclaim` is called, and the node goes. Stage *dead*, out of the table.
-3. Wake those that wait for something slow (`FileTable.vnodeDied`). They find it dead. `kill` keeps a `Ref` to the pipe or terminal for that, taken before the node goes.
+3. Wake those that wait for something slow (a function of `FileBody` that comes with this job). They find it dead. `kill` keeps a `Ref` to the pipe or terminal for that, taken before the node goes.
 4. **Every later lock fails**, since it finds no node. What a caller sees is one table, from stock's `dead_vnodeops`:
 
 | On a dead vnode | |
@@ -116,8 +116,9 @@ extension Vnode {
 
 - They end with the closure, and are not recursive: taking one twice is a panic that names the vnode.
 - **Each thread has a list of the vnodes that it holds locked**, at most 8, in every build. It finds a lock that is taken twice, which the sleep locks themselves do not for a shared one. It decides whether a last use must be put off, and whether a copy may touch program memory. A lock shared by a group is taken once for all: the list knows the group. Holding it shared and wanting it exclusively through another vnode is a panic.
-- **A filesystem gives a vnode another lock** by `locked.joinGroup(_:)` and `leaveGroup()`, with both locks held exclusively, as snapshots do with files that are in use. The lock is read, with a `Ref`, under `life`. **Everybody who has taken it looks whether it is still the vnode's**, whether they waited or not, and otherwise lets go and begins again. At the end the one that was taken is released.
-- `tryShared` and `tryExclusive` never wait, and may be used in any order. `SharedLock` gets them from `core/exec`.
+- **A filesystem gives a vnode another lock** by `join(_:)`, with both locks held, and `leave(for:)`, as snapshots do with files that are in use. **The change happens at the end of the hold**: whoever has the new lock may use the vnode at once. The lock is read, with a `Ref`, under a spin lock. **Everybody who has taken it looks whether it is still the vnode's**, whether they waited or not, and otherwise lets go and begins again. At the end the one that was taken is released.
+- `tryExclusive` never waits, and may be used in any order.
+- *Built* as `GroupLocked` in `core/exec`, for any object: this layer has no `unsafe`. What a filesystem says to `needsLastUse` is asked just before each hold ends, and noted in the vnode, so that nobody looks at a node without its lock.
 - L5's code outside a filesystem uses `Locked` without a type, which has the table's functions as methods: `vnode.withShared(&context) { file, context in try file.status(…) }`.
 - **Order**, for all who wait: a directory before what is in it. Two that are neither: only in `rename`, and in `link`, which holds the directory and then the file. It looks at the file's kind first, since a directory cannot be linked (`EPERM`). No path holds a covered directory and the root of what covers it.
 - **`..`**: note the number, let go of the child, **and only then** ask the mount for the parent's vnode. Then look once more whether the child still names that parent, as `ufs_lookup` does. So a walk never holds a child while it waits for a parent. The child may be moved or removed meanwhile, and that is as on stock.
@@ -127,23 +128,23 @@ extension Vnode {
 
 ```swift
 public protocol FileSystem {
-    associatedtype Volume: ~Copyable, Counted           // a mount's own state
+    associatedtype Volume: ~Copyable                    // a mount's own state
     associatedtype Node: ~Copyable                      // a vnode's
     // shared lock
     static func lookup(_ directory: borrowing Locked<Self>, _ name: Name, _: inout Sleepable) throws(Refusal) -> UInt64      // the number
-    static func nameOf                                  // default: look through the directory, as stock. `getcwd` needs it
-    static func status, access, readLink, readDirectory, read
+    static func attributes(_ file: borrowing Locked<Self>) -> FileAttributes                    // owner, group and mode
+    static func status, readLink, readDirectory, read
     // exclusive lock
     static func find(_ directory: inout Locked<Self>, _ name: Name, for: Purpose, _: inout Sleepable) throws(Refusal) -> Place
     static func create(_ directory: inout Locked<Self>, at: consuming Place, _ new: NewNode, _: inout Sleepable) throws(Refusal) -> Use<Vnode>
     static func remove(_ directory: inout Locked<Self>, at: consuming Place, _ file: inout Locked<Self>, _: inout Sleepable) throws(Refusal)
-    static func link, makeDirectory, removeDirectory, makeLink
-    static func rename(_ nodes: inout RenameSet<Self>, from: consuming Place, to: consuming Place, _: inout Sleepable) throws(Refusal)
+    static func link, removeDirectory, makeLink
+    static func rename(_ nodes: inout RenameSet, from: consuming Place, to: consuming Place, _: inout Sleepable) throws(Refusal)
     static func settle(_ directory: inout Locked<Self>, …)               // after a change, with only the directory locked
     static func setStatus, write, truncate, synchronise
     // life
     static func node(_ volume: borrowing Volume, _ id: UInt64, _: inout Sleepable) throws(Refusal) -> Node
-    static func needsLastUse(_ node: borrowing Node) -> Bool                                    // a look, without the lock
+    static func needsLastUse(_ file: borrowing Locked<Self>) -> Bool                            // a look, at the end of each hold
     static func lastUse(_ file: inout Locked<Self>, _: inout Sleepable) throws(Refusal) -> Fate // keep, reclaim
     static func reclaim(_ file: inout Locked<Self>, _: inout Sleepable)                         // the node itself ends after it
     static func beforeRetry(_ mount: borrowing Mount, _ work: Retry, _: inout Sleepable)        // inside the write section, no lock held
@@ -159,7 +160,9 @@ public enum Refusal: Error { case errno(Errno), lookAgain(first: Retry?) }
 - **Whatever a filesystem leaves out has stock's answer**, as a default in an extension: `EOPNOTSUPP` for most, `EINVAL` for `readLink` and `pathconf`.
 - `find` returns `.found(id, Place)` or `.absent(Place)`. A `Place` is two words that only the filesystem understands. It cannot be copied, and is consumed by the change. The layer checks, in a debug build, that it is used with the directory and under the lock it was made with: the lock counts its exclusive holds.
 - **Lookups return numbers, not vnodes.** The layer turns the number into a vnode with the directory's lock still held, so a file cannot go between the two. For a filesystem like `devfs` the number is its own entry's.
-- **Permission is the layer's**: `authorize(.search(), credential, on: directory)` and its sisters give the token that `lookup`, `create` and the others take. It is left out above to keep it readable. A filesystem supplies the owner, group and mode, or its own `access`.
+- **Permission is the layer's**: `authorize(.search(), credential, on: directory)` and its sisters give the token that `lookup`, `create` and the others take. **A filesystem never sees a token**: the methods of `LockedVnode`, the untyped `Locked`, take it, check what it is for, and call the filesystem. A filesystem supplies the owner, group and mode by `attributes`. One with rules of its own (ACLs) gets a function for them when it comes.
+- `create` also makes directories. The name of a file in its directory, for `getcwd`, the layer finds with `readDirectory`, as stock.
+- `FileSystem.name` tells filesystems apart, and no two have the same.
 - `read` and `write` move data between the file and a `DataMover`: the kernel's memory or `HeldPages`, never a program's address.
 
 ## Along a path
@@ -236,8 +239,9 @@ A vnode offers a [`MemoryObject`](address-spaces.md#the-parts), for `mmap` and `
 ```swift
 public struct File: ~Copyable, Used {       // stock's `struct file`: shared by dup, fork and passing it on
     let kind: FileKind                      // vnode, pipe, terminal; later socket, kqueue, …
-    let table: FileTable                    // read, write, control, poll, status, truncate, seek, close
-    let mode: OpenMode
+    let body: Body                          // of a type that conforms to `FileBody`
+    let functions: FileFunctions            // read, write, control, status, truncate, close; poll comes with its job
+    var mode: OpenMode
     let position: PositionGate              // the offset, and a flag with a wait list
 }
 public struct Directories: ~Copyable, Used { … }        // root, current directory, jail's root, umask; by process, shared after `rfork`
@@ -247,6 +251,7 @@ public struct DescriptorTable: ~Copyable, Used {   // its last use closes every 
 struct Slot { var file: Use<File>; var closeOnExec, closeOnFork: Bool; var rights: CapabilityRights; var ioctls, fcntls: … }
 ```
 
+- **What a file does needs a `Use<File>`**, not only the `File`: without one it may be closed at any moment. The last use takes the body out and gives it to its own `close`.
 - **A look-up** takes the lock, checks the rights, and adds a use to the file. Stock avoids both for a process with one thread. We measure first.
 - **Growing**: allocate the larger table with no lock held, take the lock, look again whether it is still needed, move over. Copying at fork works the same way.
 - **`close`**: take the slot out under the lock, let go, end the use. The last use calls the file's `close`, which ends the vnode's use. A thread that still reads from that file has its own use, and goes on, as on stock.
@@ -308,7 +313,7 @@ An address-space map comes last, but no vnode's holder ever takes one: that woul
 
 | Job | Files in `services/vfs/` | Needs |
 |---|---|---|
-| Shared, first, by one hand | `Vnode`, `VnodeLock`, `Locked`, `FileSystem`, `Place`, `Refusal`, `FileTable`, `File`, `DescriptorTable` (`CapabilityRights` is in `services/security`), `Directories`, `FileCaller`; `thinned` in `foundation` | `syscall-path`'s shared 1 |
+| Shared, first, by one hand | `Vnode`, `Locked`, `FileSystem`, `Refusal`, `FileSystemTable`, `File`, `DescriptorTable` (`CapabilityRights` is in `services/security`), `Directories`, `FileCaller`; `Method` and `Erased` in `foundation`, `GroupLock`, `Body` and `DataMover` in `core`. *Built* | `syscall-path`'s shared 1 |
 | Life and mounts | `lib/vnodes`: the states; `MountTable`, `Mount`, `WriteGate`, `Kill`, the vnode ender; the models | Shared |
 | The test filesystem | `image/`: small, in memory, behaves like UFS | Shared |
 | Walking and changing | `Walk`, `Rename`, `Changes` | Life and mounts; the test filesystem |

@@ -17,7 +17,9 @@ arch/Trap.swift	3
 contract/abi/Record.swift	9
 core/Debugger.swift	11
 core/Dump.swift	32
+core/exec/Body.swift	3
 core/exec/Exit.swift	5
+core/exec/GroupLock.swift	17
 core/exec/Held.swift	1
 core/exec/KernelWorld.swift	3
 core/exec/Pinned.swift	1
@@ -33,6 +35,7 @@ core/exec/Timer.swift	14
 core/exec/Use.swift	15
 core/exec/WaitList.swift	1
 core/mem/Allocate.swift	46
+core/mem/DataMover.swift	5
 core/mem/Frames.swift	43
 core/mem/KernelObjects.swift	13
 core/mem/KernelSpace.swift	29
@@ -47,7 +50,9 @@ core/mem/Zone.swift	4
 foundation/Cell.swift	9
 foundation/Console.swift	10
 foundation/Context.swift	6
+foundation/Erased.swift	20
 foundation/Late.swift	11
+foundation/Method.swift	4
 foundation/Panic.swift	4
 foundation/Ref.swift	11
 foundation/SpinLock.swift	4

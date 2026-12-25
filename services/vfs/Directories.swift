@@ -1,0 +1,70 @@
+// SPDX-License-Identifier: BSD-2-Clause
+import Core
+import KernelFoundation
+import Security
+
+/// Where a process stands in the file tree: stock's `pwddesc`. Shared after `rfork` without
+/// `RFFDG`, and else copied by `fork`.
+public struct Directories: ~Copyable, Used {
+    struct State: ~Copyable {
+        /// Nil once the last use has gone.
+        var root: Use<Vnode>?
+        var current: Use<Vnode>?
+        /// Above which `..` does not lead, whatever `chroot` says. Nil outside a jail.
+        var jailRoot: Use<Vnode>?
+        /// The low nine bits.
+        var creationMask: UInt16
+    }
+
+    public let references = RefCount()
+    public let uses = UseCount()
+    let state: SpinLock<State>
+
+    public init(root: consuming Use<Vnode>, current: consuming Use<Vnode>, creationMask: UInt16 = 0o022) {
+        state = SpinLock(State(root: root, current: current, jailRoot: nil, creationMask: creationMask))
+    }
+
+    public static func giveBackLast(_ directories: consuming Ref<Directories>, _ context: inout Sleepable) {
+        let ended = directories.object.state.withLock(&context) { (state, spinning) -> State? in
+            if !directories.object.uses.giveBack(&spinning) { return nil }
+            return exchange(&state, with: State(root: nil, current: nil, jailRoot: nil, creationMask: 0))
+        }
+        guard var ended = consume ended else { return }
+        ended.current.take()?.end(&context)
+        ended.jailRoot.take()?.end(&context)
+        ended.root.take()?.end(&context)
+    }
+
+    /// A use of each for a walk, so that a `chdir` of another thread does not disturb it.
+    public borrowing func root(_ context: inout Sleepable) -> Use<Vnode> {
+        state.withLock(&context) { state, _ in state.root.share() }
+    }
+    public borrowing func current(_ context: inout Sleepable) -> Use<Vnode> {
+        state.withLock(&context) { state, _ in state.current.share() }
+    }
+
+    /// `chdir`: the caller has looked that it is a directory that may be searched.
+    public borrowing func setCurrent(_ new: consuming Use<Vnode>, _ context: inout Sleepable) {
+        var new: Use<Vnode>? = new
+        let old = state.withLock(&context) { state, _ in exchange(&state.current, with: new.take()) }
+        old?.end(&context)
+    }
+
+    /// `umask`. Returns the old one.
+    public borrowing func setCreationMask(_ mask: UInt16, _ context: inout Sleepable) -> UInt16 {
+        state.withLock(&context) { state, _ in exchange(&state.creationMask, with: mask & 0o777) }
+    }
+    public borrowing func creationMask(_ context: inout Sleepable) -> UInt16 {
+        state.withLock(&context) { state, _ in state.creationMask }
+    }
+}
+
+extension Optional where Wrapped == Use<Vnode> {
+    /// Another use of a directory that is there as long as its `Directories` is used.
+    fileprivate borrowing func share() -> Use<Vnode> {
+        switch self {
+        case .some(let vnode): return vnode.share()
+        case .none: panic("the directories of a process that has none")
+        }
+    }
+}

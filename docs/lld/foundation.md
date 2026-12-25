@@ -102,10 +102,18 @@ An implementer writes a type that conforms to a protocol. The table is made from
 public protocol FileType: ~Copyable {
     func read(into: inout MutableSpan<UInt8>, _: inout Sleepable) throws(Errno) -> Int
 }
-let methods = FileMethods(MemoryFile.self)         // a static table of functions
+struct FileMethods {
+    let read: Method<Use<File>, MutableSpan<UInt8>, Void, Int, Errno>
+    init<F: FileType>(_: F.Type) { read = Method { (file, into, _, context) throws(Errno) in try file[bodyAs: F.self].read(into: &into, &context) } }
+}
 ```
 
-- The caller holds the table and a context word. The one `unsafe` step, from the word back to the type, is in the table's initialiser. An implementation in L4 or L5 stays free of `unsafe`.
+- **L5 has no `unsafe`, and the tables and what is behind them are in L5.** So the unsafe steps are below it, once, and checked. *Built*:
+  - **`Method`**, `ChangingMethod` and `LookMethod` hold one function without a context, and have its type in theirs. A closure that captures is a panic when the table is made. They take the object, two values that may be `inout`, and the context. A function that needs more gets a structure.
+  - **`Erased`** is a value of any type in memory of its own. To use it as another type is a panic.
+  - In `core/exec`: **`Body`**, an `Erased` that lives from an object's first use to its last. **`GroupLocked`** and `Held`, an object whose content is an `Erased` under a lock that several objects may share.
+- **A type is known by the address of its metadata** (`TypeKey`). Each module may have its own copy of that. So a table is made in the module that has the type. A mistake is a panic, never a wrong type.
+- On the build machine a closure in generic code always has a context. So all this is tested at boot (`image/FileTest.swift`).
 - A missing method does not compile. Where a method is optional, the protocol has a default that throws the errno FreeBSD would.
 - A table is private to its interface, so only that initialiser can put functions in it, and it captures nothing.
 - `@convention(c)` functions remain only where C is on the other side: `ckpi`.

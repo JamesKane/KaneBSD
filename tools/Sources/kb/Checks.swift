@@ -7,7 +7,7 @@ enum Checks {
     /// Where the kernel's source is (docs/architecture.md, Source layout). Those that do not
     /// exist yet are looked for all the same.
     static let directories = [
-        "foundation", "arch", "machine", "core", "drivers", "services", "contract", "ckpi", "image",
+        "foundation", "arch", "machine", "lib", "core", "drivers", "services", "contract", "ckpi", "image",
     ]
 
     /// `isa` has been configured.

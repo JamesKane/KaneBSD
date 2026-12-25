@@ -57,6 +57,7 @@ public func kernel_main(_ metadata: UInt64, _ kernelEnd: UInt64, _ imagePhysical
     testUsesAndOwners(&context)
     testPrograms(listed, &context)
     testSecurity()
+    testMaps()
     log("KaneBSD: halted")
     // The others go on, and may ask this CPU for a shoot-down, so it sleeps rather than
     // stops.

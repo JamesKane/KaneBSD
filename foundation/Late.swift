@@ -39,14 +39,15 @@ import Synchronization
     }
 }
 
-/// Memory for one value, not yet initialised.
-@unsafe func allocate<T: ~Copyable>(_ type: T.Type) -> UnsafeMutablePointer<T>? {
+/// Memory for one value, not yet initialised. Public for the lib modules whose structures
+/// are made of values in memory of their own.
+@unsafe public func allocate<T: ~Copyable>(_ type: T.Type) -> UnsafeMutablePointer<T>? {
     // Sound: the memory has the size and alignment of a T.
     unsafe memory_allocate(max(MemoryLayout<T>.size, 1), MemoryLayout<T>.alignment)?.bindMemory(to: T.self, capacity: 1)
 }
 
 /// Ends a value that lives in memory from `allocate`, and gives the memory back.
-@unsafe func destroy<T: ~Copyable>(_ place: UnsafeMutablePointer<T>) {
+@unsafe public func destroy<T: ~Copyable>(_ place: UnsafeMutablePointer<T>) {
     // Sound: the caller promises that it is the last to use the value.
     unsafe place.deinitialize(count: 1)
     unsafe memory_free(place, max(MemoryLayout<T>.size, 1), MemoryLayout<T>.alignment)

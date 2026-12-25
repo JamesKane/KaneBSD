@@ -118,6 +118,7 @@ let usage = """
             try execute("swift", ["test", "--quiet", "--package-path", "tools", "--scratch-path", "build/tools"])
             try execute("swift", ["test", "--quiet", "--package-path", "foundation", "--scratch-path", "build/foundation"])
             try execute("swift", ["test", "--quiet", "--package-path", "machine", "--scratch-path", "build/machine"])
+            try execute("swift", ["test", "--quiet", "--package-path", "lib/maps", "--scratch-path", "build/maps"])
             try execute("swift", ["test", "--quiet", "--package-path", "arch", "--scratch-path", "build/arch"])
             try execute("swift", ["test", "--quiet", "--package-path", "check", "--scratch-path", "build/check"])
             try execute("swift", ["test", "--quiet", "--package-path", "core", "--scratch-path", "build/core"])

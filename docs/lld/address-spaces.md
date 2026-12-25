@@ -86,8 +86,9 @@ extension AddressSpace {            // also one that no CPU has loaded
 
 ## The map
 
-- **`EntryMap` is lib code**: an AVL tree by address, where each node also knows the largest gap below it. So finding room is one walk down.
-- **No change can fail half-way.** An operation splits at most two entries, so it takes three spare nodes before it begins. Without memory for those it throws `ENOMEM` and has changed nothing.
+- **`EntryMap` is lib code** (*built*, in `lib/maps`): an AVL tree by address, where each node also knows the largest gap below it. So finding room is one walk down.
+- **No change can fail half-way.** An operation splits at most two entries, so it takes up to three spare nodes before it begins. Without memory for those it throws `ENOMEM` and has changed nothing.
+- An entry that a neighbour has taken over is given to the caller apart from those that were cut out: its pages are still mapped, and only its `Use` is to be ended.
 - Neighbours that are equal in all fields and continue each other are joined, as `procstat -v` shows on stock.
 - **Changes hold the map exclusively**: `mmap`, `munmap`, `mprotect`, `minherit`, fork, growth of the stack, and giving an entry its first object or a shadow.
 - **Nothing sleeps for long under it.** What an operation needs from a file (its object, size, permissions) it gets before. What it takes away (objects, frames, page-table records) it ends after.

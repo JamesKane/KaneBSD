@@ -230,8 +230,9 @@ private func makeThread(_ name: ThreadName, priority: UInt8, boundTo cpu: Int?, 
     }
     _ = stack.leak()
     let address = UInt64(thread.address)
-    // Sound: a new stack that nothing runs on, and an entry that does not return.
-    let saved = unsafe thread_prepare(top.rawValue, threadArrives, address)
+    // Sound: a new stack that nothing runs on, and an entry that does not return. The top is
+    // kept for the frame of a program.
+    let saved = unsafe thread_prepare(top.rawValue - userFrameReserve, threadArrives, address)
     // Sound: the top word of the new stack.
     unsafe savedStackPointer(top.rawValue).pointee = saved
     _ = thread.share().leak()
@@ -361,6 +362,8 @@ public func startThreads(_ context: inout Sleepable) throws(Errno) {
     running.store(true, ordering: .relaxed)
 
     try makeIdleThread(for: 0, &context)
+    // From here on a trap of a program is one.
+    try startUserTraps()
 
     guard let nothing = Ref(Reaper.Nothing()) else { throw .ENOMEM }
     let reaper = try spawn(Reaper.self, nothing, "reaper", priority: 88, &context)
@@ -452,6 +455,18 @@ extension KernelWorld: ExecWorld {
         let from = unsafe thread(current).pointee.stackTop.load(ordering: .relaxed)
         // Sound: the same.
         let to = unsafe thread(next).pointee.stackTop.load(ordering: .relaxed)
+        // The programs' sides: the registers that the kernel does not use, and the memory.
+        // Sound: the running thread's own.
+        let saved = unsafe thread(current).pointee.user.registers.load(ordering: .relaxed)
+        // Sound: a thread that runs nowhere, whose own writes its `onCpu` of none published.
+        let restored = unsafe thread(next).pointee.user.registers.load(ordering: .relaxed)
+        // Sound: the area of the thread that leaves this CPU, with interrupts masked.
+        if saved != 0 { unsafe leaveUser(saved) }
+        // Sound: the area of the thread that gets it, which nothing of the kernel changes.
+        if restored != 0 { unsafe enterUser(restored) }
+        // Sound: as the two above.
+        switchSpace(from: unsafe thread(current).pointee.user.root.load(ordering: .relaxed),
+                    to: unsafe thread(next).pointee.user.root.load(ordering: .relaxed), &context)
         // Sound: only stored.
         unsafe setCurrentThread(UnsafeMutableRawPointer(bitPattern: UInt(next.rawValue))!, stackTop: Address(to), &context)
         // Sound: `next` runs nowhere: its `onCpu` was none, read acquiring, or this CPU's. So

@@ -63,6 +63,17 @@ public struct UserRange: BitwiseCopyable, Sendable {
     public let start: UInt
     public let count: Int
 
+    /// Where a program's addresses end.
+    public static var end: UInt { UserHalf.kernel.end }
+
+    /// From `start`, `atMost` bytes, or as many as there are before the end of the user half:
+    /// for a string, whose length is not known. `EFAULT` when there is none.
+    public init(_ start: UInt, atMost: Int) throws(Errno) {
+        if start >= UserHalf.kernel.end { throw .EFAULT }
+        self.start = start
+        count = Int(min(UInt(atMost), UserHalf.kernel.end - start))
+    }
+
     /// `EFAULT` when it overflows or leaves the user half.
     public init(_ start: UInt, count: Int) throws(Errno) {
         if !UserHalf.kernel.contains(start, count: count) { throw .EFAULT }

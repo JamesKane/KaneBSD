@@ -58,8 +58,11 @@
 	sd	t0, FRAME_STVAL(sp)
 	csrr	t0, scause
 	sd	t0, FRAME_SCAUSE(sp)
-	/* A trap inside a copy from a program must not leave its pages open. */
-	li	t0, RISCV_SSTATUS_SUM
+	/*
+	 * A trap inside a copy from a program must not leave its pages open. And the kernel
+	 * has no floating point, which a program's status allows. The frame keeps both.
+	 */
+	li	t0, RISCV_SSTATUS_SUM | RISCV_SSTATUS_FS_VS
 	csrc	sstatus, t0
 .endm
 
@@ -183,6 +186,13 @@ overflow:
 
 halt:	wfi
 	j	halt
+
+/* a0: a program's frame (user.h). */
+	.globl	user_return
+	.hidden	user_return
+user_return:
+	mv	sp, a0
+	j	trap_return
 riscv_trap_code_end:
 	.size	trap_vector, . - trap_vector
 	.section .note.GNU-stack, "", @progbits

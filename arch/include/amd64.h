@@ -93,7 +93,7 @@ amd64_area_init(void *_Nonnull area, uint32_t id, uint32_t hardware_id,
 	gdt[3] = 0x00cff3000000ffff;	/* user 32-bit %gs */
 	gdt[4] = 0x00af9b000000ffff;	/* kernel code */
 	gdt[5] = 0x00cf93000000ffff;	/* kernel data */
-	gdt[6] = 0x00cffb000000ffff;	/* user 32-bit code */
+	gdt[6] = 0;			/* no 32-bit programs (charter D3) */
 	gdt[7] = 0x00cff3000000ffff;	/* user data */
 	gdt[8] = 0x00affb000000ffff;	/* user code */
 	gdt[9] = (AMD64_TSS_SIZE - 1) | (tss & 0xffffff) << 16 |

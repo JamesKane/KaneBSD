@@ -6,6 +6,7 @@
  * alone while programs run.
  */
 #include "amd64.h"
+#include "user.h"
 
 	/* Every register, into the frame at %rsp, and the selectors. */
 	.macro	save_registers
@@ -36,6 +37,17 @@
 	movq	$0, FRAME_ADDR(%rsp)
 	/* C expects it clear, and the interrupted code may have set it. */
 	cld
+	.endm
+
+	/*
+	 * A gate leaves RFLAGS.AC, which opens a program's pages to the kernel: a program may
+	 * set it, and so may a copy that this trap interrupts. The frame keeps what it was.
+	 */
+	.macro	close_access
+	cmpb	$0, amd64_has_smap(%rip)
+	je	.Lclosed\@
+	clac
+.Lclosed\@:
 	.endm
 
 	.macro	restore_registers
@@ -136,6 +148,7 @@ common_entry:
 	 * this.
 	 */
 	lfence
+	close_access
 enter_on_thread_stack:
 	/* Read before anything can fault again. An NMI in between puts CR2 back. */
 	cmpl	$14, FRAME_TRAPNO(%rsp)
@@ -160,12 +173,77 @@ amd64_trap_return:
 	restore_registers
 	iretq
 to_user:
+	/*
+	 * `sysretq` for a frame that `syscall` made and nobody changed but for its result.
+	 * Never with a %rip that is not canonical: it would fault in the kernel with the
+	 * program's %rsp. Nor with TF or RF, whose trap may then come before the program.
+	 */
+	cmpl	$AMD64_SYSCALL_VECTOR, FRAME_TRAPNO(%rsp)
+	jne	1f
+	cmpl	$0, FRAME_FLAGS(%rsp)
+	jne	1f
+	testl	$0x10100, FRAME_RFLAGS(%rsp)
+	jnz	1f
+	movq	FRAME_RIP(%rsp), %rax
+	shrq	$47, %rax
+	jnz	1f
+	movq	FRAME_RDI(%rsp), %rdi
+	movq	FRAME_RSI(%rsp), %rsi
+	movq	FRAME_RDX(%rsp), %rdx
+	movq	FRAME_RAX(%rsp), %rax
+	movq	FRAME_RBX(%rsp), %rbx
+	movq	FRAME_RBP(%rsp), %rbp
+	movq	FRAME_R12(%rsp), %r12
+	movq	FRAME_R13(%rsp), %r13
+	movq	FRAME_R14(%rsp), %r14
+	movq	FRAME_R15(%rsp), %r15
+	/* What `sysretq` takes, and zeros for what else the kernel has used, as on stock. */
+	movq	FRAME_RFLAGS(%rsp), %r11
+	movq	FRAME_RIP(%rsp), %rcx
+	xorl	%r8d, %r8d
+	xorl	%r9d, %r9d
+	xorl	%r10d, %r10d
+	movq	FRAME_RSP(%rsp), %rsp
+	swapgs
+	sysretq
+1:
 	restore_registers
 	swapgs
 	.globl	amd64_user_iretq
 	.hidden	amd64_user_iretq
 amd64_user_iretq:
 	iretq
+/*
+ * What `syscall` arrives at, with interrupts masked, the program's %gs and %rsp, its %rip
+ * in %rcx and its flags in %r11. SFMASK has cleared TF, IF, DF, IOPL, NT and AC. The frame
+ * is that of a trap, so that whoever looks at it need not ask how the thread came.
+ */
+	.globl	amd64_syscall_entry
+	.hidden	amd64_syscall_entry
+amd64_syscall_entry:
+	swapgs
+	movq	%rsp, %gs:PERCPU_SCRATCH
+	movq	%gs:PERCPU_PORT, %rsp
+	movq	(%rsp), %rsp
+	pushq	$AMD64_USER_SS
+	pushq	%gs:PERCPU_SCRATCH
+	pushq	%r11
+	pushq	$AMD64_USER_CS
+	pushq	%rcx
+	/* The length of `syscall`, by which a restart goes back over it. */
+	pushq	$2
+	pushq	$AMD64_SYSCALL_VECTOR
+	/* The fourth argument has %rcx's place in the frame, as on stock. */
+	movq	%r10, %rcx
+	save_registers
+	jmp	enter_on_thread_stack
+
+/* %rdi: a program's frame (user.h). */
+	.globl	user_return
+	.hidden	user_return
+user_return:
+	movq	%rdi, %rsp
+	jmp	amd64_trap_return
 	.size	common_entry, . - common_entry
 
 /*
@@ -176,6 +254,7 @@ amd64_user_iretq:
 	.type	emergency_entry, @function
 emergency_entry:
 	save_registers
+	close_access
 	/*
 	 * A program's single step is the thread's business, on the thread's stack. It may be
 	 * preempted there.

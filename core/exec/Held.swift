@@ -141,6 +141,10 @@ public struct HeldLocks: Sendable {
         return false
     }
 
+    /// Whether a program's memory may be touched, which can fault: nothing that a fault may
+    /// need is held. So a file's offset and a range of it, and nothing later or unordered.
+    public var allowsProgramMemory: Bool { unordered == 0 && !holds(from: .mounts) }
+
     /// Whether it holds something of this kind or a later one.
     public func holds(from order: SleepOrder) -> Bool {
         for index in 0..<count where orders[index] >= order.rawValue { return true }

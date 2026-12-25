@@ -105,6 +105,7 @@ save_state:					/* x1: the kind. x2: the interrupted sp */
 	ldr	x2, [x3, #PERCPU_ON_EMERGENCY_STACK]
 	bl	trap_enter
 
+arm64_trap_return:
 	add	sp, sp, #16
 	msr	daifset, #0xf			/* ELR and SPSR must not be overwritten now */
 	ldp	x2, x3, [sp, #FRAME_ELR]
@@ -133,6 +134,13 @@ save_state:					/* x1: the kind. x2: the interrupted sp */
 	ldp	x0, x1, [sp, #FRAME_X]
 	add	sp, sp, #FRAME_SIZE
 	eret
+
+/* x0: a program's frame (user.h). Below it is where a trap's frame record would be. */
+	.globl	user_return
+	.hidden	user_return
+user_return:
+	sub	sp, x0, #16
+	b	arm64_trap_return
 
 /*
  * Both end in a panic, so the program's two thread registers are free to use here. In:

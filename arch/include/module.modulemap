@@ -9,4 +9,5 @@ module ArchC {
   header "start.h"
   header "switch.h"
   header "trapframe.h"
+  header "user.h"
 }

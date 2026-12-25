@@ -2,10 +2,11 @@
 // The model "Attention" of docs/lld/syscall-path.md, Tests: `Exec.wait` with `endsFor`,
 // `WaitQueue`, `Exec.post`, and `reschedule` and `makeReady` below them.
 //
-// What `lookAtAttention` and the way back to a program do is the layer above's, and is
-// written here: clear the bit, and then look at what is pending. No model says anything
-// about the kernel's copy of the way back, which is assembly's and L5's. Each model is
-// bounded by its own threads. Those of two CPUs are of every execution; those of three, of
+// What `lookAtAttention` and `returnToUser` do is the layer above's, and is written here:
+// clear the bit, and then look at what is pending. The way back to a program looks by
+// `Exec.mayLeave`, the kernel's own; that it is called with interrupts masked, which stay so
+// until the program runs, is the caller's, in core/exec/UserMode.swift, and written here
+// too. Each model is bounded by its own threads. Those of two CPUs are of every execution; those of three, of
 // the executions within the preemptions said at each.
 import Arch
 import Check
@@ -188,14 +189,20 @@ private func leaving(_ paths: Paths) -> (Model) -> Void {
             var cameBack = false
             while !isSeen {
                 // The way back to the program: interrupts masked from the look to the leaving.
-                rig.world.masked { _ in
-                    if rig.exec.ownAttention() == .none {
-                        // In its program, until an interrupt: turned on and waited for as one.
-                        model.idleWait()
-                        model.disableInterrupts()
-                        cameBack = true
-                    }
+                // In its program, until an interrupt: turned on and waited for as one.
+                func run() {
+                    model.idleWait()
+                    model.disableInterrupts()
+                    cameBack = true
                 }
+                // PLANTED: interrupts are on again between the look and the leaving.
+                let opens = model.mutated("interrupts on after the look")
+                let may = rig.world.masked { masked in
+                    let may = rig.exec.mayLeave(&masked)
+                    if may && !opens { run() }
+                    return may
+                }
+                if may && opens { rig.world.masked { _ in run() } }
                 if rig.exec.ownAttention() != .none {
                     isSeen = signals.look() != .waitAgain
                 }
@@ -321,6 +328,8 @@ private final class Gate {
                signalled(paths, .ignoredFirst, deadline: nil, clearsAfter: true))
         verify("a signal to one that leaves", .deadlock, plant: "on cpu looked at first", shorten: 0, leaving(paths))
         verify("a signal to one that leaves", .deadlock, plant: "on cpu stored relaxed", shorten: 0, leaving(paths))
+        verify("a signal to one that leaves", .deadlock, plant: "interrupts on after the look", shorten: 0,
+               leaving(paths))
         verify("a signal to a sleeper", .assertion, plant: "stays on the list", shorten: 0, one)
         verify("a signal and a timeout", .assertion, plant: "own timer stays armed", shorten: 0, timed)
         verify("woken, then waits for a lock", .assertion, plant: "mask apart from the state", shorten: 0,

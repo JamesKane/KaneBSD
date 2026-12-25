@@ -8,21 +8,34 @@ import KernelFoundation
 public func trap_enter(_ frame: UnsafeMutablePointer<trap_frame>, _ kind: UInt64, _ onEmergencyStack: UInt64) {
     // Sound: trap.S passes the frame that it made on this stack, which nothing else uses.
     let trap = unsafe decode(kind, frame.pointee)
-    if case .page(let fault) = trap, !fault.isFromUser,
-       // Sound: as above.
-       let next = unsafe fixup(for: frame.pointee.elr) {
-        // Sound: as above.
-        unsafe frame.pointee.elr = next
-        return
-    }
     // Sound: as above.
-    unsafe deliver(trap, &frame.pointee, isOnThreadStack: onEmergencyStack == 0)
+    if unsafe handleKernel(trap, &frame.pointee) { return }
+    // Sound: as above.
+    unsafe deliver(trap, frame, isOnThreadStack: onEmergencyStack == 0)
     // The interrupted stack pointer is bad, so nothing can go back to it.
     if kind >= UInt64(TRAP_STACK_OVERFLOW) {
         // Sound: as above.
         let (address, framePointer) = unsafe (frame.pointee.elr, frame.pointee.framePointer)
         panic("a bad stack cannot be resumed", trappedAt: address, frame: framePointer)
     }
+}
+
+/// What the kernel's own code asks for before the handlers. True: that was all.
+private func handleKernel(_ trap: Trap, _ frame: inout TrapFrame) -> Bool {
+    if frame.spsr & 0xf == 0 { return false }
+    if user_copy_holds(frame.elr) {
+        switch copyTrap(trap) {
+        case .retry: return true
+        case .fail: break
+        case .deliver: return false
+        }
+    }
+    // The code that faults says where it goes on.
+    if case .page = trap, let next = fixup(for: frame.elr) {
+        frame.elr = next
+        return true
+    }
+    return false
 }
 
 /// Where a fault at `address` goes on, if the .fixups section has it.

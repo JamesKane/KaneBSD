@@ -58,10 +58,43 @@ public let trapHandlers = Late<TrapHandlers>()
 
 /// What every port's `trap_enter` does once it has decoded the cause. Interrupts are masked.
 /// `isOnThreadStack` is false on an emergency stack: no thread may be left there.
-func deliver(_ trap: Trap, _ frame: inout TrapFrame, isOnThreadStack: Bool) {
+///
+/// A pointer and not `inout`: for a trap of a program, nothing holds the frame while the
+/// layers above run, which reach it as a `UserFrame`.
+func deliver(_ trap: Trap, _ frame: UnsafeMutablePointer<TrapFrame>, isOnThreadStack: Bool) {
+    #if hasFeature(Embedded)
+    // Sound: the frame that `trap_enter` was given.
+    if isOnThreadStack, userTrapHandlers.isStarted, unsafe frame.pointee.isFromUser {
+        switch trap {
+        case .interrupt:
+            // Sound: the same, and nothing else holds it until the handler has returned. The
+            // way back below looks at what is to be done, so it is not preempted here.
+            unsafe handle(trap, &frame.pointee, mayBePreempted: false)
+            noteUserInterrupt()
+            userTrapHandlers.value.interrupted()
+            return
+        case .nonMaskable, .machineCheck:
+            break
+        default:
+            #if arch(riscv64)
+            // Past the `ecall`, so that the return is to what follows it. The hardware of the
+            // others saves the address after their instruction.
+            // Sound: the same.
+            if case .systemCall = trap { unsafe frame.pointee.sepc &+= 4 }
+            #endif
+            userTrapHandlers.value.trap(trap)
+            return
+        }
+    }
+    #endif
+    // Sound: the same. Read before a handler runs, which may change the frame.
+    let mayBePreempted = unsafe frame.pointee.interruptsWereOn && isOnThreadStack
+    // Sound: the same, which nothing else holds until this returns.
+    unsafe handle(trap, &frame.pointee, mayBePreempted: mayBePreempted)
+}
+
+private func handle(_ trap: Trap, _ frame: inout TrapFrame, mayBePreempted: Bool) {
     guard trapHandlers.isStarted else { stop(trap, frame) }
-    // Read before a handler runs, which may change the frame.
-    let mayBePreempted = frame.interruptsWereOn && isOnThreadStack
     if case .nonMaskable = trap {
         trapHandlers.value.nonMaskable(&frame)
         return

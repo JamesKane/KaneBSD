@@ -49,7 +49,7 @@ Read in `freebsd-src`, and traced on stock with `truss`.
 | 10 | [The way back](#the-way-back-to-a-program) | L5 decides, L1 leaves | Masked at the end |
 
 - **The frame is always the full one**, as in stock. `fork`, signals and debuggers need all registers, and the cost is a few stores.
-- amd64 leaves with `sysretq` when the frame is as `syscall` left it, and with `iretq` when the thread's *full* mark is set: `UserFrame` sets it at every change of the frame except a plain result, so after a restart, `execve`, `sigreturn`, a signal, or a debugger. It also takes `iretq` when `rip` is not canonical: `sysretq` would fault in the kernel with the program's stack pointer. What `sysretq` leaves in `rcx`, `r8` to `r11` is as on stock: `rip`, zeros, `rflags`.
+- amd64 leaves with `sysretq` when the frame is as `syscall` left it, and with `iretq` when the frame's *full* mark is set: `UserFrame` sets it at every change of the frame except a plain result, so after a restart, `execve`, `sigreturn`, a signal, or a debugger. **A `rip` that is not canonical goes back by neither**: `sysretq` would fault in the kernel with the program's stack pointer, and `iretq` faults in the kernel too on Intel's CPUs. The way back finds it first and reports a protection fault of the program's to `trapped`. `trap.S` refuses it for `sysretq` once more. What `sysretq` leaves in `rcx`, `r8` to `r11` is as on stock: `rip`, zeros, `rflags`.
 - **The second result on amd64** is why `Reply` tells one value from two: with one, `rdx` stays as it was.
 
 ## A call is a type
@@ -91,7 +91,7 @@ public struct Caller: ~Copyable {                       // one for each program 
 ### The program thread's record
 
 ```text
-Thread (core/exec) ── user: UserSide ─── registers' area, the root, the address of its AddressSpace, the *full* mark
+Thread (core/exec) ── user: UserSide ─── registers' area, the root, the address of its AddressSpace, whether its frame is lent
       └── body object: ProgramThread (L5) ── ThreadOwned<Caller>, signal mask and pending set
 ```
 
@@ -123,6 +123,9 @@ extension AddressSpace {        // of the running thread, which is checked
 - **A copy may fault.** The handler sees that the program counter is in `.fixups` and that the faulting address is a user's (a kernel address there is a panic), makes a `Sleepable` (the copy was given one, so its caller may sleep), turns interrupts on, and calls the fault code. If that says no, it goes on at the fixup, and the copy throws `EFAULT`. A thread that must end gets that too, and nobody sees it.
 - **Nothing that a fault may need is held during a copy**: no spin lock, no vnode lock, no address-space lock, interrupts on, not pinned. The `Sleepable` says most of that, but `withInterruptsMasked` asks for no token, so code could still have one. Each copy checks all of it, not only when it faults. The [lock order](threads.md#lock-order) has a row for it.
 - So data that a filesystem moves under its vnode's lock goes through **`HeldPages`**: at most 16 pages at a time, as stock's `io_hold_cnt`, faulted in and held before the lock is taken, and written through the direct map. **It holds as many pages as it can, and is no error**: `EFAULT` comes when the data reaches a page that could not be held. So `read` at the end of a file returns 0 for any buffer, and a short file fits into a buffer whose second page is missing, as on stock.
+- *Built* as methods of `RunningSpace`, which move to `AddressSpace` when there is one.
+- **`read` is for types that have a value for every pattern of bits**, as C's structures of integers. One with a `Bool` or an enumeration would let the program make a value that cannot be. Swift does not check this.
+- **A compare and exchange is one attempt.** On arm64 and riscv64 it may store nothing although it found what was expected: whoever calls looks at whether to stop, and tries again.
 - **A structure is read once.** `read` copies it to a local, and the decoder parses that. Two reads of one user address in one call are a bug, since the program may change it between them.
 - **A `UserRange` is made where stock copies**, never in a decoder: a call that copies nothing must not fail for a bad address. For a count of 0, amd64 looks at the address, and arm64 and riscv64 do not, as stock.
 - SMAP, PAN and SUM: opened only inside the copy routines, which are assembly. **A trap inside one must close them again**, or the next thread inherits them. riscv64 does so. amd64 needs `clac` at the common entry and `AC` in `SFMASK`; arm64 needs `SPAN` clear in `SCTLR_EL1`. Tested with an interrupt inside a copy that switches threads.
@@ -271,6 +274,7 @@ The kernel is compiled without floating-point code, so a program's floating-poin
 - The same step moves `fs.base` and `gs.base` on amd64 and `tpidr_el0` on arm64. On riscv64 `tp` is in the frame.
 - `fork` saves first and copies the area. `execve` resets it. The signal frame holds a copy.
 - `core/exec` knows the area and the root as parts of [`UserSide`](#the-program-threads-record). They are 0 for a kernel thread. A switch calls L1's `leaveUser` and `enterUser` with it.
+- On arm64 `CPACR_EL1.FPEN` is open to the kernel too: no value opens it to programs alone. The kernel is compiled without these registers.
 
 ## Hooks for tracing
 
@@ -284,6 +288,11 @@ Three points, fixed now: *raw* (number and words), *decoded* (the call's type an
 | A copy faults | `EFAULT`, at the place where stock finds it |
 | A panic or trap in the kernel during a call | The panic names the call and the program |
 | A call returns with a lock held, interrupts masked, or pinned | Panic at the boundary, in a debug build, as stock's `userret` |
+
+*Left for later:*
+
+- **Hardware breakpoints (`ptrace`, M4).** On amd64 a breakpoint on the data of a `mov %ss` that is followed by `syscall` traps at the kernel's first instruction. The entry takes only a single step there. No program can set a debug register until then.
+- **A machine check or an `SError` while a program runs** panics, although it may be the program's alone.
 
 ## Tests
 

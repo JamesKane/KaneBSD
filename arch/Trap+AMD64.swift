@@ -7,19 +7,38 @@ import KernelFoundation
 @c @implementation
 public func trap_enter(_ frame: UnsafeMutablePointer<trap_frame>) {
     // Sound: the frame is on this stack, and nothing else names it until this returns.
-    unsafe handle(&frame.pointee)
+    let (trap, resumed) = unsafe handleKernel(&frame.pointee)
+    // Sound: the same.
+    if !resumed { unsafe deliver(trap, frame, isOnThreadStack: amd64_on_emergency_stack() == 0) }
 }
 
-private func handle(_ frame: inout TrapFrame) {
-    // Before the handlers: the code that faults says where it goes on.
-    if frame.trapno == 14, frame.cs & 3 == 0 {
+/// What the kernel's own code asks for before the handlers. True: that was all.
+private func handleKernel(_ frame: inout TrapFrame) -> (Trap, Bool) {
+    let trap = decode(frame)
+    if frame.cs & 3 != 0 { return (trap, false) }
+    // A program's `syscall` with TF set may trap at the kernel's first instruction, on some
+    // CPUs: SFMASK has cleared TF for what follows.
+    if case .singleStep = trap, frame.rip == amd64_syscall_address() {
+        frame.rflags &= ~0x100
+        return (trap, true)
+    }
+    let isCopy = user_copy_holds(frame.rip)
+    if isCopy {
+        switch copyTrap(trap) {
+        case .retry: return (trap, true)
+        case .fail: break
+        case .deliver: return (trap, false)
+        }
+    }
+    // The code that faults says where it goes on.
+    if frame.trapno == 14 {
         let resume = amd64_fixup(frame.rip)
         if resume != 0 {
             frame.rip = resume
-            return
+            return (trap, true)
         }
     }
-    deliver(decode(frame), &frame, isOnThreadStack: amd64_on_emergency_stack() == 0)
+    return (trap, false)
 }
 
 private func decode(_ frame: TrapFrame) -> Trap {
@@ -42,6 +61,7 @@ private func decode(_ frame: TrapFrame) -> Trap {
     case 17: return .alignment(address: nil)
     case 18: return .machineCheck
     case 32...255: return .interrupt(InterruptSource(vector: frame.trapno))
+    case UInt32(AMD64_SYSCALL_VECTOR): return .systemCall
     default: return .unknown(code: UInt64(frame.trapno), value: frame.err)
     }
 }

@@ -163,6 +163,7 @@ public func runArrivedCpu() -> Never {
     // Sound: the idle thread, which never ends.
     let stackTop = unsafe world.thread(idle).pointee.stackTop.load(ordering: .relaxed)
     withInterruptsMasked { masked in
+        startUserSupportHere()
         platform.value.startHere(&masked)
         // It could not be told anything.
         guard let id = platform.value.hardwareId(ofCpu: cpu), canInterrupt(id) else {

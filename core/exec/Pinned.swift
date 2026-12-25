@@ -67,6 +67,18 @@ extension Exec {
         }
     }
 
+    /// Whether the running thread may leave for its program now: nothing is asked of its CPU
+    /// that is not done, and nothing of itself. Masked, and if true they stay masked until it
+    /// has left: whoever asks later interrupts it there. Looking with interrupts on would miss
+    /// an interrupt that came after the look. It may run other threads before it returns.
+    public func mayLeave(_ context: inout Masked) -> Bool {
+        let current = world.currentThread()
+        precondition(world[current].pinCount.load(.relaxed) == 0, "a thread leaves for its program pinned")
+        // The CPU may be another after each.
+        while world[cpu: world.cpu(&context)].needsReschedule.load(.relaxed) != 0 { take(yields: false, &context) }
+        return ownAttention() == .none
+    }
+
     private func unpin(masked: inout Masked) {
         _ = world[world.currentThread()].pinCount.subtract(1, .sequentiallyConsistent)
     }

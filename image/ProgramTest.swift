@@ -21,7 +21,7 @@ private func check(_ isRight: Bool) {
 }
 
 /// What a waker gives, under a lock of the object's own.
-private struct Mail: Waitable, ~Copyable {
+struct Mail: Waitable, ~Copyable {
     var hasToken = false
     let waiters = WaitList()
 }
@@ -29,8 +29,10 @@ private struct Mail: Waitable, ~Copyable {
 /// The numbers from here on are of the threads that are posted to.
 private var firstAttender: UInt64 { 1000 }
 
-/// It stands for `services/process`'s until that is built.
-private struct TestProgram: ~Copyable, ProgramObject {
+/// It stands for `services/process`'s until that is built. Numbers from `firstUser` on are of
+/// the threads that run in user mode, which UserModeTest.swift answers for: there is one kind
+/// of program in the kernel.
+struct TestProgram: ~Copyable, ProgramObject {
     let references = RefCount()
     let number: UInt64
     // For those that are posted to. `sent` is what is pending, `seen` what the thread has
@@ -56,11 +58,17 @@ private struct TestProgram: ~Copyable, ProgramObject {
         return object.number % 2 == 0 ? .waitAgain : .interrupted(restart: object.number % 4 == 1)
     }
     static func returnToUser(_ object: borrowing TestProgram, _ context: inout Sleepable) -> Boundary {
-        object.number % 2 == 0 ? .goOn : .neverAgain
+        if object.number >= firstUser { return userBoundary(Int(object.number - firstUser), &context) }
+        return object.number % 2 == 0 ? .goOn : .neverAgain
+    }
+    static func trapped(_ object: borrowing TestProgram, _ trap: Trap, _ refusal: FaultRefusal?,
+                        _ context: inout Sleepable) {
+        if object.number < firstUser { panic("a program that does not run has trapped") }
+        userTrapped(Int(object.number - firstUser), trap, refusal, &context)
     }
 }
 
-private let programs = Late<Programs<TestProgram>>()
+let programs = Late<Programs<TestProgram>>()
 
 private enum Runner: ThreadBody {
     static func run(_ object: consuming Ref<TestProgram>, _ context: inout Sleepable) {

@@ -85,4 +85,26 @@ import Testing
         for number in 1...UInt64(HeldLocks.capacity) { #expect(held.release(number) == true) }
         #expect(held.count == 0)
     }
+
+    /// A copy to or from a program may fault: a file's offset and a range of it may be held,
+    /// and nothing later, nor a lock without an order.
+    @Test func programMemory() {
+        var held = HeldLocks()
+        #expect(held.allowsProgramMemory)
+        let offset = held.take(.offset, 1), range = held.take(.range, 2)
+        #expect(offset == nil && range == nil)
+        #expect(held.allowsProgramMemory)
+        for order: SleepOrder in [.mounts, .writeSection, .renames, .vnode, .filesystem, .spaceMap] {
+            let refusal = held.take(order, 3)
+            #expect(refusal == nil)
+            #expect(!held.allowsProgramMemory, "\(order)")
+            let released = held.release(3)
+            #expect(released)
+        }
+        held.noteUnordered()
+        #expect(!held.allowsProgramMemory)
+        let released = held.releaseUnordered()
+        #expect(released)
+        #expect(held.allowsProgramMemory)
+    }
 }

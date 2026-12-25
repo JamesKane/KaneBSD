@@ -34,6 +34,8 @@ public func kernel_main(_ metadata: UInt64, _ kernelEnd: UInt64, _ imagePhysical
     testMemory(ram, listed, &context)
     testArch(listed)
     testKernelSpace(handoff.imagePhysical, &context)
+    // SMEP, SMAP or PAN from here on.
+    withInterruptsMasked { _ in startUserSupportHere() }
     testUserTables(&context)
     testPlatform(listed)
     do throws(Errno) {
@@ -65,6 +67,7 @@ public func kernel_main(_ metadata: UInt64, _ kernelEnd: UInt64, _ imagePhysical
     testMemoryObjects(&context)
     testAddressSpaces(&context)
     testPrograms(listed, &context)
+    testUserEntry(listed, &context)
     testSecurity()
     testMaps()
     log("KaneBSD: halted")

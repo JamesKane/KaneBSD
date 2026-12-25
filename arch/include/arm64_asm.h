@@ -10,7 +10,12 @@
 
 #define	SCTLR_OFF_EL1	0x30d00800	/* the bits that must be 1, and nothing on */
 #define	SCTLR_OFF_EL2	0x30c50830	/* the same in EL2's own layout, before VHE */
-#define	SCTLR_ON	0x30d0198d	/* MMU, caches, stack alignment check */
+/*
+ * MMU, caches, stack alignment check of the kernel and of programs. SPAN is clear: every
+ * exception to the kernel sets PSTATE.PAN. And what stock gives a program: its cache's
+ * line sizes (UCT), `dc zva` (DZE), cache maintenance (UCI), `wfi` and `wfe`.
+ */
+#define	SCTLR_ON	0x3455d99d
 #define	HCR_VHE		(1 << 40 | 1 << 41 | 1 << 34 | 1 << 31 | 1 << 27)	/* APK API E2H RW TGE */
 /* 48-bit addresses and 4 KiB pages in both halves. Walks are cached and inner shareable. */
 #define	TCR		(16 | 1 << 8 | 1 << 10 | 3 << 12 | 16 << 16 | 1 << 24 | 1 << 26 | 3 << 28 | 2 << 30)

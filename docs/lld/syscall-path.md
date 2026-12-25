@@ -126,6 +126,7 @@ extension AddressSpace {        // of the running thread, which is checked
 - **A structure is read once.** `read` copies it to a local, and the decoder parses that. Two reads of one user address in one call are a bug, since the program may change it between them.
 - **A `UserRange` is made where stock copies**, never in a decoder: a call that copies nothing must not fail for a bad address. For a count of 0, amd64 looks at the address, and arm64 and riscv64 do not, as stock.
 - SMAP, PAN and SUM: opened only inside the copy routines, which are assembly. **A trap inside one must close them again**, or the next thread inherits them. riscv64 does so. amd64 needs `clac` at the common entry and `AC` in `SFMASK`; arm64 needs `SPAN` clear in `SCTLR_EL1`. Tested with an interrupt inside a copy that switches threads.
+- **SMEP on amd64**: `CR4.SMEP`, where the CPU has it, and set on every CPU with SMAP. Without it the kernel could *execute* a program's page, which no bit of an entry forbids. The entries of arm64 (PXN) and riscv64 (U) do.
 
 ## Permission
 

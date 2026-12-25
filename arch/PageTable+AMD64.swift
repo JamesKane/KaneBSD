@@ -23,6 +23,9 @@ public struct AMD64PageTable: PageTableLayout {
     /// Above level 0. In a level 0 entry this is the PAT bit, which is never set.
     private static var large: UInt64 { 1 << 7 }
     private static var global: UInt64 { 1 << 8 }
+    /// In an entry that is not present, the CPU ignores every other bit. This one says that
+    /// the address is a frame's that was mapped. No leaf has it.
+    private static var keptFrame: UInt64 { 1 << 9 }
     private static var noExecute: UInt64 { 1 << 63 }
     /// Bits 12 to 51.
     private static var addressBits: UInt64 { 0x000f_ffff_ffff_f000 }
@@ -52,12 +55,19 @@ public struct AMD64PageTable: PageTableLayout {
             if access.protection == .readWrite { bits |= Self.dirty }
         }
         if access.isGlobal { bits |= Self.global }
+        return PageTableEntry(bits: bits | typeBits(type))
+    }
+
+    private func typeBits(_ type: MemoryType) -> UInt64 {
         switch type {
-        case .normal: break
-        case .writeCombining: bits |= Self.writeThrough
-        case .device: bits |= Self.writeThrough | Self.cacheDisable
+        case .normal: 0
+        case .writeCombining: Self.writeThrough
+        case .device: Self.writeThrough | Self.cacheDisable
         }
-        return PageTableEntry(bits: bits)
+    }
+
+    private func type(of bits: UInt64) -> MemoryType {
+        bits & Self.cacheDisable != 0 ? .device : bits & Self.writeThrough != 0 ? .writeCombining : .normal
     }
 
     /// Lets everything through: the leaf says what is allowed. So the entry has the user
@@ -68,7 +78,9 @@ public struct AMD64PageTable: PageTableLayout {
 
     public func decode(_ entry: PageTableEntry, level: Int) -> EntryKind {
         let bits = entry.bits
-        guard bits & Self.present != 0 else { return .none }
+        guard bits & Self.present != 0 else {
+            return bits & Self.keptFrame != 0 ? .kept(Address(bits & Self.addressBits)) : .none
+        }
         if level > 0 && (level == topLevel || bits & Self.large == 0) {
             return .table(Address(bits & Self.addressBits))
         }
@@ -76,9 +88,41 @@ public struct AMD64PageTable: PageTableLayout {
         let address = Address<Physical>(bits & Self.addressBits & ~(span(at: level) - 1))
         let protection: Access.Protection = bits & Self.writable != 0 ? .readWrite
             : bits & Self.noExecute == 0 ? .readExecute : .read
-        let type: MemoryType = bits & Self.cacheDisable != 0 ? .device
-            : bits & Self.writeThrough != 0 ? .writeCombining : .normal
-        return .leaf(address, Access(protection, isUser: bits & Self.user != 0, isGlobal: bits & Self.global != 0), type)
+        return .leaf(address, Access(protection, isUser: bits & Self.user != 0, isGlobal: bits & Self.global != 0),
+                     type(of: bits))
+    }
+
+    public var kernelRootSlots: Range<Int> { 256..<512 }
+
+    /// Only CR4.SMEP keeps the kernel from executing a program's page: no bit of an entry does.
+    public func userLeaf(_ at: Address<Physical>, _ protection: Protection,
+                         _ type: MemoryType) throws(Errno) -> PageTableEntry {
+        guard at.isAligned(to: 4096), at.rawValue & ~Self.addressBits == 0 else { throw .EINVAL }
+        if protection == .none { return .none }
+        var bits = at.rawValue | Self.present | Self.user | Self.accessed | typeBits(type)
+        if protection.contains(.write) { bits |= Self.writable | Self.dirty }
+        if !protection.contains(.execute) { bits |= Self.noExecute }
+        return PageTableEntry(bits: bits)
+    }
+
+    public func kept(_ at: Address<Physical>) -> PageTableEntry {
+        precondition(at.isAligned(to: 4096) && at.rawValue & ~Self.addressBits == 0)
+        return PageTableEntry(bits: at.rawValue | Self.keptFrame)
+    }
+
+    /// Dirty goes too: read-only and dirty is a shadow stack's page, where they are on.
+    public func withoutWrite(_ entry: PageTableEntry) -> PageTableEntry {
+        guard entry.bits & Self.present != 0 else { return entry }
+        return PageTableEntry(bits: entry.bits & ~(Self.writable | Self.dirty))
+    }
+
+    public func decodeUser(_ entry: PageTableEntry) -> UserEntry {
+        let bits = entry.bits, address = Address<Physical>(bits & Self.addressBits)
+        guard bits & Self.present != 0 else { return bits & Self.keptFrame != 0 ? .kept(address) : .none }
+        var protection = Protection.read
+        if bits & Self.writable != 0 { protection = protection.union(.write) }
+        if bits & Self.noExecute == 0 { protection = protection.union(.execute) }
+        return .page(UserLeaf(address, protection, isDirty: bits & Self.dirty != 0, type(of: bits)))
     }
 }
 
@@ -110,6 +154,34 @@ public func invalidateHere(_ range: PageRange) {
 public func invalidateHere() {
     amd64_invalidate_all()
 }
+
+/// This CPU forgets a program's page: after its entry changed, and after a fault for rights
+/// that the entry already has. It forgets the walk's caches too.
+public func invalidateHere(page: Address<UserVirtual>) {
+    amd64_invlpg(page.rawValue)
+}
+
+/// This CPU forgets all that it has of programs, and keeps the kernel's global entries:
+/// a load of CR3 does just that while CR4.PGE is set, as it is (amd64.h). Without PGE it
+/// would forget the kernel's too, which is only slower.
+public func invalidateUserHere() {
+    amd64_write_cr3(cpu_read_cr3())
+}
+
+/// This CPU goes on with a program's root, whose kernel half is a copy of the kernel's
+/// (`kernelRootSlots`), and forgets the programs' translations that it had. Interrupts are
+/// masked.
+public func loadUserRoot(_ root: Address<Physical>) {
+    amd64_write_cr3(root.rawValue)
+}
+
+/// Back to the kernel's root, which is `kernelRoot`: no program's translation is left.
+public func loadKernelRoot(_ kernelRoot: Address<Physical>) {
+    amd64_write_cr3(kernelRoot.rawValue)
+}
+
+/// Before the first executable mapping of a frame. x86 keeps instructions and data in step.
+public func syncInstructionCache(_ frame: Address<Physical>) {}
 
 /// x86 has no instruction for the other CPUs: `kernel-memory` interrupts each.
 public var remoteInvalidation: RemoteInvalidation { .interrupts }

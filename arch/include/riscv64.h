@@ -146,6 +146,29 @@ riscv_sfence_vma_all(void)
 	__asm__ volatile("sfence.vma" : : : "memory");
 }
 
+/*
+ * Every address of ASID 0 that is not global. The ASID must be in a register other than
+ * x0, which would mean every ASID, and global entries too.
+ */
+static inline void
+riscv_sfence_vma_user(void)
+{
+	__asm__ volatile("li t0, 0; sfence.vma zero, t0" : : : "t0", "memory");
+}
+
+static inline void
+riscv_write_satp(uint64_t satp)
+{
+	__asm__ volatile("csrw satp, %0" : : "r"(satp) : "memory");
+}
+
+/* What this hart stored before is what it fetches after. */
+static inline void
+riscv_fence_i(void)
+{
+	__asm__ volatile("fence.i" : : : "memory");
+}
+
 static inline void
 riscv_fence(void)
 {
@@ -159,6 +182,22 @@ riscv_read_tp(void)
 
 	__asm__ volatile("mv %0, tp" : "=r"(value));
 	return (value);
+}
+
+/*
+ * For the test of programs' tables. SUM lets the kernel load and store in a program's
+ * pages. It is off otherwise.
+ */
+static inline void
+riscv_open_user_access(void)
+{
+	__asm__ volatile("csrs sstatus, %0" : : "r"(RISCV_SSTATUS_SUM) : "memory");
+}
+
+static inline void
+riscv_close_user_access(void)
+{
+	__asm__ volatile("csrc sstatus, %0" : : "r"(RISCV_SSTATUS_SUM) : "memory");
 }
 
 /* This CPU's flag. Volatile, as every read of what belongs to a CPU. */

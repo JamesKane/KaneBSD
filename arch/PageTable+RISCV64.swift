@@ -26,6 +26,9 @@ public struct RISCV64PageTable: PageTableLayout {
     /// One of the two bits that hardware leaves to software. Without Svpbmt a device's entry
     /// is like any other to the hart, and this is what `decode` knows it by.
     private static var softwareDevice: UInt64 { 1 << 8 }
+    /// The other software bit. In an entry that is not valid, the hart ignores every bit.
+    /// This says that the page number is a frame's that was mapped. No leaf has it.
+    private static var keptFrame: UInt64 { 1 << 9 }
     /// Svpbmt's memory types, bits 62:61.
     private static var nonCached: UInt64 { 1 << 61 }
     private static var io: UInt64 { 2 << 61 }
@@ -47,14 +50,30 @@ public struct RISCV64PageTable: PageTableLayout {
         }
         if access.isUser { bits |= Self.user }
         if access.isGlobal { bits |= Self.global }
+        bits |= try typeBits(type)
+        return PageTableEntry(bits: bits)
+    }
+
+    private func typeBits(_ type: MemoryType) throws(Errno) -> UInt64 {
         switch type {
-        case .normal: break
+        case .normal: return 0
         case .writeCombining:
             guard hasSvpbmt else { throw .EOPNOTSUPP }
-            bits |= Self.nonCached
-        case .device: bits |= hasSvpbmt ? Self.io : Self.softwareDevice
+            return Self.nonCached
+        case .device: return hasSvpbmt ? Self.io : Self.softwareDevice
         }
-        return PageTableEntry(bits: bits)
+    }
+
+    private func type(of bits: UInt64) -> MemoryType {
+        if hasSvpbmt {
+            bits & Self.nonCached != 0 ? .writeCombining : bits & Self.io != 0 ? .device : .normal
+        } else {
+            bits & Self.softwareDevice != 0 ? .device : .normal
+        }
+    }
+
+    private func address(of bits: UInt64) -> Address<Physical> {
+        Address((bits >> 10 & (Self.pageNumbers - 1)) << 12)
     }
 
     /// `at` is aligned to a page.
@@ -64,19 +83,47 @@ public struct RISCV64PageTable: PageTableLayout {
 
     public func decode(_ entry: PageTableEntry, level: Int) -> EntryKind {
         let bits = entry.bits
-        guard bits & Self.valid != 0 else { return .none }
-        let address = Address<Physical>((bits >> 10 & (Self.pageNumbers - 1)) << 12)
+        let address = address(of: bits)
+        guard bits & Self.valid != 0 else { return bits & Self.keptFrame != 0 ? .kept(address) : .none }
         // No right to read, write or execute: the next level's table. There is none below level 0.
         if bits & (Self.read | Self.write | Self.execute) == 0 { return level > 0 ? .table(address) : .none }
         let protection: Access.Protection = bits & Self.write != 0 ? .readWrite
             : bits & Self.execute != 0 ? .readExecute : .read
         let access = Access(protection, isUser: bits & Self.user != 0, isGlobal: bits & Self.global != 0)
-        let type: MemoryType = if hasSvpbmt {
-            bits & Self.nonCached != 0 ? .writeCombining : bits & Self.io != 0 ? .device : .normal
-        } else {
-            bits & Self.softwareDevice != 0 ? .device : .normal
-        }
-        return .leaf(address, access, type)
+        return .leaf(address, access, type(of: bits))
+    }
+
+    public var kernelRootSlots: Range<Int> { 256..<512 }
+
+    /// The hart never executes a page with U in supervisor mode.
+    public func userLeaf(_ at: Address<Physical>, _ protection: Protection,
+                         _ type: MemoryType) throws(Errno) -> PageTableEntry {
+        guard at.rawValue >> 56 == 0, at.isAligned(to: 4096) else { throw .EINVAL }
+        if protection == .none { return .none }
+        // Read always: W without R is reserved, and stock reads what only executes.
+        var bits = (at.rawValue >> 12) << 10 | Self.valid | Self.read | Self.user | Self.accessed
+        if protection.contains(.write) { bits |= Self.write | Self.dirty }
+        if protection.contains(.execute) { bits |= Self.execute }
+        return PageTableEntry(bits: bits | (try typeBits(type)))
+    }
+
+    public func kept(_ at: Address<Physical>) -> PageTableEntry {
+        precondition(at.rawValue >> 56 == 0 && at.isAligned(to: 4096))
+        return PageTableEntry(bits: (at.rawValue >> 12) << 10 | Self.keptFrame)
+    }
+
+    public func withoutWrite(_ entry: PageTableEntry) -> PageTableEntry {
+        guard entry.bits & Self.valid != 0 else { return entry }
+        return PageTableEntry(bits: entry.bits & ~(Self.write | Self.dirty))
+    }
+
+    public func decodeUser(_ entry: PageTableEntry) -> UserEntry {
+        let bits = entry.bits
+        guard bits & Self.valid != 0 else { return bits & Self.keptFrame != 0 ? .kept(address(of: bits)) : .none }
+        var protection = Protection.read
+        if bits & Self.write != 0 { protection = protection.union(.write) }
+        if bits & Self.execute != 0 { protection = protection.union(.execute) }
+        return .page(UserLeaf(address(of: bits), protection, isDirty: bits & Self.dirty != 0, type(of: bits)))
     }
 }
 
@@ -167,6 +214,53 @@ public func invalidateHere(_ range: PageRange) {
 /// This hart, everything, global entries too.
 public func invalidateHere() {
     riscv_sfence_vma_all()
+}
+
+/// This hart forgets a program's page: after its entry changed, after a fault for rights
+/// that the entry already has, and after a fault where there was no entry.
+///
+/// It forgets all of ASID 0 that is not global, as stock's `pmap_fault` does: a fence of one
+/// address orders only that page's leaf, and a new entry may have come with a new table,
+/// which the hart may remember as missing.
+public func invalidateHere(page: Address<UserVirtual>) {
+    riscv_sfence_vma_user()
+}
+
+/// This hart forgets all that it has of programs. M2 gives them all ASID 0, and a fence that
+/// names an ASID leaves the global entries, which are the kernel's. It also orders this
+/// hart's writes of entries before the walks that follow.
+public func invalidateUserHere() {
+    riscv_sfence_vma_user()
+}
+
+/// This hart goes on with a program's root, whose kernel half is a copy of the kernel's
+/// (`kernelRootSlots`), and forgets the programs' translations that it had: a write of satp
+/// does neither by itself. Interrupts are masked.
+public func loadUserRoot(_ root: Address<Physical>) {
+    riscv_write_satp(UInt64(RISCV_SATP_SV39) | root.rawValue >> 12)
+    riscv_sfence_vma_user()
+}
+
+/// Back to the kernel's root, which is `kernelRoot`.
+public func loadKernelRoot(_ kernelRoot: Address<Physical>) {
+    loadUserRoot(kernelRoot)
+}
+
+/// Before the first executable mapping of a frame, after its last write. Returns when every
+/// hart that is on has done a `fence.i`, by SBI's remote_fence_i.
+///
+/// Not a `fence.i` at each switch to a program instead: a thread of the same program that
+/// runs on another hart may run the page without switching and without a fault. A hart that
+/// starts later does a `fence.i` first (start.S). QEMU shows none of it when it is missing.
+public func syncInstructionCache(_ frame: Address<Physical>) {
+    // The bytes are written before any hart is told.
+    riscv_fence()
+    riscv_fence_i()
+    forEachHartMask(cpusToFence(), hart: { hardwareId(of: $0).rawValue }) { mask, base in
+        let result = riscv_sbi(0x52464E43, 0, UInt(mask), UInt(base), 0, 0)
+        // Going on would leave a hart with old instructions.
+        if result.error != 0 { panic("remote fence.i failed, SBI error \(result.error)") }
+    }
 }
 
 public var remoteInvalidation: RemoteInvalidation { .direct }

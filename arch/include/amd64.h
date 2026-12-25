@@ -236,6 +236,13 @@ amd64_on_emergency_stack(void)
 	return (value);
 }
 
+/* Loads a root, and forgets what is not global (CR4.PGE is set, and PCIDE is not). */
+static inline void
+amd64_write_cr3(uint64_t root)
+{
+	__asm__ volatile("movq %0, %%cr3" : : "r"(root) : "memory");
+}
+
 static inline void
 amd64_invlpg(uint64_t address)
 {
@@ -397,6 +404,28 @@ static inline uint64_t
 amd64_start_expected(void)
 {
 	return (__atomic_load_n(&amd64_start_block.expected, __ATOMIC_ACQUIRE));
+}
+
+/*
+ * For the test of programs' tables: the kernel's loads and stores of a program's pages,
+ * which CR4.SMAP forbids while it is set. Nothing sets it yet.
+ */
+static inline uint64_t
+amd64_open_user_access(void)
+{
+	uint64_t cr4;
+
+	__asm__ volatile("movq %%cr4, %0" : "=r"(cr4));
+	if ((cr4 & 0x200000) != 0)
+		__asm__ volatile("stac" : : : "memory");
+	return (cr4 & 0x200000);
+}
+
+static inline void
+amd64_close_user_access(uint64_t opened)
+{
+	if (opened != 0)
+		__asm__ volatile("clac" : : : "memory");
 }
 
 /* For testArch: probe.S, and what it shares with the test. */

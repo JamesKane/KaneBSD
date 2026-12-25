@@ -41,6 +41,9 @@ public protocol TableMemory {
 /// An entry can also be *disabled*: bit 0, which every ISA takes for "there is a mapping",
 /// is clear, and the rest says what the mapping was or will be. A range is prepared or
 /// ended through it without keeping the addresses anywhere else.
+///
+/// An entry that `kept` made is neither: it is in the way of `map`, and `enable`, `disable`
+/// and `unmap` leave it to whoever made it.
 public struct PageTableWalker<Layout: PageTableLayout>: Sendable {
     public let layout: Layout
     public let root: Address<Physical>
@@ -165,7 +168,8 @@ public struct PageTableWalker<Layout: PageTableLayout>: Sendable {
             let (slot, level) = find(address, in: memory)
             let span = layout.span(at: level)
             let offset = address & (span - 1)
-            if slot.entry != .none {
+            let isKept = if case .kept = layout.decode(slot.entry, level: level) { true } else { false }
+            if slot.entry != .none && !isKept {
                 precondition(offset == 0 && length - done >= span)
                 body(slot, level)
             }

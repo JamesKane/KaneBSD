@@ -20,6 +20,9 @@ public struct ARM64PageTable: PageTableLayout {
     private static var notGlobal: UInt64 { 1 << 11 }
     private static var neverPrivileged: UInt64 { 1 << 53 }
     private static var neverUser: UInt64 { 1 << 54 }
+    /// One of the bits that hardware leaves to software. An invalid descriptor is ignored as
+    /// a whole. This says that the address is a frame's that was mapped. No leaf has it.
+    private static var keptFrame: UInt64 { 1 << 55 }
     private static var addressBits: UInt64 { 0x0000_ffff_ffff_f000 }
 
     private let addressLimit: UInt64
@@ -36,11 +39,7 @@ public struct ARM64PageTable: PageTableLayout {
     public func leaf(_ at: Address<Physical>, level: Int, _ access: Access,
                      _ type: MemoryType) throws(Errno) -> PageTableEntry {
         guard isLeafAllowed(at: level), at.isAligned(to: span(at: level)), at.rawValue < addressLimit else { throw .EINVAL }
-        let index = switch type {
-        case .normal: Self.normalIndex
-        case .writeCombining: Self.nonCachedIndex
-        case .device: Self.deviceIndex
-        }
+        let index = index(of: type)
         // Shareability counts for normal memory only, and is harmless elsewhere.
         var bits = at.rawValue | Self.valid | Self.accessed | Self.innerShareable | index << 2
         if level == 0 { bits |= Self.tableOrPage }
@@ -56,13 +55,31 @@ public struct ARM64PageTable: PageTableLayout {
         return PageTableEntry(bits: bits)
     }
 
+    private func index(of type: MemoryType) -> UInt64 {
+        switch type {
+        case .normal: Self.normalIndex
+        case .writeCombining: Self.nonCachedIndex
+        case .device: Self.deviceIndex
+        }
+    }
+
+    private func type(of bits: UInt64) -> MemoryType {
+        switch bits >> 2 & 7 {
+        case Self.normalIndex: .normal
+        case Self.nonCachedIndex: .writeCombining
+        default: .device
+        }
+    }
+
     public func table(_ at: Address<Physical>) -> PageTableEntry {
         PageTableEntry(bits: at.rawValue & Self.addressBits | Self.tableOrPage | Self.valid)
     }
 
     public func decode(_ entry: PageTableEntry, level: Int) -> EntryKind {
         let bits = entry.bits
-        guard bits & Self.valid != 0 else { return .none }
+        guard bits & Self.valid != 0 else {
+            return bits & Self.keptFrame != 0 ? .kept(Address(bits & Self.addressBits)) : .none
+        }
         if level > 0, bits & Self.tableOrPage != 0 { return .table(Address(bits & Self.addressBits)) }
         // At level 0 the other form is reserved, and above level 2 there are no blocks.
         guard level == 0 ? bits & Self.tableOrPage != 0 : isLeafAllowed(at: level) else { return .none }
@@ -70,13 +87,64 @@ public struct ARM64PageTable: PageTableLayout {
         let never = isUser ? Self.neverUser : Self.neverPrivileged
         let protection: Access.Protection = bits & Self.readOnly == 0 ? .readWrite
             : bits & never != 0 ? .read : .readExecute
-        let type: MemoryType = switch bits >> 2 & 7 {
-        case Self.normalIndex: .normal
-        case Self.nonCachedIndex: .writeCombining
-        default: .device
-        }
         return .leaf(Address(bits & Self.addressBits & ~(span(at: level) - 1)),
-                     Access(protection, isUser: isUser, isGlobal: bits & Self.notGlobal == 0), type)
+                     Access(protection, isUser: isUser, isGlobal: bits & Self.notGlobal == 0), type(of: bits))
+    }
+
+    /// TTBR0 has the program's root, and TTBR1 the kernel's.
+    public var kernelRootSlots: Range<Int> { 0..<0 }
+
+    public func userLeaf(_ at: Address<Physical>, _ protection: Protection,
+                         _ type: MemoryType) throws(Errno) -> PageTableEntry {
+        guard at.isAligned(to: 4096), at.rawValue < addressLimit else { throw .EINVAL }
+        if protection == .none { return .none }
+        var bits = at.rawValue | Self.valid | Self.tableOrPage | Self.userBit | Self.innerShareable | Self.accessed
+            | Self.notGlobal | Self.neverPrivileged | index(of: type) << 2
+        if !protection.contains(.write) { bits |= Self.readOnly }
+        if !protection.contains(.execute) { bits |= Self.neverUser }
+        return PageTableEntry(bits: bits)
+    }
+
+    public func kept(_ at: Address<Physical>) -> PageTableEntry {
+        precondition(at.isAligned(to: 4096) && at.rawValue < addressLimit)
+        return PageTableEntry(bits: at.rawValue | Self.keptFrame)
+    }
+
+    public func withoutWrite(_ entry: PageTableEntry) -> PageTableEntry {
+        guard entry.bits & Self.valid != 0 else { return entry }
+        return PageTableEntry(bits: entry.bits | Self.readOnly)
+    }
+
+    /// There is no bit for *dirty* without FEAT_HAFDBS's DBM: a writable page counts.
+    public func decodeUser(_ entry: PageTableEntry) -> UserEntry {
+        let bits = entry.bits, address = Address<Physical>(bits & Self.addressBits)
+        guard bits & Self.valid != 0 else { return bits & Self.keptFrame != 0 ? .kept(address) : .none }
+        let isWritable = bits & Self.readOnly == 0
+        var protection = Protection.read
+        if isWritable { protection = protection.union(.write) }
+        if bits & Self.neverUser == 0 { protection = protection.union(.execute) }
+        return .page(UserLeaf(address, protection, isDirty: isWritable, type(of: bits)))
+    }
+}
+
+/// What CTR_EL0 says about keeping instructions and data in step.
+public struct ARM64CacheType: Equatable, Sendable {
+    /// The smallest lines of any data and instruction cache, in bytes.
+    public let dataLine: UInt64
+    public let instructionLine: UInt64
+    /// IDC: data need not be cleaned for instructions to see it.
+    public let skipsDataClean: Bool
+    /// DIC: the instruction cache need not be invalidated.
+    public let skipsInstructionInvalidate: Bool
+    /// The instruction cache is tagged by physical address, so one address reaches a line.
+    public let isPhysicallyTagged: Bool
+
+    public init(_ ctr: UInt64) {
+        dataLine = 4 << (ctr >> 16 & 0xf)
+        instructionLine = 4 << (ctr & 0xf)
+        skipsDataClean = ctr & 1 << 28 != 0
+        skipsInstructionInvalidate = ctr & 1 << 29 != 0
+        isPhysicallyTagged = ctr >> 14 & 3 == 3
     }
 }
 
@@ -127,6 +195,76 @@ public func invalidateHere() {
     arm64_dsb_nshst()
     arm64_tlbi_all_here()
     arm64_dsb_nsh()
+    arm64_isb()
+}
+
+/// This CPU forgets a program's page: after its entry changed, and after a fault for rights
+/// that the entry already has. The walk's caches go too.
+///
+/// `dsb nshst`: the walker sees the entry before the old one is dropped. `dsb nsh`: the drop
+/// is done. `isb`: what follows is translated anew. Only this CPU: no `is`.
+public func invalidateHere(page: Address<UserVirtual>) {
+    arm64_dsb_nshst()
+    arm64_tlbi_page_here(page.rawValue >> 12 & (1 << 44 - 1))
+    arm64_dsb_nsh()
+    arm64_isb()
+}
+
+/// This CPU forgets all that it has of programs: every entry of ASID 0 that is not global,
+/// which M2 uses for all of them. The kernel's are global and stay. Barriers as above.
+public func invalidateUserHere() {
+    arm64_dsb_nshst()
+    arm64_tlbi_user_here()
+    arm64_dsb_nsh()
+    arm64_isb()
+}
+
+/// This CPU goes on with a program's root in TTBR0, and forgets the programs' translations
+/// that it had. Interrupts are masked.
+///
+/// By way of the empty table: with one ASID, what is left of the old root must be gone
+/// before the walker can add from the new one (break before make). `arm64_set_user_root`
+/// has a `dsb ishst` first, so that the walker sees the tables, and an `isb` after.
+public func loadUserRoot(_ root: Address<Physical>) {
+    arm64_set_user_root(arm64_empty_root())
+    invalidateUserHere()
+    arm64_set_user_root(root.rawValue)
+}
+
+/// Back to what TTBR0 has after boot, an empty table. So the kernel's half, in TTBR1, is all
+/// that is mapped. Not TCR_EL1.EPD0: that is a second state to keep, and a read and write of
+/// TCR at each switch, where this is one register, as the boot code leaves it.
+public func loadKernelRoot(_ kernelRoot: Address<Physical>) {
+    arm64_set_user_root(arm64_empty_root())
+    invalidateUserHere()
+}
+
+/// Before the first executable mapping of a frame, after its last write. All CPUs see to it:
+/// the maintenance is broadcast. A CPU that then runs the page has come from an exception,
+/// which drops what it fetched ahead.
+///
+/// Data is cleaned to the point of unification (`dc cvau`) and the `dsb ish` waits for that,
+/// so that the instruction side reads the new bytes. Then old instructions go (`ic`), the
+/// second `dsb ish` waits for that on every CPU, and the `isb` for this one's pipeline.
+/// QEMU shows none of it when it is missing.
+public func syncInstructionCache(_ frame: Address<Physical>) {
+    let cache = ARM64CacheType(arm64_cache_type())
+    let start = directMapped(frame).rawValue
+    if !cache.skipsDataClean {
+        for offset in stride(from: 0, to: 4096 as UInt64, by: Int(cache.dataLine)) { arm64_dc_cvau(start + offset) }
+    }
+    arm64_dsb_ish()
+    if !cache.skipsInstructionInvalidate {
+        if cache.isPhysicallyTagged {
+            for offset in stride(from: 0, to: 4096 as UInt64, by: Int(cache.instructionLine)) {
+                arm64_ic_ivau(start + offset)
+            }
+        } else {
+            // The program's address is another, which a line may be tagged by.
+            arm64_ic_all_shared()
+        }
+        arm64_dsb_ish()
+    }
     arm64_isb()
 }
 

@@ -59,7 +59,7 @@ private func leaves<Layout: PageTableLayout>(_ layout: Layout, _ pages: Pages, t
         let bits = pages.tables[table]![index]
         let virtual = prefix + UInt64(index) << (12 + 9 * UInt64(level))
         switch layout.decode(PageTableEntry(bits: bits), level: level) {
-        case .none: break
+        case .none, .kept: break
         case .table(let below): leaves(layout, pages, table: below.rawValue, level: level - 1, prefix: virtual, into: &found)
         case .leaf(let physical, let access, let type):
             found.append(Leaf(virtual: virtual, size: 1 << (12 + 9 * UInt64(level)), physical: physical.rawValue,
@@ -224,6 +224,35 @@ private func everything<Layout: PageTableLayout>(_ layout: Layout, types: [Memor
 }
 
 @Suite struct PageTableWalkerTests {
+    /// What `kept` made is not a mapping, and the walker leaves it where it is.
+    @Test func aKeptEntryIsLeftAlone() throws {
+        let layouts: [any PageTableLayout] = [AMD64PageTable(hasGigabytePages: true),
+                                              ARM64PageTable(physicalAddressBits: 48), RISCV64PageTable(hasSvpbmt: false)]
+        for layout in layouts { try keptEntry(layout) }
+    }
+
+    private func keptEntry<Layout: PageTableLayout>(_ layout: Layout) throws {
+        let pages = Pages()
+        var tables = HostTables(pages: pages)
+        let walker = PageTableWalker(layout, root: Address(pages.add()!))
+        let at: UInt64 = 0x4000_0000
+        try walker.map(at, to: Address(0x10_0000), length: 3 * 4096, Access(.readWrite), .normal, &tables)
+        let middle = walker.find(at + 4096, in: tables).slot
+        let kept = layout.kept(Address(0x20_0000))
+        middle.set(kept)
+        #expect(walker.lookUp(at + 4096, in: tables) == nil)
+        #expect(throws: Errno.EEXIST) {
+            try walker.map(at + 4096, to: Address(0x10_0000), length: 4096, Access(.read), .normal, &tables)
+        }
+        walker.disable(at, length: 3 * 4096, in: tables)
+        walker.enable(at, length: 3 * 4096, in: tables)
+        #expect(middle.entry == kept)
+        var freed: [UInt64] = []
+        walker.unmap(at, length: 3 * 4096, in: tables) { freed.append($0.rawValue) }
+        #expect(freed == [0x10_0000, 0x10_2000])
+        #expect(middle.entry == kept)
+    }
+
     @Test(arguments: [false, true]) func amd64(_ hasGigabytePages: Bool) throws {
         let layout = AMD64PageTable(hasGigabytePages: hasGigabytePages)
         try everything(layout, types: [.normal, .writeCombining, .device])

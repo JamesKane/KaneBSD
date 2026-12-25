@@ -204,6 +204,8 @@ Then **one shoot-down** of the parent, and the map is given back. Not before: a 
 With a sequentially consistent fence between 1 and 2 on both sides: the argument is the one for a CPU that starts, in [`kernel-memory`](kernel-memory.md#shoot-down). A CPU clears its bit after it has loaded another root and dropped the old one's entries.
 
 - **M2 uses no tags** (PCID, ASID). Each switch to another space drops what is cached for programs. A thread of the kernel runs on the kernel's root, not on the last program's. So a space with no running thread is on no CPU, and can end. Tags are added in M6, where they can be measured, behind `SpaceRoot`.
+- *Built* in `arch`: a program's entries, the number that stays in an invalid one (`kept`), a program's root and the way back from it, and the instruction cache. Every valid page can be read, as on stock. On riscv64 `invalidateHere(page:)` drops all that the hart has of programs, since a new entry may have come with a new table: right after a fault, and wrong in a loop over pages.
+- **Not shown by any test**, since QEMU forgets more than it must: arm64's barriers and cache maintenance, and riscv64's fence after a new root. They follow the manuals. arm64 reads the cache's line sizes of the CPU it runs on, which is not enough where CPUs differ.
 - arm64 needs no set of CPUs, since `tlbi` reaches all. It keeps one for the checks.
 - `shootDown(range, of: space, &context)` is `kernel-memory`'s protocol, with the space's set instead of all CPUs. The request also names the root, so that a CPU which has moved on does nothing.
 

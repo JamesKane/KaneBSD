@@ -110,6 +110,56 @@ ARM64_OP(tlbi_all_here, "tlbi vmalle1")
 ARM64_OP(tlbi_all_shared, "tlbi vmalle1is")
 #undef ARM64_OP
 
+/* All that is not global, of ASID 0, on this CPU. */
+static inline void
+arm64_tlbi_user_here(void)
+{
+	__asm__ volatile("tlbi aside1, xzr" : : : "memory");
+}
+
+/* TTBR0, which has a program's root. The walker sees what was written before. */
+static inline void
+arm64_set_user_root(uint64_t root)
+{
+	__asm__ volatile("dsb ishst; msr ttbr0_el1, %0; isb" : : "r"(root) : "memory");
+}
+
+/* start.S: the table that TTBR0 has while there is no program. */
+extern HIDDEN char arm64_empty_table[];
+
+static inline uint64_t
+arm64_empty_root(void)
+{
+	return (arm64_translate((uint64_t)arm64_empty_table) & 0x0000fffffffff000);
+}
+
+static inline uint64_t
+arm64_cache_type(void)
+{
+	uint64_t value;
+
+	__asm__ volatile("mrs %0, ctr_el0" : "=r"(value));
+	return (value);
+}
+
+static inline void
+arm64_dc_cvau(uint64_t address)
+{
+	__asm__ volatile("dc cvau, %0" : : "r"(address) : "memory");
+}
+
+static inline void
+arm64_ic_ivau(uint64_t address)
+{
+	__asm__ volatile("ic ivau, %0" : : "r"(address) : "memory");
+}
+
+static inline void
+arm64_ic_all_shared(void)
+{
+	__asm__ volatile("ic ialluis" : : : "memory");
+}
+
 /* `operand` is bits 55:12 of the address. All address spaces, and the walk's caches. */
 static inline void
 arm64_tlbi_page_here(uint64_t operand)
@@ -335,6 +385,47 @@ TEST_WRITER(cntp_cval, "msr cntp_cval_el0, %0")
 TEST_WRITER(cntv_ctl, "msr cntv_ctl_el0, %0")
 TEST_WRITER(cntv_cval, "msr cntv_cval_el0, %0")
 #undef TEST_WRITER
+
+/*
+ * For the test of programs' tables. PAN, where the CPU has it, forbids the kernel's loads
+ * and stores of a program's pages; it is turned off, and put back.
+ */
+static inline uint64_t
+arm64_open_user_access(void)
+{
+	uint64_t features, pan;
+
+	__asm__ volatile("mrs %0, id_aa64mmfr1_el1" : "=r"(features));
+	if ((features >> 20 & 0xf) == 0)
+		return (0);
+	/* PSTATE.PAN, by its name in the system registers, which needs no newer assembler. */
+	__asm__ volatile("mrs %0, S3_0_C4_C2_3" : "=r"(pan));
+	__asm__ volatile("msr S3_0_C4_C2_3, xzr" : : : "memory");
+	return (pan);
+}
+
+static inline void
+arm64_close_user_access(uint64_t pan)
+{
+	if (pan != 0)
+		__asm__ volatile("msr S3_0_C4_C2_3, %0" : : "r"(pan) : "memory");
+}
+
+/* PAR_EL1 after a translation of `address` as a program reads it, and as it writes it. */
+static inline uint64_t
+arm64_translate_user(uint64_t address, _Bool is_write)
+{
+	uint64_t daif, result;
+
+	__asm__ volatile("mrs %0, daif; msr daifset, #3" : "=r"(daif) : : "memory");
+	if (is_write)
+		__asm__ volatile("at s1e0w, %0" : : "r"(address) : "memory");
+	else
+		__asm__ volatile("at s1e0r, %0" : : "r"(address) : "memory");
+	__asm__ volatile("isb; mrs %0, par_el1" : "=r"(result) : : "memory");
+	__asm__ volatile("msr daif, %0" : : "r"(daif) : "memory");
+	return (result);
+}
 
 /* Another user half. Nothing else runs on this CPU that would use the old one. */
 static inline void

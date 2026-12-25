@@ -26,7 +26,7 @@ table_switch:
 	mrs	x5, daif
 	msr	daifset, #0xf			/* no vector can be reached in between */
 	dsb	ish				/* the walker sees the new tables */
-	ldr	x1, =empty_table
+	ldr	x1, =arm64_empty_table
 	at	s1e1r, x1
 	isb
 	mrs	x1, par_el1
@@ -76,7 +76,7 @@ secondary_start:
 
 secondary_linked:
 	/* The kernel's half is enough from here on: the user half goes. */
-	ldr	x1, =empty_table
+	ldr	x1, =arm64_empty_table
 	at	s1e1r, x1
 	isb
 	mrs	x1, par_el1
@@ -135,6 +135,8 @@ arm64_start_block:
 
 	.section .bss.empty_table, "aw", %nobits
 	.balign	4096
-empty_table:
+	.globl	arm64_empty_table
+	.hidden	arm64_empty_table
+arm64_empty_table:
 	.skip	4096
 	.section .note.GNU-stack, "", %progbits

@@ -70,5 +70,6 @@ image/Services.swift	1
 image/SmpMemoryTest.swift	5
 image/ThreadTest.swift	2
 image/TimerTest.swift	10
+image/UserTableTest.swift	2
 lib/maps/EntryMap.swift	1
 lib/maps/Node.swift	12

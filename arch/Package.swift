@@ -11,7 +11,8 @@ let package = Package(
     targets: [
         .target(name: "Arch", dependencies: [.product(name: "KernelFoundation", package: "foundation")], path: ".",
                 sources: ["AddressMap.swift", "CpuTable.swift", "PageFault.swift", "PageTable.swift", "PageTable+AMD64.swift",
-                          "PageTable+ARM64.swift", "PageTable+RISCV64.swift"],
+                          "PageTable+ARM64.swift", "PageTable+RISCV64.swift",
+                          "Protection.swift", "UserPageTable.swift"],
                 swiftSettings: [.strictMemorySafety(), .unsafeFlags(["-enable-testing"])]),
         .testTarget(name: "ArchTests", dependencies: ["Arch"], path: "Tests/ArchTests"),
     ],

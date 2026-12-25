@@ -27,6 +27,8 @@ public enum MemoryType: Sendable {
 
 public enum EntryKind: Equatable, Sendable {
     case none
+    /// No mapping, but the number of the frame that was mapped (see `kept`).
+    case kept(Address<Physical>)
     case table(Address<Physical>)
     case leaf(Address<Physical>, Access, MemoryType)
 }
@@ -52,6 +54,24 @@ public protocol PageTableLayout: Sendable {
     func leaf(_ at: Address<Physical>, level: Int, _ access: Access, _ type: MemoryType) throws(Errno) -> PageTableEntry
     func table(_ at: Address<Physical>) -> PageTableEntry
     func decode(_ entry: PageTableEntry, level: Int) -> EntryKind
+
+    // A program's half. Its pages are of 4 KiB, so these are entries of level 0.
+
+    /// The entries of a root that are the kernel's half. Each program's root has a copy of
+    /// them, and its own in the others. Empty where the kernel has a root of its own.
+    var kernelRootSlots: Range<Int> { get }
+    /// A program's page, which the kernel can never execute. It is *accessed*, and *dirty*
+    /// if it is writable, so that hardware sets neither. The CPU may allow more than
+    /// `protection`, as on stock: see `UserLeaf`. No mapping for `Protection.none`.
+    /// `EINVAL` and `EOPNOTSUPP` as `leaf`.
+    func userLeaf(_ at: Address<Physical>, _ protection: Protection, _ type: MemoryType) throws(Errno) -> PageTableEntry
+    /// No mapping to the CPU, and yet the frame's number: what an entry is between its
+    /// clearing and the end of the shoot-down. `at` is a frame that `userLeaf` takes.
+    func kept(_ at: Address<Physical>) -> PageTableEntry
+    /// The same page, not writable and not dirty. What is no mapping stays as it is.
+    func withoutWrite(_ entry: PageTableEntry) -> PageTableEntry
+    /// `entry` is empty, or was made by `userLeaf`, `kept` or `withoutWrite`.
+    func decodeUser(_ entry: PageTableEntry) -> UserEntry
 }
 
 extension PageTableLayout {

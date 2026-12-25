@@ -12,6 +12,8 @@ public protocol SchedulerPolicy: ~Copyable {
     func takeForOther(_ world: Threads) -> ThreadRef?
     /// `priority` is the one that it was inserted under.
     func remove(_ world: Threads, _ thread: ThreadRef, priority: UInt64)
+    /// To the end of the list of another priority. Nobody may see the queue without it.
+    func move(_ world: Threads, _ thread: ThreadRef, from old: UInt64, to new: UInt64)
     func shouldPreempt(running: UInt64, by new: UInt64) -> Bool
     /// Nil: nobody waits for this CPU at that priority.
     func slice(_ world: Threads, running: UInt64) -> UInt64?
@@ -57,6 +59,24 @@ public struct RunQueue<W: ExecWorld>: ~Copyable, SchedulerPolicy {
     private static func list(_ priority: UInt64) -> Int { Int(truncatingIfNeeded: priority >> 2) }
 
     public func insert(_ world: W, _ thread: ThreadRef, priority: UInt64, first: Bool) {
+        link(world, thread, priority: priority, first: first)
+        // Sequentially consistent: see `finishSwitch`.
+        count.store(count.load(.relaxed) &+ 1, .sequentiallyConsistent)
+    }
+
+    public func remove(_ world: W, _ thread: ThreadRef, priority: UInt64) {
+        unlink(world, thread, priority: priority)
+        count.store(count.load(.relaxed) &- 1, .sequentiallyConsistent)
+    }
+
+    /// The count is not touched: an idle CPU reads it without the lock, and one that found 0
+    /// would wait for an interrupt that nobody sends.
+    public func move(_ world: W, _ thread: ThreadRef, from old: UInt64, to new: UInt64) {
+        unlink(world, thread, priority: old)
+        link(world, thread, priority: new, first: false)
+    }
+
+    private func link(_ world: W, _ thread: ThreadRef, priority: UInt64, first: Bool) {
         let list = Self.list(priority)
         let next = first ? heads[list].load() : 0
         let previous = first ? 0 : tails[list].load()
@@ -65,11 +85,9 @@ public struct RunQueue<W: ExecWorld>: ~Copyable, SchedulerPolicy {
         if previous == 0 { heads[list].store(thread.rawValue) } else { world[ThreadRef(previous)].runNext.store(thread.rawValue) }
         if next == 0 { tails[list].store(thread.rawValue) } else { world[ThreadRef(next)].runPrevious.store(thread.rawValue) }
         occupied.store(occupied.load() | 1 << UInt64(list))
-        // Sequentially consistent: see `finishSwitch`.
-        count.store(count.load(.relaxed) &+ 1, .sequentiallyConsistent)
     }
 
-    public func remove(_ world: W, _ thread: ThreadRef, priority: UInt64) {
+    private func unlink(_ world: W, _ thread: ThreadRef, priority: UInt64) {
         let list = Self.list(priority)
         let next = world[thread].runNext.load(), previous = world[thread].runPrevious.load()
         if previous == 0 {
@@ -82,7 +100,6 @@ public struct RunQueue<W: ExecWorld>: ~Copyable, SchedulerPolicy {
         world[thread].runNext.store(0)
         world[thread].runPrevious.store(0)
         if heads[list].load() == 0 { occupied.store(occupied.load() & ~(1 << UInt64(list))) }
-        count.store(count.load(.relaxed) &- 1, .sequentiallyConsistent)
     }
 
     /// The first thread, from the best list on, that `accept` takes. It is removed.

@@ -111,9 +111,8 @@ extension Exec {
                 if world[thread].queuedOn.load(.relaxed) != queued { return }
                 isDone = true
                 if world[thread].queuedPriority.load() == priority { return }
-                world[cpu: cpu].queue.remove(world, thread, priority: world[thread].queuedPriority.load())
+                world[cpu: cpu].queue.move(world, thread, from: world[thread].queuedPriority.load(), to: priority)
                 world[thread].queuedPriority.store(priority)
-                world[cpu: cpu].queue.insert(world, thread, priority: priority, first: false)
                 compare(thread, queuedOn: cpu, here: here)
             }
         }

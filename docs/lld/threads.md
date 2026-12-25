@@ -148,7 +148,7 @@ Only under the *lending* lock, so only one CPU changes priorities at a time.
 | 3. Take that queue's lock. If `queuedOn` is still the same and the note differs, move the thread. Compare it with what runs there | |
 | 4. If `queuedOn` has changed, begin again at 2 | |
 
-All four loads and stores are sequentially consistent: either the inserter sees the new priority, or the changer sees the queue. A thread that lowers its own, as it releases a lock, also corrects "what runs here", and reschedules if the queue has a better one. For a thread that is running on another CPU, that note stays as it was. The cost is at most one switch too many.
+All four loads and stores are sequentially consistent: either the inserter sees the new priority, or the changer sees the queue. The changer moves the thread from list to list and leaves the queue's count alone: an idle CPU reads the count without the lock, and if it found 0 for a moment, it would wait beside a ready thread. A thread that lowers its own, as it releases a lock, also corrects "what runs here", and reschedules if the queue has a better one. For a thread that is running on another CPU, that note stays as it was. The cost is at most one switch too many.
 
 ## Preemption
 
@@ -249,6 +249,7 @@ public protocol SchedulerPolicy: ~Copyable {
     mutating func takeBest() -> Item?
     mutating func takeForOther() -> Item?               // only one that may move
     mutating func remove(_ item: Item, priority: UInt8)
+    mutating func move(_ item: Item, from old: UInt8, to new: UInt8)  // never seen without it
     func shouldPreempt(running: UInt8, by new: UInt8) -> Bool
     func slice(running: UInt8) -> Duration?             // nil: nobody waits for this CPU at that priority
 }
@@ -410,7 +411,7 @@ public struct Exec<W: ExecWorld> { let world: W }                   // every ope
 |---|---|---|
 | Sleep and wake | One sleeper, a waker and a timeout; two sleepers and one wake-up; a sleeper that sleeps again | The condition checked before the lock; the lock released before joining the list; both the timer and the waker calling `makeReady`; a timed-out thread that stays on the list; a woken one whose timer stays armed |
 | Switch | A thread woken while it switches away; a third CPU looking for work; the same with that CPU idle | The last look in step 6 left out; `onCpu` cleared before the switch; cleared without releasing; not looked at when taking work; ignored by `makeReady`; a blocked thread inserted by step 2 |
-| Priority | A change against an insert, and against a pick | `queuedOn` loaded without sequential consistency; not looked at again under the lock |
+| Priority | A change against an insert, against a pick, and against an idle CPU that looks for work | The change made by `remove` and `insert`; `queuedOn` loaded without sequential consistency; not looked at again under the lock |
 | Shared lock | Two readers and a writer | The count looked at outside the spin lock |
 | Sleep lock | Three threads and two locks | The bit set without the lending lock; the other waiters not moved; the old owner's not worked out again |
 | Timer | Arming, firing and stopping on two CPUs; arming again from `fire` | `stop` that does not wait; `arm` accepted while stopping |

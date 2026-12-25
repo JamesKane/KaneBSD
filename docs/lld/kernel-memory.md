@@ -1,6 +1,6 @@
 # LLD: `kernel-memory`
 
-*Accepted by the owner on 2026-12-24, with every recommendation at its end. Built, except the models.* M1. High-level design: [06 Memory](../design/06-memory.md). It builds on [`kernel-layout`](kernel-layout.md), and `threads` builds on it.
+*Accepted by the owner on 2026-12-24, with every recommendation at its end. Built, with its models.* M1. High-level design: [06 Memory](../design/06-memory.md). It builds on [`kernel-layout`](kernel-layout.md), and `threads` builds on it.
 
 **Purpose.** Hand out physical memory, map it for the kernel, and give the rest of the kernel an allocator that works from any code and on every CPU at once. Say who may wait, for what, and with what held.
 
@@ -108,7 +108,7 @@ The table owns each zone's state, so nothing that points to a zone can move. A z
 | 5 | No item. Get a block of frames and prepare a slab, with no lock. Add it to the zone, **begin again at 1** | No memory for a magazine. Zone lock: put the item into its slab. An empty slab goes back, except the last two | On again between |
 
 - **After each stretch with interrupts on, nothing read before is used again**: not the CPU's number, not a magazine. That is what "begin again" means.
-- **The masked part** covers reading the CPU's number and everything done with its magazines. Stock only stops preemption there, and so forbids allocation in interrupt handlers. Ours may be used from any code except an NMI, the panic path, and code that holds a lock of rank *zone* or later. The rank check finds the last. The cost is measured, and noted here.
+- **The masked part** covers reading the CPU's number and everything done with its magazines. Stock only stops preemption there, and so forbids allocation in interrupt handlers. Ours may be used from any code except an NMI, the panic path, and code that holds a lock of rank *zone* or later. The rank check finds the last. The cost is measured in M6, on the first boards, and noted here.
 - **How it takes a lock without a context**: `foundation` gets `withInterruptsMasked { (masked: inout Masked) in … }`. It masks them itself, so it needs no proof from its caller, and `Masked` is a `Context` that stays on its CPU.
 - **`memory_allocate(size, alignment)`** picks the smallest zone whose size and alignment are both enough. The sizes: 16, 32, 48, 64, 96, 128, 192, 256, 384, 512, 768, 1024, 1536, 2048, 3072, then 4 to 64 KiB by powers of two. An item is aligned to the largest power of two that divides its size. Larger requests return nil: the caller should ask for a mapping. A debug build panics, because a `Late` or `Ref` of that size would fail for ever.
 - **`memory_free` gets the size and the alignment**, so it finds the same zone. The C declaration changes. It always compares that with the frame record, as UMA does.
@@ -264,7 +264,7 @@ The two meet at `FrameTable`, `FrameUse`, `allocateFrames`, `FrameBlock` and `Me
 
 ## What the owner decided
 
-1. **Allocation works in interrupt handlers**, which stock does not allow, at the price of masking interrupts for a few dozen instructions. It removes a rule that the compiler could not check, since `Ref` and `Late` allocate without a context. *Recommended, and measured once it runs.*
+1. **Allocation works in interrupt handlers**, which stock does not allow, at the price of masking interrupts for a few dozen instructions. It removes a rule that the compiler could not check, since `Ref` and `Late` allocate without a context. *Recommended, and measured in M6.*
 2. **Address space is rounded up to powers of two**, in 4 GiB to begin with. That is about 130,000 stacks. *Recommended.*
 
 ## What the first review changed

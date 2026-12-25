@@ -157,6 +157,12 @@ let usage = """
             try boot(
                 Machine(isa: isa, memory: memory), "\(isa) with a CPU refused",
                 settings: "debug.kane.test_refuse_cpu=\"2\"\n")
+            // With threads preempted at random from the start to the end. The kernel prints
+            // the seed too, and the same one again preempts at the same draws.
+            let seed = UInt32.random(in: 1...UInt32.max)
+            try boot(
+                Machine(isa: isa, memory: memory), "\(isa) with random preemption, seed \(seed),",
+                settings: "debug.kane.preempt_seed=\"\(seed)\"\n")
             if isa == .arm64 { try boot(Machine(isa: isa, name: "machine-el2", isAtEL2: true, memory: memory), "arm64 at EL2") }
         }
     }

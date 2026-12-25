@@ -49,6 +49,7 @@ public func kernel_main(_ metadata: UInt64, _ kernelEnd: UInt64, _ imagePhysical
     startAndTestCpus(listed, &context)
     panicForTest(listed, &context)
     testCpus(&context)
+    testTimersOnEachCpu(&context)
     testSmpMemory(&context)
     testThreads(listed, &context)
     testLocks(listed, &context)

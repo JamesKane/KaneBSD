@@ -191,7 +191,7 @@ Spinning has a fixed limit and never looks at the owner. That may be gone alread
 
 One global lock is only taken when a sleep lock is contested. It keeps the proof small, and the interface does not show it. It is split if measurements ask for it.
 
-The lock goes straight to the best waiter, so nobody starves. The price is that the lock is idle until that thread runs. Spinning first makes that rare. This too is measured, against stock's rule, where anyone may take a released lock.
+The lock goes straight to the best waiter, so nobody starves. The price is that the lock is idle until that thread runs. Spinning first makes that rare. This too is measured, on the boards of M6, against stock's rule, where anyone may take a released lock.
 
 **`SharedLock` is made of the parts above**: a `SleepLock`, the *gate*, a count of readers, and a place for one writer to wait.
 
@@ -457,7 +457,7 @@ Times are values of the counter. The policy's lists are `Plain` words of the wor
 
 ## What the owner decided
 
-1. **A released sleep lock goes to the best waiter**, not to whoever comes first. It is fairer than stock, and easier to prove. It may cost throughput under heavy contention, which is measured in M1. *Recommended.*
+1. **A released sleep lock goes to the best waiter**, not to whoever comes first. It is fairer than stock, and easier to prove. It may cost throughput under heavy contention, which is measured in M6, on the first boards. *Recommended.*
 2. **Priority lending under one global lock** until measurements say otherwise. *Recommended.*
 
 ## What the first review changed

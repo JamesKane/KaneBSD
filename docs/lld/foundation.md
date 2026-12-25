@@ -39,7 +39,7 @@ public struct SpinLock<Value: ~Copyable>: ~Copyable {
 
 - The value is reachable only inside `body`, and cannot be moved out of it.
 - Interrupts are masked while the lock is held, and restored to what they were. FreeBSD's spin mutexes do the same.
-- It is a test-and-test-and-set lock. Fairness is measured in M1, when there are several CPUs, and the interface does not change with it.
+- It is a test-and-test-and-set lock. Fairness is measured in M6, on the first boards, since QEMU says nothing about it, and the interface does not change with it.
 - `body` receives a `Spinning` token, with which it can take another spin lock.
 - A lock's rank, and the debug check of it, need to know the current CPU. They arrive together in M1, with `threads`.
 - Locks that sleep, and shared-exclusive ones, take `inout Sleepable` and lend it to their closure again. They need a scheduler, and belong to `threads` too.

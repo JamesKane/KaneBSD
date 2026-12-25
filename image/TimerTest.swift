@@ -6,8 +6,8 @@ import Core
 import KernelFoundation
 import Synchronization
 
-// Timers at every boot, on the boot CPU. Interrupts are masked while timers are armed, and
-// on while they are waited for. Nothing fails for being late, only for never coming.
+// Timers at every boot: on the boot CPU before there are threads, and later on each CPU.
+// Interrupts are masked while timers are armed, and on while they are waited for. Nothing fails for being late, only for never coming.
 
 private let fired = Atomic<Int>(0)
 private let early = Atomic<Int>(0)
@@ -216,7 +216,7 @@ private func testAsked(_ context: inout Sleepable) -> Bool {
     guard let alarms = Alarms(1) else { return false }
     alarms.with(0) { arm($0, at: now() + .milliseconds(10), &context) }
     platform.value.setTimer(at: nil)
-    platform.value.send(.timers, to: 0)
+    platform.value.send(.timers, to: Int(cpuHint()))
     return receive(1) && isRight()
 }
 
@@ -283,4 +283,52 @@ func testTimers(_ context: inout Sleepable) {
     report("an armed timer is moved", testMove(&context))
     report("asked to look at the timers", testAsked(&context))
     report("a thousand timers", testMany(&context))
+}
+
+// MARK: On each CPU
+
+private struct Outcome: Counted, ~Copyable {
+    let references = RefCount()
+    let failures = Atomic<Int>(0)
+
+    func check(_ name: StaticString, _ passed: Bool) {
+        if passed { return }
+        log("    CPU \(cpuHint()): \(name)")
+        failures.wrappingAdd(1, ordering: .relaxed)
+    }
+}
+
+/// Bound to its CPU, so that all of its timers are in one heap, and fire in order.
+private enum Round: ThreadBody {
+    static func run(_ outcome: consuming Ref<Outcome>, _ context: inout Sleepable) {
+        _ = interrupts_mask()
+        outcome.object.check("time goes back", testClock())
+        outcome.object.check("timers fire out of order", testOrder(&context))
+        outcome.object.check("a timer that arms itself again", testAgain(.milliseconds(2), &context))
+        outcome.object.check("a timer that arms itself for at once", testAgain(.nanoseconds(0), &context))
+        outcome.object.check("a timer that is stopped", testStop(&context))
+        outcome.object.check("an armed timer that is moved", testMove(&context))
+        outcome.object.check("asked to look at the timers", testAsked(&context))
+        // It takes most of a second, so it is for one CPU, and not the boot CPU again.
+        if Int(cpuHint()) == usableCpu(usableCpus() - 1) {
+            outcome.object.check("a thousand timers", testMany(&context))
+        }
+        allow()
+    }
+}
+
+/// One CPU after another, since the tests count in the same words.
+func testTimersOnEachCpu(_ context: inout Sleepable) {
+    guard let outcome = Ref(Outcome()) else { panic("no memory") }
+    for index in 0..<usableCpus() {
+        let cpu = usableCpu(index)
+        do throws(Errno) {
+            try spawn(Round.self, outcome.share(), ThreadName("timers", cpu), priority: 120, on: .cpu(cpu), &context)
+                .join(&context)
+        } catch {
+            panic("no thread for the test of timers: \(error)")
+        }
+    }
+    let passed = outcome.object.failures.load(ordering: .relaxed) == 0
+    log("  test timers on each of \(usableCpus()) CPUs: \(passed ? "passed" : "FAILED")")
 }

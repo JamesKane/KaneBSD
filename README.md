@@ -4,7 +4,7 @@
 
 A FreeBSD-compatible kernel in Embedded Swift, BSD-2-Clause, for 64-bit UEFI machines. FreeBSD's userland gets what a stock FreeBSD kernel gives it. The inside is redesigned around types that make illegal states hard to write, and around the fact that a modern machine is a set of different processors sharing memory, power and heat.
 
-**Status: M0, the foundations, is done. M1, the core kernel, is next.** On amd64, arm64 and riscv64, FreeBSD's own `loader.efi` starts the kernel in QEMU, and the kernel prints how it was started and halts. The charter, the architecture and fifteen high-level designs are drafts for review.
+**Status: M0, the foundations, and M1, the core kernel, are done. M2, the first program, is next.** On amd64, arm64 and riscv64, FreeBSD's own `loader.efi` starts the kernel in QEMU. It runs its own threads on 4 CPUs, tests its memory, threads, locks and timers, and halts. It runs no programs yet. The charter, the architecture and fifteen high-level designs are drafts for review.
 
 ## Read in this order
 

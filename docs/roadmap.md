@@ -2,7 +2,7 @@
 
 *Draft of 2026-12-24.* What is built, in what order, and where a low-level design (LLD) is worth writing before the code. This is the only place milestones are listed.
 
-**Now: M1. M0 is done: its exit test passed on 2026-12-24 on all three ISAs, in QEMU. The four low-level designs are accepted, and the code has begun.**
+**Now: M2. M0 and M1 are done: their exit tests passed on 2026-12-24 on all three ISAs, in QEMU. Next are the four low-level designs of M2.**
 
 ## How to read this
 
@@ -120,12 +120,12 @@ D1, D2, D5, D8, D10 and D13 are settled. The charter's other decisions are propo
 |---|---|---|
 | 1 | Console and panic; the model checker | 2026-12-24 |
 | 2 | The four low-level designs, reviewed one by one and together | 2026-12-24 |
-| 3 | The shared interfaces, as code that compiles and is tested | Done, except those that only the threads need |
+| 3 | The shared interfaces, as code that compiles and is tested | 2026-12-24 |
 | 4 | Entry, traps, per-CPU data and context switch, on each ISA; the machine graph; the checker's three additions | 2026-12-24 |
-| 5 | Frames and zones; page tables and shoot-down; controllers, timers and clocks; debugger, dump and its reader | Done 2026-12-24. Not yet tested: stopping other CPUs on arm64 and riscv64, which needs step 6 |
-| 6 | Threads and wait lists; locks that sleep; scheduler and timers; starting CPUs | All but starting CPUs |
-| 7 | The models of `threads` and `kernel-memory`, written by whoever did not write that code | |
-| 8 | The exit test | |
+| 5 | Frames and zones; page tables and shoot-down; controllers, timers and clocks; debugger, dump and its reader | 2026-12-24 |
+| 6 | Threads and wait lists; locks that sleep; scheduler and timers; starting CPUs | 2026-12-24 |
+| 7 | The models of `threads` and `kernel-memory`, written by whoever did not write that code | 2026-12-24. They found one bug: a change of priority hid a ready thread from an idle CPU. The larger models of `threads` are bounded to one or two preemptions |
+| 8 | The exit test | 2026-12-24: `./kb test` |
 
 **Exit test.** Self-tests for memory, threads, locks and timers pass on three ISAs with 4 CPUs, also with random preemption and with allocations failing on a schedule. The checker finds every planted bug in the models of `threads` and `kernel-memory`.
 
@@ -207,7 +207,7 @@ The Orange Pi 6 Plus comes first, then the X870E. The board's facts are gathered
 | USB: xHCI, hubs, keyboards, storage | ✎ **`usb`** (I, C). Transfer ownership and surprise removal. The device-side interface for `libusb` can wait |
 | CPU classes and the fairness policy | ✎ **`scheduler`** (C, P). Written against measurements of the oracle: fairness on the X870E, big and small cores on Sky1 |
 | NVMe, Ethernet, SD, UARTs, GPIO, I²C, a minimal SCMI peer | — FreeBSD's drivers, specifications, and the board specs |
-| Benchmarks and budgets | — [14](design/14-verification.md). Every gap is published from here on |
+| Benchmarks and budgets | — [14](design/14-verification.md). Every gap is published from here on. Three are owed from M1: how fair spin locks are and what handing a sleep lock to its best waiter costs ([`foundation`](lld/foundation.md), [`threads`](lld/threads.md)), and what masking interrupts during an allocation costs ([`kernel-memory`](lld/kernel-memory.md)) |
 
 **Exit test.** Both machines boot the installation from NVMe, with networking and a USB keyboard, and run M4's and M5's tests. A day of package building causes no panic. The first comparison with stock is published. On the Orange Pi 6 Plus, that needs a stock FreeBSD that runs there. If none does, say so and record without comparing.
 

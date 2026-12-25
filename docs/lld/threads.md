@@ -224,6 +224,34 @@ public enum LockRank: UInt8 { … }       // in foundation. SpinLock and SleepLo
 - Making a mapping takes rank 10, so it cannot be done under an object's lock.
 - **A debug build checks each acquire**: the new rank must be above the highest held. Spin locks are noted for each CPU, sleep locks for each thread. The check is a call up from `foundation`, `lock_check`, next to the ones it has.
 
+**For M2**, proposed by its four designs, and not built:
+
+| Order | Locks that sleep, and what is waited for like one | Design |
+|---|---|---|
+| 1 | The offset of an open regular file (a flag, not a lock) | [`vnode-layer`](vnode-layer.md#open-files) |
+| 2 | A range of a file | `vnode-layer` |
+| — | *Program memory may be touched while 1 and 2 are held, and nothing below* | [`syscall-path`](syscall-path.md#memory-of-the-program) |
+| 3 | The list of mounts | `vnode-layer` |
+| 4 | A mount's write section. Under a vnode it is only tried | `vnode-layer` |
+| 5 | A mount's renames | `vnode-layer` |
+| 6 | Vnodes: a directory before what is in it. In `rename`, [the order of the tree](vnode-layer.md#along-a-path) | `vnode-layer` |
+| 7 | A filesystem's own | |
+| 8 | The map of an address space | [`address-spaces`](address-spaces.md#locks) |
+
+| Rank | New spin lock | Design |
+|---|---|---|
+| 24 | The process tree | [`process-lifecycle`](process-lifecycle.md#lock-order) |
+| 26 | A process. Never two at once | `process-lifecycle` |
+| 28 | A mount's table of vnodes | `vnode-layer` |
+| 32 | A memory object. Two only front, then back | `address-spaces` |
+| 34 | Page tables of a space | `address-spaces` |
+| 36 | Lists of a frame's mappings | `address-spaces` |
+| 38 | The enders' lists | `address-spaces`, `vnode-layer` |
+
+Today only spin locks have their rank checked. Sleep locks find a cycle by lending, and so only when it closes. M2 adds a number to each of the kinds above, and the check. Each thread gets one list of all that it holds of these kinds, in every build. Two waits belong to the order too: at a mount's `crossings`, with nothing of 3 or later held, and in `ender.finish`, with nothing later than 3.
+
+Ranks 10 and 20 come before these, so no kernel mapping is made under any of them.
+
 ## Ending a thread
 
 1. `run` returns. The thread wakes whoever joins it.
@@ -449,9 +477,13 @@ Switching, waking, the run queue and priorities are one job, since each race is 
 
 Times are values of the counter. The policy's lists are `Plain` words of the world, so its functions take the world and are not `mutating`; otherwise its interface is the one above.
 
+## An open question
+
+Two idle CPUs may take one thread from each other for ever: each finds it in the other's queue before that one runs it. It needs both to be idle again in time, over and over, and no test has shown it. If a model or a measurement does, the rule will be that a CPU does not give away the thread it was just interrupted for.
+
 ## Left out
 
-- Processes and program threads: M2. It will also need waits that a signal interrupts, a wait for a condition under a `SleepLock`, and a notice when a thread has left its CPU. Each adds to this, and changes none of it.
+- Processes and program threads: M2. It will also need waits that a signal interrupts, a wait for a condition under a `SleepLock`, and a notice when a thread has left its CPU. The first changes how `wait` and `onCpu` are stored, sequentially consistent, and how `wait` is exchanged: its word has a mask beside the state ([`syscall-path`](syscall-path.md#waiting-signals-and-restarts)). A sleep lock that is only tried, and a way to end the current thread from anywhere, are new.
 - One thread on several lists, for `poll`: M4. Interrupt threads, work queues and leases: M3. Epochs: M5. CPU classes, and taking a CPU away: M6.
 - A wait for a sleep lock that can be given up. The proof of lending rests on there being none.
 

@@ -50,7 +50,7 @@ Steps 1 to 5 take the result of the one before as a value, so they cannot run ea
 ## Frames
 
 ```swift
-// [kernel] sketch: 32 bytes, checked at build time
+// [kernel] sketch: 32 bytes, checked at build time. M2's `address-spaces` makes it 48
 struct FrameRecord: ~Copyable {
     let state: Atomic<UInt64>      // the kind in the low byte, then what belongs to the kind
     var next: UInt32, previous: UInt32     // frame numbers from directMapBase. All ones: none

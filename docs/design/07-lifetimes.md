@@ -85,7 +85,7 @@ FreeBSD's `dev_refthread` for character devices and its epoch-based interface re
 
 ## Descriptors, jails and revocation
 
-The same shape applies above devices, wherever FreeBSD revokes access: `revoke(2)` on a terminal, a jail being removed, a forced unmount, a kernel module being unloaded. Each is a gate closing, followed by a drain. The services use the same primitive and do not write their own.
+The same shape applies above devices, wherever FreeBSD revokes access: `revoke(2)` on a terminal, a jail being removed, a forced unmount, a kernel module being unloaded. Each is a gate closing, followed by a drain. The services use the same primitive and do not write their own. Vnodes are the exception: their own lock is the gate, since every operation takes it anyway ([`vnode-layer`](../lld/vnode-layer.md#death)).
 
 ## Verification
 

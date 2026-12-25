@@ -223,7 +223,7 @@ No trap from the kernel turns interrupts on while it is handled. For page faults
 | A page fault inside the user-copy routine continues at the address its table gives | The table is the linker section `.fixups`: pairs of addresses. M1 has the mechanism and a test. The copy routines are M2's |
 | amd64: NMI, machine check, debug and double fault do not trust `%gs` | They can arrive between a program's `%gs` and ours. The CPU's area is stored at the top of each emergency stack, and is loaded from there. A test of the sign of the old value would not do: with `FSGSBASE` a program can put any address there |
 | amd64: the segment selectors are stock's | Programs see `%cs` and `%ss` in signal frames |
-| Entry code is in its own section, `.text.trap` | Ivy Bridge needs a separate table while programs run (Meltdown). That is M2's, and it must be able to map this code alone |
+| Entry code is in its own section, `.text.trap` | Ivy Bridge and Coffee Lake need a separate table while programs run (Meltdown). That comes with those boards, in M10, and must be able to map this code alone |
 
 **Interrupts nest only in this way:** an interrupt handler runs with interrupts masked, on the stack of the thread it interrupted. An NMI can arrive at any time. Its handler gets no token, so it cannot take a lock, and it does not log. A second NMI during the first halts the CPU.
 
@@ -338,7 +338,7 @@ A dump is a file of our own (D8), little-endian, written in one pass from start 
 ## Left out
 
 - The walker, the final table's contents and shoot-down: `kernel-memory`. `Pinned`, preemption and the race of a thread that is being left: `threads`.
-- The system-call path, user copy, floating-point state, signals, and Meltdown's separate table: M2.
+- The system-call path, user copy, floating-point state and signals: M2. Meltdown's separate table: M10.
 - Accessed and dirty bits kept by software: M2, with programs' pages.
 - Address randomisation, UEFI's runtime services, hot-plugged memory.
 

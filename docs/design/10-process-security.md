@@ -12,12 +12,12 @@ Everything userland can observe about these is contract, and is kept. What chang
 
 ```swift
 // [kernel] sketch
-enum ProcessState {
-    case embryo                              // being made by fork
-    case running
-    case stopped(by: StopReason)             // a signal, a debugger, a jail freeze
-    case exiting(status: ExitStatus)         // threads are leaving
+enum ProcessStage {                          // being stopped or traced stands beside it, not in it
+    case making                              // by fork
+    case alive
+    case exiting                             // one thread is left, taking it apart
     case zombie(status: ExitStatus, usage: ResourceUsage)
+    case gone                                // collected
 }
 
 enum ThreadState {
@@ -35,7 +35,7 @@ A zombie has an exit status and no address space, because the case has no field 
 | Topic | Kept from FreeBSD (contract) | Ours |
 |---|---|---|
 | Creation | `fork`, `vfork`, `rfork`, `pdfork`, `posix_spawn` through libc, `thr_new` | Fork is a transaction: it either completes or leaves nothing behind |
-| Identity | PIDs, process groups, sessions, controlling terminals, reaper processes (`procctl`) | The tree's locks are per subtree from the start, not one global lock |
+| Identity | PIDs, process groups, sessions, controlling terminals, reaper processes (`procctl`) | One spin lock for the tree, held for a few links at a time. Per subtree was the first plan. A process, its debugger, reaper, group and parent can be in four of them ([`process-lifecycle`](../lld/process-lifecycle.md)) |
 | Exit and wait | `wait6`, process descriptors, `SIGCHLD`, reparenting to the reaper | Exit is the gate-and-drain ending of [07](07-lifetimes.md), applied to a process |
 | Threads | `thr_*`, `umtx` operations that libthr is built on, thread names, per-thread CPU sets | `umtx` queues are keyed and typed, and robust lists are parsed at the edge |
 | Debugging | `ptrace`, `procfs` where still used, `ktrace`, core dumps in FreeBSD's ELF note format | Tracing hooks are designed in at the syscall boundary ([13](13-contract.md)) |

@@ -28,10 +28,10 @@ enum VnodeState {
 }
 ```
 
-FreeBSD's vnode life cycle (hold counts, use counts, the free list, `VIRF_DOOMED`, reclamation under a forced unmount) is where much of VFS's difficulty lies. Here it is one state machine with one lock rank, in a **lib** module that the model checker runs ([14](14-verification.md)).
+FreeBSD's vnode life cycle (hold counts, use counts, the free list, `VIRF_DOOMED`, reclamation under a forced unmount) is where much of VFS's difficulty lies. Here it is one state machine, changed under one lock, in a **lib** module that the model checker runs ([14](14-verification.md)). The low-level design is [`vnode-layer`](../lld/vnode-layer.md).
 
 - **Operations** are a method table that each filesystem registers. Registration checks that every required entry is present and that optional ones have defaults.
-- **Locking** follows FreeBSD's vnode lock rules, because filesystems ported from FreeBSD assume them. A locked vnode is a value: an operation that needs the exclusive lock takes `borrowing ExclusiveVnode`, so calling it unlocked does not compile.
+- **Locking** is ours: locks do not nest, and the layer takes all locks of a `rename`. A ported filesystem changes at those places. A locked vnode is a value that cannot be kept: an operation that needs the exclusive lock takes it `inout`, so calling it unlocked does not compile.
 - **Lookup** uses a name cache with lock-free reads, as FreeBSD's does, on the reclamation mechanism of [05](05-execution.md). Path resolution honours Capsicum's rules (no `..` out of a directory descriptor), jail roots and `O_RESOLVE_BENEATH`.
 - **A dead vnode** is the ending of [07](07-lifetimes.md) seen from above: descriptors remain, operations fail.
 
@@ -50,7 +50,7 @@ The descriptor table, `kqueue` filters for vnodes, advisory and POSIX locks, `fl
 | Filesystem | Why | Source | When |
 |---|---|---|---|
 | `devfs` | `/dev` | Ours; a projection of leases' published nodes ([13](13-contract.md)) | M2 |
-| `tmpfs` | `/tmp`, memory disks | Port | M2 |
+| `tmpfs` | `/tmp`, memory disks | Ours, by stock's behaviour | M2 |
 | `msdosfs` | The EFI system partition | Port | M3 |
 | **UFS2** with soft updates and journalling | The first root filesystem (charter D6) | Port from `sys/ufs` | M3 |
 | `nullfs`, `fdescfs`, `procfs`, `tmpfs` in jails | Jails and base tools | Port | With jails |

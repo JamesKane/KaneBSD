@@ -2,7 +2,7 @@
 
 *Draft of 2026-12-24.* What is built, in what order, and where a low-level design (LLD) is worth writing before the code. This is the only place milestones are listed.
 
-**Now: M2. M0 and M1 are done: their exit tests passed on 2026-12-24 on all three ISAs, in QEMU. Next are the four low-level designs of M2.**
+**Now: M2. M0 and M1 are done: their exit tests passed on 2026-12-24 on all three ISAs, in QEMU. The four low-level designs of M2 are accepted. Next are its shared interfaces.**
 
 ## How to read this
 
@@ -73,11 +73,10 @@ flowchart LR
 
 ## Decisions due
 
-D1, D2, D5, D8, D10 and D13 are settled. The charter's other decisions are proposed, and each has a latest point at which it can stay open:
+D1 to D5, D8 to D10 and D13 are settled. The charter's other decisions are proposed, and each has a latest point at which it can stay open:
 
 | Before | Settle | Because |
 |---|---|---|
-| M2 starts | D3 no 32-bit programs, D4 old system calls, D9 hooks for DTrace | The syscall generator and entry path follow |
 | M3 starts | D6, its first half: UFS first | The second half, ZFS, is Z0's to settle |
 | M6 starts | D7 own ACPI interpreter, D12 performance bar | First need for bytecode, and first valid measurements |
 | G1 starts | D11, D14 graphics | |
@@ -135,13 +134,27 @@ D1, D2, D5, D8, D10 and D13 are settled. The charter's other decisions are propo
 
 | Work | LLD first? |
 |---|---|
-| System call path: decode, typed requests, authorisation point, encode, tracing hooks | ✎ **`syscall-path`** (I). Every call is written to this pattern. Work one simple call, one with structures and one with an `ioctl` through it on paper |
-| Address spaces: map, objects, faults, copy-on-write, `mmap` | ✎ **`address-spaces`** (C, P). FreeBSD's shadow chains with our ownership. Fault against unmap, and fork against fault |
-| Processes: fork, exec, exit, wait, the process tree and its locks | ✎ **`process-lifecycle`** (C). Who frees what, and when, between exit, wait and a debugger |
-| Vnode layer, path lookup, descriptors, mounts | ✎ **`vnode-layer`** (I, C). Every filesystem is written against it, and its reclaim races are the hard part of VFS. Read UFS's use of it first, so M3 does not change it |
+| System call path: decode, typed requests, authorisation point, encode, tracing hooks | ✎ **[`syscall-path`](lld/syscall-path.md)**, accepted (I). Every call is written to this pattern. Work one simple call, one with structures and one with an `ioctl` through it on paper |
+| Address spaces: map, objects, faults, copy-on-write, `mmap` | ✎ **[`address-spaces`](lld/address-spaces.md)**, accepted (C, P). FreeBSD's shadow chains with our ownership. Fault against unmap, and fork against fault |
+| Processes: fork, exec, exit, wait, the process tree and its locks | ✎ **[`process-lifecycle`](lld/process-lifecycle.md)**, accepted (C). Who frees what, and when, between exit, wait and a debugger |
+| Vnode layer, path lookup, descriptors, mounts | ✎ **[`vnode-layer`](lld/vnode-layer.md)**, accepted (I, C). Every filesystem is written against it, and its reclaim races are the hard part of VFS. Read UFS's use of it first, so M3 does not change it |
 | `devfs`, `tmpfs`, the root unpacked from a file the loader preloads | — |
 | ELF loading, auxiliary vector, shared page, user copy | — FreeBSD's headers and source fix all of it |
 | Basic signals and a console terminal | — Only what `sh` needs. The full design is M4's |
+| What `/rescue/init` and `sh` need besides: `kenv`, a dozen `sysctl` names, clocks and `nanosleep`, random numbers, `reboot` with power off | — Small, each with its call test |
+
+**Steps.** What stands on one line can be done side by side. The jobs are those of the four designs.
+
+| Step | Work | Done |
+|---|---|---|
+| 1 | The four low-level designs, reviewed one by one and together | 2026-12-24 |
+| 2 | `syscall-path`'s *shared 1*. Then the shared types of `address-spaces`, `vnode-layer` and `process-lifecycle`, in this order. Then its *shared 2*. `arch`'s part of `address-spaces` | |
+| 3 | Entry, exit and user copy; waits and attention; the map; objects; page tables of programs; the core of signals; permission; life of vnodes and mounts; the test filesystem; **the call tests' program, first run on stock** | |
+| 4 | Faults and fork of memory; the process tree; threads of a program; walking and changing; files and descriptors; dispatch; the ELF parser; the archive reader | |
+| 5 | `tmpfs` and the root; `devfs` and the terminal; fork and exit; delivery of signals; `execve` | |
+| 6 | The calls, family by family, each with its call test; what `init` needs besides | |
+| 7 | The models, by whoever did not write that code. Each begins as soon as its code is there | |
+| 8 | The exit test | |
 
 **Exit test.** `/rescue/sh` runs a fixed script and a typed session on both kernels, on three ISAs with 4 CPUs, and the transcripts match. A call test for each implemented system call agrees with the oracle.
 

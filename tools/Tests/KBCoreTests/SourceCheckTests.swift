@@ -62,9 +62,12 @@ import Testing
             count.add(1, ordering: .relaxed)
             count.wrappingAdd(1, ordering: .relaxed)
             array.add(1)
+            @_unsafeSelfDependentResult nonmutating mutate { x }
+            @_unsafeSelfDependentResult mutate { x }
+            nonmutating unsafeMutableAddress { x }
             """)
         #expect(source.imports.map(\.module) == ["A", "B", "C"])
-        #expect(source.refused.map(\.line) == [5, 6])
+        #expect(source.refused.map(\.line) == [5, 6, 9])
     }
 }
 

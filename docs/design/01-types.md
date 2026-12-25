@@ -161,6 +161,7 @@ Each rule above is enforced by the compiler, or by one of these. A rule and its 
 | A module imports only its own layer and those below, and only what its `CMakeLists.txt` names | The layer rules of the [architecture](../architecture.md) | `cmake/KaneModule.cmake`, and the source checks |
 | `unsafe.tsv` has the exact number of `unsafe` lines of each file, L2, L4, L5 and L6 have none, and each use has a `Sound:` comment | Unsafe ceilings | Source checks |
 | No `OptionSet`, and no checked atomic `add` or `subtract` | Flags and atomics rules | Source checks |
+| No `nonmutating mutate` accessor: Swift 6.4.4 destroys the whole value when a part of it is changed through one, at every optimisation level (probe `NonmutatingMutateDestroys`). A `mutate` that is mutating, and `borrow`, are right | Values are ended once | Source checks |
 | Every C and assembly file opens with why it is not Swift, and code in them is in L1 or `ckpi` | The C boundary | Source checks |
 | Every Swift file belongs to a module | That none of these is skipped | Source checks |
 | `--orphan-handling=error` at link | Every section is placed on purpose | `image/CMakeLists.txt` |

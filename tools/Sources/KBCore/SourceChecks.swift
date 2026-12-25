@@ -83,11 +83,15 @@ public struct SwiftSource {
         }
     }
 
-    /// Uses of `OptionSet`, and of the atomic operations that check for overflow in a loop.
+    /// Uses of `OptionSet`, of the atomic operations that check for overflow in a loop, and of
+    /// an accessor that Swift 6.4.4 compiles wrongly.
     public var refused: [(line: Int, reason: String)] {
         code.indices.compactMap { index in
             if Self.words(code[index]).contains("OptionSet") {
                 return (index + 1, "OptionSet can allocate. Use BitFlags")
+            }
+            if Set(["nonmutating", "mutate"]).isSubset(of: Self.words(code[index])) {
+                return (index + 1, "a change through a nonmutating mutate destroys the value. Use unsafeAddress and unsafeMutableAddress")
             }
             let line = code[index]
             if line.contains("ordering:"), line.contains(".add(") || line.contains(".subtract(") {

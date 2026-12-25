@@ -133,7 +133,7 @@ public enum ABISources {
             return text + "        default: \(other)\n        }\n    }\n"
         }
         var text = heading("From sys/kern/syscalls.master, back to the calls kept for FreeBSD \(oldest).")
-        text += "import CFreeBSD\n\npublic enum Syscall: UInt16 {\n"
+        text += "import CFreeBSD\nimport KernelFoundation\n\npublic enum Syscall: UInt16 {\n"
         text += entries.map { "    case \(escaped($0.symbol)) = \($0.number)\n" }.joined()
         text += property("isAllowedInCapabilityMode", "Bool", default: "false",
                          comment: "Whether a program in Capsicum's capability mode may make this call.",

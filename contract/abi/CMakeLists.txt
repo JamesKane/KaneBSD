@@ -29,7 +29,7 @@ add_test(NAME abi-layout.refuses-another-layout
   WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" COMMAND_EXPAND_LISTS)
 set_tests_properties(abi-layout.refuses-another-layout PROPERTIES PASS_REGULAR_EXPRESSION "static assertion failed")
 
-kane_swift_module(abi-swift MODULE ABI LAYER 6 C_IMPORTS CFreeBSD CNetlink
+kane_swift_module(abi-swift MODULE ABI LAYER 6 IMPORTS foundation-swift C_IMPORTS CFreeBSD CNetlink
   SOURCES Ioctl.swift Record.swift SyscallWords.swift generated/Constants-CFreeBSD.swift generated/Ioctls.swift generated/Syscalls.swift
   INCLUDES "${CMAKE_CURRENT_SOURCE_DIR}/include/CFreeBSD" "${CMAKE_CURRENT_SOURCE_DIR}/include/CNetlink"
     ${KANE_FREEBSD_INCLUDES}

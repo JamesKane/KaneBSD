@@ -4,7 +4,7 @@ kane_swift_module(core-swift MODULE Core LAYER 3
   SOURCES Debugger.swift Dump.swift exec/Clock.swift exec/Exec.swift exec/Exit.swift exec/InterCpu.swift
     exec/Interrupts.swift exec/KernelWorld.swift exec/Lending.swift exec/Pinned.swift exec/Platform.swift exec/RunQueue.swift
     exec/SharedLock.swift exec/SleepLock.swift exec/StartCpus.swift exec/Stop.swift exec/Switch.swift exec/ThreadCore.swift exec/Thread.swift
-    exec/Timer.swift exec/TimerHeap.swift exec/WaitList.swift exec/World.swift
+    exec/Timer.swift exec/TimerHeap.swift exec/WaitEnd.swift exec/WaitList.swift exec/World.swift
     mem/Allocate.swift mem/BootMemory.swift mem/Buddy.swift mem/Frames.swift mem/KernelSpace.swift
     mem/Magazines.swift mem/MemoryRuns.swift mem/MemoryWorld.swift mem/PageTableWalker.swift mem/ShootDown.swift
     mem/Zone.swift

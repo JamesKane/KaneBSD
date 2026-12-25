@@ -313,29 +313,37 @@ private enum Meeter: ThreadBody {
 }
 
 private enum User: ThreadBody {
+    /// Every second time without waiting first, and with waiting only if that fails.
     static func run(_ library: consuming Ref<Library>, _ context: inout Sleepable) {
         let writes = library.object.tickets.wrappingAdd(1, ordering: .relaxed).oldValue % 3 == 0
-        for _ in 0..<500 {
+        for round in 0..<500 {
+            let tries = round % 2 == 1
             if writes {
-                library.object.pair.withExclusive(&context) { pair, _ in
-                    let others = library.object.writers.wrappingAdd(1, ordering: .relaxed).oldValue
-                    library.object.check(others == 0 && library.object.readers.load(ordering: .relaxed) == 0)
-                    pair.first += 1
-                    dawdle()
-                    pair.second += 1
-                    library.object.writers.wrappingSubtract(1, ordering: .relaxed)
-                }
+                if tries, library.object.pair.tryExclusive(&context, { pair, _ in write(library.object, &pair) }) != nil { continue }
+                library.object.pair.withExclusive(&context) { pair, _ in write(library.object, &pair) }
             } else {
-                library.object.pair.withShared(&context) { pair, _ in
-                    library.object.readers.wrappingAdd(1, ordering: .relaxed)
-                    library.object.check(library.object.writers.load(ordering: .relaxed) == 0)
-                    let first = pair.first
-                    dawdle()
-                    library.object.check(first == pair.second)
-                    library.object.readers.wrappingSubtract(1, ordering: .relaxed)
-                }
+                if tries, library.object.pair.tryShared(&context, { pair, _ in read(library.object, pair) }) != nil { continue }
+                library.object.pair.withShared(&context) { pair, _ in read(library.object, pair) }
             }
         }
+    }
+
+    private static func write(_ library: borrowing Library, _ pair: inout Pair) {
+        let others = library.writers.wrappingAdd(1, ordering: .relaxed).oldValue
+        library.check(others == 0 && library.readers.load(ordering: .relaxed) == 0)
+        pair.first += 1
+        dawdle()
+        pair.second += 1
+        library.writers.wrappingSubtract(1, ordering: .relaxed)
+    }
+
+    private static func read(_ library: borrowing Library, _ pair: Pair) {
+        library.readers.wrappingAdd(1, ordering: .relaxed)
+        library.check(library.writers.load(ordering: .relaxed) == 0)
+        let first = pair.first
+        dawdle()
+        library.check(first == pair.second)
+        library.readers.wrappingSubtract(1, ordering: .relaxed)
     }
 }
 

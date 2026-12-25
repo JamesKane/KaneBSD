@@ -3,7 +3,7 @@
 # The name is not `Foundation`: on the build machine, where its tests run, Swift has one.
 kane_swift_module(foundation-swift MODULE KernelFoundation LAYER 0
   SOURCES Address.swift BitFlags.swift Cell.swift Console.swift Context.swift Late.swift LockRank.swift Panic.swift Ref.swift
-    SpinLock.swift Table.swift Text.swift
+    SpinLock.swift Table.swift Text.swift User.swift
     generated/Errno.swift
   INCLUDES "${CMAKE_CURRENT_SOURCE_DIR}/include"
   C_IMPORTS CFoundation

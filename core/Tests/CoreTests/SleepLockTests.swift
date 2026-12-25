@@ -90,4 +90,29 @@ private final class HostReaders: ReaderCount {
         steps.enterExclusive(world, readers, 16, &context) { _, _, _ in }
         #expect(readers.waits == [false, true])
     }
+
+    @Test func whoOnlyTriesNeverWaits() {
+        var context = Sleepable()
+        let one = world.addThread(), two = world.addThread()
+        let steps = SharedLockSteps<HostReaders>(world)
+        let readers = HostReaders(world)
+        func attempt(_ thread: ThreadRef, exclusive: Bool) -> Bool {
+            world.state.current[0] = thread
+            return exclusive ? steps.tryEnterExclusive(world, readers, 16, &context)
+                : steps.tryEnterShared(world, readers, 16, &context)
+        }
+        // Readers beside readers, and no writer beside them. A failure leaves nothing behind.
+        #expect(attempt(one, exclusive: false) && attempt(two, exclusive: false))
+        #expect(!attempt(two, exclusive: true))
+        #expect(readers.count.load() == 2 && steps.gate.owner == .none)
+        steps.leaveShared(readers, &context)
+        steps.leaveShared(readers, &context)
+        // A writer beside nobody.
+        #expect(attempt(one, exclusive: true) && steps.gate.owner == one)
+        #expect(!attempt(two, exclusive: false) && !attempt(two, exclusive: true))
+        #expect(readers.count.load() == 0 && steps.gate.owner == one)
+        world.state.current[0] = one
+        steps.leaveExclusive(world, 16, &context)
+        #expect(steps.gate.owner == .none && readers.waits.isEmpty && world.state.held.isEmpty)
+    }
 }

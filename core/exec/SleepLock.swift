@@ -77,6 +77,14 @@ public struct SleepLockWord<W: ExecWorld>: ~Copyable {
         world[me].wait.store(WaitState.none.rawValue, .relaxed)
     }
 
+    /// Takes the lock if it is free, and never waits. So it may be used in any order.
+    public func tryTake(_ world: W) -> Bool {
+        let me = world.currentThread()
+        precondition(me != .none, "a sleep lock before there are threads")
+        // Acquiring: as in `take`.
+        return word.compareExchange(0, me.rawValue, .acquiring)
+    }
+
     /// What `queue` found.
     public enum Queued: Equatable {
         /// It was free by then, and is the caller's.

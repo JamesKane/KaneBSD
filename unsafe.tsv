@@ -21,7 +21,7 @@ core/exec/Exit.swift	5
 core/exec/KernelWorld.swift	3
 core/exec/Pinned.swift	1
 core/exec/Platform.swift	3
-core/exec/SharedLock.swift	3
+core/exec/SharedLock.swift	5
 core/exec/SleepLock.swift	6
 core/exec/StartCpus.swift	12
 core/exec/Stop.swift	6

@@ -3,6 +3,7 @@
 //
 // From sys/kern/syscalls.master, back to the calls kept for FreeBSD 14.
 import CFreeBSD
+import KernelFoundation
 
 public enum Syscall: UInt16 {
     case _exit = 1

@@ -54,6 +54,22 @@ final class Arena {
         #expect(FrameWord.slab(zone: 1, order: 0, isHead: true).state == .slab(head: true))
     }
 
+    /// A dump and the debugger go through the records a page at a time.
+    @Test func eachRecordBeginsInOnePage() {
+        let block = UInt64(FrameTable.recordsPerBlock) * FrameTable.recordSize
+        #expect(block % 4096 == 0)
+        for start in [0, 5 * block] {
+            var next = UInt32(start / FrameTable.recordSize)
+            for offset in stride(from: start, to: start + block, by: 4096) {
+                let frames = FrameTable.frames(inPageAt: offset)
+                #expect(frames.lowerBound == next && UInt64(next) * FrameTable.recordSize >= offset)
+                next = frames.upperBound
+                #expect(UInt64(next - 1) * FrameTable.recordSize < offset + 4096)
+            }
+            #expect(next == UInt32(start / FrameTable.recordSize) + FrameTable.recordsPerBlock)
+        }
+    }
+
     @Test func aPageOfAnObjectStaysWhileItIsHeld() {
         let arena = Arena(pages: 4096)
         var lists = arena.lists()

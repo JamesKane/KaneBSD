@@ -569,8 +569,7 @@ func forEachFrame(_ body: (Address<Physical>, FrameState) -> Void) {
     let records = AddressMap.kernel.frameRecords
     let table = frameTable
     forEachMappedPage(records) { address, _ in
-        let first = UInt32(truncatingIfNeeded: (address - records.start) / 32)
-        for frame in first..<first &+ 128 { body(table.address(frame), table.state(frame)) }
+        for frame in FrameTable.frames(inPageAt: address - records.start) { body(table.address(frame), table.state(frame)) }
     }
 }
 

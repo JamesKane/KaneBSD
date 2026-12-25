@@ -102,6 +102,14 @@ struct FrameRecord: ~Copyable {
     public static var recordsPerBlock: UInt32 { 1 << 12 }
     public static var recordSize: UInt64 { 48 }
 
+    /// The frames whose records begin in the page that is `offset` bytes after frame 0's
+    /// record. The last of them may end in the next page, which is mapped if this one is:
+    /// a block's records fill whole pages.
+    static func frames(inPageAt offset: UInt64) -> Range<UInt32> {
+        let first = (offset + recordSize - 1) / recordSize, after = (offset + 4096 + recordSize - 1) / recordSize
+        return UInt32(truncatingIfNeeded: first)..<UInt32(truncatingIfNeeded: after)
+    }
+
     private let records: UInt64
     /// The physical address of frame 0.
     public let base: Address<Physical>

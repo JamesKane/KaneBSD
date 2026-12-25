@@ -55,7 +55,7 @@ Rules, beside those of the [architecture](../architecture.md):
 
 | Part | What there is | What is missing |
 |---|---|---|
-| **Start of a program** | `lib/elf`; `ProgramFormat`, planned in [`process-lifecycle`](../lld/process-lifecycle.md) | `lib/macho`: thin and universal files, segments, `LC_MAIN`, the dynamic linker. Fuzzed, as the ELF parser |
+| **Start of a program** | `lib/elf`; `ProgramFormat`, planned in [`process-lifecycle`](../lld/process-lifecycle.md) | `lib/macho`: thin and universal files, segments, `LC_MAIN` and the older `LC_UNIXTHREAD`, the dynamic linker. Fuzzed, as the ELF parser |
 | **Processes** | Fork, `execve`, signals, `wait` | `posix_spawn` is a system call there. What `ps`, `procstat` and `ptrace` of FreeBSD show of a Darwin process, and the reverse |
 | **System calls** | One path, [`syscall-path`](../lld/syscall-path.md) | A second table. On arm64 the number is in `x16`, and Mach traps have negative ones; on x86-64 the class is in the number's high bits |
 | **Errors** | `Errno`, with FreeBSD's numbers | A translation at the edge. 1 to 81 agree. After that they do not: `EOVERFLOW` is 84 in both, but `ECANCELED` is 85 here and 89 there, and Darwin's `EOPNOTSUPP` is 102, apart from `ENOTSUP`. We have one value for those two. **Errors also reach programs as data**, as from `SO_ERROR` and in a `kevent`, so each place that encodes one translates it |
@@ -124,10 +124,10 @@ This is the larger half, and is a project of its own, in a tree of its own.
 | launchd, XPC, notifications, preferences | Ours, by observed behaviour. XPC's library is not published |
 | Foundation, CoreFoundation | Swift's open-source versions are a start. The Objective-C side is not in them |
 | CoreGraphics, CoreText, CoreAnimation, AppKit | Ours, or from existing free implementations |
-| OpenGL, Metal | Mesa for the first. Metal needs its library and a compiler for its shaders' format, above Vulkan |
+| OpenGL, Metal | Mesa for the first, with its compatibility profile. Metal needs its library, and a compiler both for its shaders' source and for the compiled `metallib` format, above Vulkan |
 | CoreAudio, GameController, IOKit's library | Ours, for what games need |
 
-- **What to build is counted, not guessed.** A tool reads the imports of a chosen set of applications, and gives the list of symbols by library and by how many need each. It is [13](13-contract.md#measure-first)'s rule, applied to libraries.
+- **What to build is counted, not guessed.** A tool reads the imports of a chosen set of applications, and gives the list of symbols by library and by how many need each. It is [13](13-contract.md#measure-first)'s rule, applied to libraries. [The first five games](../research/darwin-app-survey.md) import 2,038 symbols together.
 - **No silent stubs** here either. A missing symbol fails with its name.
 - **Some applications go below the libraries**, with system calls of their own: Go's older programs, copy protection, anti-cheat. So XNU's public call numbers are kept where we have the call. The rest is refused and logged.
 
@@ -152,7 +152,7 @@ B and C share their upper half, so choosing between them can wait. **To keep the
 
 | When | What |
 |---|---|
-| **Now** | X0's list of applications. It decides whether AppKit, Metal and 32-bit programs matter |
+| **Now** | The rest of X0. [The first five games](../research/darwin-app-survey.md) need AppKit, and OpenGL before Metal. 32-bit programs are still open |
 | **M2** | The three choices below |
 | **M3** | Lookup that ignores case, before the name cache is designed in `reclamation`: a cached "not there" for `Foo` must go when `foo` is created |
 | **M4** | One answer to cycles, for `sockets` and for ports. Room in `kqueue` for a source that is a port |
@@ -175,12 +175,13 @@ A track of its own, **X**. Each stage names what it needs of the [roadmap](../ro
 
 | # | Work | Needs | Low-level design | Exit test |
 |---|---|---|---|---|
-| X0 | Count imports of a chosen set of applications. Record how they behave on macOS | — | — | The lists are checked in |
+| X0 | Count imports of a chosen set of applications. Record how they behave on macOS | — | — | The lists are checked in. *Begun: [five games](../research/darwin-app-survey.md)* |
 | X1 | Mach-O, the second table of calls, pages of 16 KiB, dyld, the base of `libSystem` | M4 | `contract-selection` (I) | Command-line programs, unmodified, on both ISAs, give macOS's output |
 | X2 | Ports, messages, detached copies, exceptions; libdispatch, Objective-C, Swift | X1 | `mach-ipc` (I, C) | Threaded programs run. The checker finds every planted bug in the models of ports |
 | X3 | launchd, XPC, CoreFoundation and Foundation | X2, M5 | — | A chosen set of tools and services runs |
-| X4 | Windows, drawing, input, sound; AppKit | X3, G2 | To be planned | A small application, unmodified, is usable |
-| X5 | OpenGL and Metal | X4, G4 or G5 | To be planned | A chosen game is playable |
+| X4 | Windows, drawing, input, sound; AppKit | X3, G2 | To be planned | `DOSBox -version` runs, then a small application, unmodified, is usable |
+| X5 | OpenGL | X4, G4 or G5 | To be planned | Pool of Radiance and Baldur's Gate: Enhanced Edition are playable |
+| X6 | Metal | X5 | To be planned | Return to Monkey Island is playable |
 
 X0 can be done at any time, and corrects all that follows.
 
@@ -210,9 +211,9 @@ Proposed rules, for the owner to settle, with legal advice before anything is re
 
 ## Open questions
 
-- Which applications and games are the target set? X0 cannot begin without a first list.
+- Which applications and games are the target set? [Five are surveyed](../research/darwin-app-survey.md). Cyberpunk 2077 and Baldur's Gate 3 are wanted too.
 - Is a file system that ignores case a property of the mount, or of a directory? Many applications expect it without knowing.
-- Are code signatures checked, or only reported as valid? A false report is a silent stub, by [13](13-contract.md#stubs)'s own rule.
+- Are code signatures checked, or only reported as valid? A false report is a silent stub, by [13](13-contract.md#stubs)'s own rule. Two of the five surveyed games have signatures that do not hold, so a broken one cannot be a reason to refuse a program.
 - Which copy-protection schemes do the wanted games have? Some will not run here, whatever we build.
 - How do FreeBSD's programs and Darwin's share one desktop: one compositor, one clipboard, one set of fonts?
 - Is the userland a repository of its own from the start?

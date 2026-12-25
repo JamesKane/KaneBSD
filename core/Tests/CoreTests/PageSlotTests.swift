@@ -63,16 +63,4 @@ import Testing
         }
         #expect(Protection(rawValue: 8) == nil && Protection(rawValue: 0x81) == nil)
     }
-
-    /// Against sets of numbers.
-    @Test func rangesOfPagesMeet() {
-        for a in UInt64(0)..<5 { for m in UInt64(1)..<5 { for b in UInt64(0)..<8 { for n in UInt64(1)..<5 {
-            let one = UserPages(first: a, count: m), two = UserPages(first: b, count: n)
-            let common = Set(a..<a + m).intersection(b..<b + n)
-            let found = one.intersection(two)
-            #expect(found.map { Set($0.first..<$0.end) } ?? [] == common && found == two.intersection(one))
-            #expect(one.contains(b) == (a..<a + m).contains(b))
-        } } } }
-        #expect(UserPages(first: 3, count: 1).address == 3 << 12)
-    }
 }

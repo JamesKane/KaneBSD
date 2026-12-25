@@ -8,10 +8,11 @@ let package = Package(
     name: "core",
     products: [.library(name: "Core", targets: ["Core"])],
     // KBCore has the dump's reader, which the tests give what the kernel's writer wrote.
-    dependencies: [.package(path: "../foundation"), .package(path: "../arch"), .package(path: "../tools")],
+    dependencies: [.package(path: "../foundation"), .package(path: "../arch"), .package(path: "../lib/maps"), .package(path: "../tools")],
     targets: [
         .target(name: "Core", dependencies: [
             .product(name: "KernelFoundation", package: "foundation"), .product(name: "Arch", package: "arch"),
+            .product(name: "Maps", package: "maps"),
         ], path: ".", sources: ["Debugger.swift", "Dump.swift", "exec/Attention.swift", "exec/Clock.swift", "exec/Exec.swift", "exec/Held.swift", "exec/InterCpu.swift", "exec/Lending.swift",
             "exec/Pinned.swift", "exec/RunQueue.swift", "exec/SharedLock.swift", "exec/SleepLock.swift", "exec/ThreadOwned.swift", "exec/Use.swift", "exec/Switch.swift", "exec/ThreadCore.swift",
             "exec/Timer.swift", "exec/TimerHeap.swift", "exec/WaitEnd.swift", "exec/WaitList.swift", "exec/World.swift", "mem/BootMemory.swift", "mem/Buddy.swift", "mem/Frames.swift",

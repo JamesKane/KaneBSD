@@ -9,4 +9,4 @@ kane_swift_module(core-swift MODULE Core LAYER 3
     mem/Magazines.swift mem/MemoryRuns.swift mem/MemoryWorld.swift mem/Fault.swift mem/MapEntry.swift mem/MemoryObject.swift mem/Objects.swift mem/Collapse.swift
     mem/KernelObjects.swift mem/PageIndex.swift mem/PageSlot.swift mem/PageTableWalker.swift mem/ShootDown.swift
     mem/Zone.swift
-  IMPORTS foundation-swift arch-swift machine-swift C_IMPORTS ArchC CFoundation)
+  IMPORTS foundation-swift arch-swift machine-swift maps-swift C_IMPORTS ArchC CFoundation)

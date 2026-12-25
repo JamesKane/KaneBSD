@@ -345,3 +345,16 @@ private func run(seed: UInt64, base: UInt64, size: Int, steps: Int) throws {
         }
     }
 }
+
+@Suite struct PageSpanTests {
+    /// Against sets of numbers.
+    @Test func spansMeet() {
+        for a in UInt64(0)..<5 { for m in UInt64(1)..<5 { for b in UInt64(0)..<8 { for n in UInt64(1)..<5 {
+            let one = PageSpan(first: a, count: m), two = PageSpan(first: b, count: n)
+            let common = Set(a..<a + m).intersection(b..<b + n)
+            let found = one.intersection(two)
+            #expect(found.map { Set($0.first..<$0.end) } ?? [] == common && found == two.intersection(one))
+            #expect(one.contains(b) == (a..<a + m).contains(b))
+        } } } }
+    }
+}

@@ -96,9 +96,17 @@ extension Use where Object == MemoryObject {
     public borrowing func withPage<R>(
         _ page: UInt64, _ wanted: PageFault.Wanted, _ context: inout Sleepable, _ body: (inout MutableRawSpan) -> R
     ) throws(Errno) -> R {
-        try KernelWorld().withPage(
+        var written: UInt32? = nil
+        let result = try KernelWorld().withPage(
             ref, page, isWrite: wanted == .write, zeros: shared.value.zeros, &context
-        ) { frame in withBytes(ofFrame: frame, body) }
+        ) { frame in
+            if wanted == .write { written = frame }
+            return withBytes(ofFrame: frame, body)
+        }
+        // A program may run what this object has in it. The frame may be another's by now,
+        // which then only has its instructions made to agree once more.
+        if let written { KernelWorld().wrote(written, &context) }
+        return result
     }
 
     /// `ObjectWorld.resize`.

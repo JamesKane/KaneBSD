@@ -345,6 +345,8 @@ public struct PageWalk<W: ObjectWorld>: ~Copyable {
         if let failure { throw failure }
         below = held
         if result == .down {
+            // Planted: the use of an object is given back on the way down.
+            if depth > 0 && !world.holdsPassedObjects() { _ = world.takeBack(here.rawValue) }
             object = next
             // Both are below the limit of pages, so the sum does not overflow.
             at = page + offset
@@ -368,6 +370,14 @@ public struct PageWalk<W: ObjectWorld>: ~Copyable {
         if !isFilled { return false }
         if isBelow { below = .read(frame) } else { top = .read(frame) }
         return true
+    }
+
+    /// The claim on the first object's slot goes before the walk does. Only a planted step of
+    /// a model does this: a page from below is entered with the claim held.
+    public mutating func giveUpFirstClaim(_ context: inout Sleepable) {
+        precondition(top == .claim, "no claim to give up")
+        world.giveUpClaim(world.object(first), page, &context)
+        top = .nothing
     }
 
     /// The second look, for who has entered a page from below: false when a slot above it is
@@ -427,7 +437,7 @@ public struct PageWalk<W: ObjectWorld>: ~Copyable {
                 next = world[current].withLock(&masked) { state, _ in state.backingObject }
             }
             // Dropped, with no lock held.
-            if level > 0 { _ = world.takeBack(current.rawValue) }
+            if level > 0 && world.holdsPassedObjects() { _ = world.takeBack(current.rawValue) }
             current = next
             level += 1
         }

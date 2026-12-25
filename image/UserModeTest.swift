@@ -4,11 +4,12 @@ import ArchC
 import CFoundation
 import Core
 import KernelFoundation
+import Maps
 import Synchronization
 
 // Programs in user mode, and the kernel's copies to and from them (docs/lld/syscall-path.md,
-// Tests). There are no address spaces yet, so their tables are built by hand, and their code
-// is arch/<isa>/programs.S. A program's system calls are the test's own.
+// Tests). Each program has an address space, whose pages its faults make, and its code is
+// arch/<isa>/programs.S. A program's system calls are the test's own.
 //
 // QEMU does not check caches, orders or barriers, and keeps no x87 pointers, so that
 // `user_registers_restore` clears them on AMD's CPUs cannot be seen.
@@ -18,7 +19,7 @@ var firstUser: UInt64 { 2000 }
 
 private var codePage: UInt64 { 0x40_0000 }
 private var dataPage: UInt64 { UInt64(USER_DATA) }
-/// Mapped by the fault hook at its first use.
+/// Not touched until the copier does.
 private var lazyPage: UInt64 { 0x42_0000 }
 private var readOnlyPage: UInt64 { 0x43_0000 }
 /// Never mapped.
@@ -39,6 +40,7 @@ private struct Program: ~Copyable {
     /// The kernel's address of its data page.
     let data = Atomic<UInt64>(0)
     let root = Atomic<UInt64>(0)
+    let space = Atomic<UInt64>(0)
     /// One bit for each thing that was wrong.
     let wrong = Atomic<UInt64>(0)
     let calls = Atomic<UInt64>(0)
@@ -83,94 +85,47 @@ private func setByte(_ address: UInt64, _ value: UInt8) {
 
 private func data(_ slot: Int, _ offset: Int32) -> UInt64 { state.value.programs[slot].data.load(ordering: .relaxed) + UInt64(offset) }
 
-// MARK: Tables
+// MARK: Address spaces
 
-/// A program's frames and tables: one mapping, taken page by page. The first page holds its
-/// `UserRoot`.
+/// A program's space.
 private struct Space: ~Copyable {
-    let mapping: Mapping
-    private var used = 1
-    /// The tables made so far, below the root: what they translate, and where they are.
-    private var keys = InlineArray<16, UInt64>(repeating: 0)
-    private var tables = InlineArray<16, UInt64>(repeating: 0)
-    private var tableCount = 0
-    private var root = Address<Physical>(0)
+    let use: Use<AddressSpace>
 
-    static var pages: Int { 96 }
-
-    init(_ context: inout Sleepable) throws(Errno) {
-        mapping = try Mapping.memory(pages: Space.pages, &context)
-        for offset in stride(from: 0, to: UInt64(Space.pages) * 4096, by: 8) { store(mapping.start.rawValue + offset, 0) }
-        root = physical(take())
-        let kernel = KernelTables()
-        for index in KernelSpace.walker.layout.kernelRootSlots {
-            kernel.slot(root, index).set(kernel.slot(KernelSpace.walker.root, index).entry)
-        }
-        // Sound: the mapping's first page, which holds nothing else.
-        unsafe UnsafeMutablePointer<UserRoot<KernelWorld>>(bitPattern: UInt(mapping.start.rawValue))!
-            .initialize(to: UserRoot(root, KernelWorld()))
+    init() throws(Errno) {
+        // The program's image is at `codePage`, and its heap would end below the buffers.
+        use = try AddressSpace.make(MapLayout(
+            first: 1, end: AddressSpace.endPage, text: codePage >> 12, heapEnd: 0x60_0000 >> 12))
     }
 
     /// What `setOwnProgramRoot` takes.
-    var rootAddress: UInt64 { mapping.start.rawValue }
+    var rootAddress: UInt64 { use.object.userRoot }
+    var spaceAddress: UInt64 { UInt64(use.objectAddress) }
+    var isUnused: Bool { use.object.isUnused }
 
-    var isUnused: Bool {
-        // Sound: written by `init`, and it stays as long as the mapping.
-        unsafe UnsafePointer<UserRoot<KernelWorld>>(bitPattern: UInt(mapping.start.rawValue))!.pointee.isUnused
+    func map(_ address: UInt64, pages: UInt64 = 1, _ protection: Protection, _ context: inout Sleepable) throws(Errno) {
+        _ = try use.object.map(MapRequest(.fixed(address >> 12), pages: pages, protection), &context)
     }
 
-    /// The kernel's address of the next frame, which is zero.
-    mutating func take() -> UInt64 {
-        precondition(used < Space.pages, "a test's program is out of frames")
-        used += 1
-        return mapping.start.rawValue + UInt64(used - 1) * 4096
-    }
-
-    func physical(_ address: UInt64) -> Address<Physical> {
-        guard let found = KernelSpace.walker.lookUp(address, in: KernelTables()) else {
-            panic("a page of a mapping is not mapped")
+    /// The kernel's address of the frame of a page that it may write, which is made now.
+    /// The frame stays the page's: nothing here unmaps it or forks.
+    func frame(_ address: UInt64, _ context: inout Sleepable) throws(Errno) -> UInt64 {
+        let held = use.object.hold(address, count: 4096, .write, grows: false, &context)
+        if held.count != 4096 { throw .EFAULT }
+        return withBytes(ofFrame: held.frame(0)) { bytes in
+            // Sound: only the address, of a page in the direct map.
+            bytes.withUnsafeBytes { UInt64(UInt(bitPattern: $0.baseAddress)) }
         }
-        return found.physical
     }
 
-    /// The slot of the page at `address`, with whatever tables it needs.
-    mutating func slot(_ address: UInt64) -> (Address<Physical>, Int) {
-        let layout = KernelSpace.walker.layout
-        var table = root
-        for level in stride(from: layout.topLevel, to: 0, by: -1) {
-            // The level, and the bits of the address down to it.
-            let shift = 12 + 9 * UInt64(level)
-            let key = (address >> shift) << 4 | UInt64(level)
-            var found = -1
-            for number in 0..<tableCount where keys[number] == key { found = number }
-            if found < 0 {
-                let below = physical(take())
-                KernelTables().slot(table, layout.index(of: address, at: level)).set(layout.table(below))
-                keys[tableCount] = key
-                tables[tableCount] = below.rawValue
-                found = tableCount
-                tableCount += 1
-            }
-            table = Address<Physical>(tables[found])
-        }
-        return (table, layout.index(of: address, at: 0))
+    /// Code: `count` bytes of the kernel's at `from`, for a program to run at `address`.
+    func load(_ address: UInt64, _ from: UInt64, _ count: Int, _ context: inout Sleepable) throws(Errno) {
+        let page = PageSpan(first: address >> 12, count: 1)
+        try map(address & ~0xfff, Protection.read.union(.write), &context)
+        try use.object.write(bytes(from, count), at: address, &context)
+        try use.object.protect(page, Protection.read.union(.execute), &context)
     }
 
-    /// Maps `frame`, the kernel's address of one of these frames, at `address`.
-    mutating func map(_ address: UInt64, _ frame: UInt64, _ protection: Protection) {
-        let (table, index) = slot(address)
-        KernelTables().slot(table, index).set(userLeaf(physical(frame), protection))
-    }
-
-    consuming func end(_ context: inout Sleepable) { mapping.end(&context) }
-}
-
-private func userLeaf(_ at: Address<Physical>, _ protection: Protection) -> PageTableEntry {
-    do throws(Errno) {
-        return try KernelSpace.walker.layout.userLeaf(at, protection, .normal)
-    } catch {
-        panic("no entry for a user page: error \(error.rawValue)")
-    }
+    consuming func end(_ context: inout Sleepable) { use.end(&context) }
 }
 
 private func programAddress(_ which: Int32) -> UInt64 {
@@ -532,7 +487,10 @@ func userTrapped(_ slot: Int, _ trap: Trap, _ refusal: FaultRefusal?, _ context:
     let count = state.value.programs[slot].trace.load(ordering: .relaxed)
     state.value.programs[slot].trace.store(count << 4 | code.rawValue, ordering: .relaxed)
     if case .page(let fault) = trap {
-        check(slot, 11, refusal == .notMapped && fault.isFromUser)
+        // What the traps program may not do is mapped, but for the kernel's address.
+        let isForbidden = state.value.programs[slot].kind.load(ordering: .relaxed) == Kind.traps.rawValue
+            && fault.wanted != .read
+        check(slot, 11, refusal == (isForbidden ? .forbidden : .notMapped) && fault.isFromUser)
         if state.value.programs[slot].kind.load(ordering: .relaxed) == Kind.traps.rawValue {
             let wanted = switch fault.wanted {
             case .read: programKernelAddress()
@@ -586,8 +544,9 @@ private enum UserRunner: ThreadBody {
             // Sound: borrows nothing that could end before the mapping does.
             endCurrentThread(unsafe Sleepable())
         }
-        // Sound: the tables stay until this thread has been joined.
-        unsafe setOwnProgramRoot(state.value.programs[slot].root.load(ordering: .relaxed), space: 0)
+        // Sound: the space stays until this thread has been joined.
+        unsafe setOwnProgramRoot(state.value.programs[slot].root.load(ordering: .relaxed),
+                                 space: state.value.programs[slot].space.load(ordering: .relaxed))
         let start = switch kind {
         case .registers: entry(1)
         case .traps: entry(2)
@@ -600,9 +559,13 @@ private enum UserRunner: ThreadBody {
     }
 }
 
-/// Fills a program's memory, with its code in `code`.
-private func prepare(_ slot: Int, _ kind: Kind, _ space: inout Space, code: Address<Physical>) {
-    let dataFrame = space.take()
+/// Fills a program's memory, with its code from the kernel's `code`.
+private func prepare(
+    _ slot: Int, _ kind: Kind, _ space: borrowing Space, code: UInt64, _ context: inout Sleepable
+) throws(Errno) {
+    try space.load(codePage, code, Int(programAddress(6) - programAddress(0)), &context)
+    try space.map(dataPage, Protection.read.union(.write), &context)
+    let dataFrame = try space.frame(dataPage, &context)
     state.value.programs[slot].data.store(dataFrame, ordering: .relaxed)
     state.value.programs[slot].kind.store(kind.rawValue, ordering: .relaxed)
     state.value.programs[slot].wrong.store(0, ordering: .relaxed)
@@ -612,18 +575,11 @@ private func prepare(_ slot: Int, _ kind: Kind, _ space: inout Space, code: Addr
     state.value.programs[slot].boundaries.store(0, ordering: .relaxed)
     state.value.programs[slot].done.store(0, ordering: .relaxed)
     fill(slot)
-    let (table, index) = space.slot(codePage)
-    KernelTables().slot(table, index).set(userLeaf(code, Protection.read.union(.execute)))
-    space.map(dataPage, dataFrame, Protection.read.union(.write))
     state.value.programs[slot].root.store(space.rootAddress, ordering: .relaxed)
+    state.value.programs[slot].space.store(space.spaceAddress, ordering: .relaxed)
     #if arch(x86_64)
     // `syscall` as the last two bytes of the user half.
-    let edge = space.take()
-    for offset in 0..<2 as Range<UInt64> {
-        setByte(edge + 4094 + offset, byte(programAddress(5) + offset))
-    }
-    syncInstructionCache(space.physical(edge))
-    space.map(edgePage, edge, Protection.read.union(.execute))
+    try space.load(edgePage + 4094, code + (programAddress(5) - programAddress(0)), 2, &context)
     #endif
 }
 
@@ -682,13 +638,13 @@ private func startPreempter(on cpu: Int, _ context: inout Sleepable) throws(Errn
 // MARK: Programs that run
 
 /// Two programs on one CPU and two anywhere, with a thread of the kernel's between them.
-private func testRegisters(_ context: inout Sleepable, code: Address<Physical>) throws(Errno) {
-    var first = try Space(&context), second = try Space(&context)
-    var third = try Space(&context), fourth = try Space(&context)
-    prepare(0, .registers, &first, code: code)
-    prepare(1, .registers, &second, code: code)
-    prepare(2, .registers, &third, code: code)
-    prepare(3, .registers, &fourth, code: code)
+private func testRegisters(_ context: inout Sleepable, code: UInt64) throws(Errno) {
+    let first = try Space(), second = try Space()
+    let third = try Space(), fourth = try Space()
+    try prepare(0, .registers, first, code: code, &context)
+    try prepare(1, .registers, second, code: code, &context)
+    try prepare(2, .registers, third, code: code, &context)
+    try prepare(3, .registers, fourth, code: code, &context)
     let preempter = try startPreempter(on: cpu(1), &context)
     let a = try start(0, on: .cpu(cpu(1)), &context), b = try start(1, on: .cpu(cpu(1)), &context)
     let c = try start(2, on: .any, &context), d = try start(3, on: .any, &context)
@@ -722,9 +678,9 @@ private func testRegisters(_ context: inout Sleepable, code: Address<Physical>) 
     fourth.end(&context)
 }
 
-private func testOne(_ kind: Kind, _ context: inout Sleepable, code: Address<Physical>) throws(Errno) -> Bool {
-    var space = try Space(&context)
-    prepare(0, kind, &space, code: code)
+private func testOne(_ kind: Kind, _ context: inout Sleepable, code: UInt64) throws(Errno) -> Bool {
+    let space = try Space()
+    try prepare(0, kind, space, code: code, &context)
     try start(0, on: .any, &context).join(&context)
     let right = isRight(0, "traps") && space.isUnused
     space.end(&context)
@@ -752,9 +708,9 @@ private func waitFor(_ context: inout Sleepable, _ body: () -> Bool) -> Bool {
 
 /// A program that only computes, alone on its CPU, so that no timer of the scheduler's comes:
 /// only the interrupt of a post brings it to the kernel.
-private func testPost(_ context: inout Sleepable, code: Address<Physical>) throws(Errno) {
-    var space = try Space(&context)
-    prepare(0, .spin, &space, code: code)
+private func testPost(_ context: inout Sleepable, code: UInt64) throws(Errno) {
+    let space = try Space()
+    try prepare(0, .spin, space, code: code, &context)
     let handle = try start(0, on: .cpu(cpu(2)), &context)
     let thread = handle.thread
     var right = true
@@ -784,32 +740,6 @@ private func testPost(_ context: inout Sleepable, code: Address<Physical>) throw
 }
 
 // MARK: Copies
-
-private struct Lazy {
-    static let table = Atomic<UInt64>(0)
-    static let index = Atomic<UInt64>(0)
-    static let frame = Atomic<UInt64>(0)
-}
-
-private let hookFaults = Atomic<UInt64>(0)
-private let hookWrong = Atomic<UInt64>(0)
-
-/// The stand-in for `resolveFault`: it maps the lazy page, and sleeps as a pager would.
-private func testFault(_ fault: PageFault, _ context: inout Sleepable) -> FaultRefusal? {
-    if isUserAccessOpen() || interrupts_masked() || !heldLocks().allowsProgramMemory {
-        hookWrong.wrappingAdd(1, ordering: .relaxed)
-    }
-    let table = Lazy.table.load(ordering: .acquiring)
-    if fault.address & ~0xfff == lazyPage && table != 0 {
-        hookFaults.wrappingAdd(1, ordering: .relaxed)
-        sleepThread(until: platform.value.now() &+ platform.value.frequency / 1000, &context)
-        KernelTables().slot(Address<Physical>(table), Int(Lazy.index.load(ordering: .relaxed)))
-            .set(userLeaf(Address<Physical>(Lazy.frame.load(ordering: .relaxed)), Protection.read.union(.write)))
-        invalidateHere(page: Address<UserVirtual>(lazyPage))
-        return nil
-    }
-    return resolveFault(fault, &context)
-}
 
 private let copyWrong = Atomic<UInt64>(0)
 
@@ -866,8 +796,9 @@ private func equal(_ a: UInt64, _ b: UInt64, _ count: Int) -> Bool {
 
 /// The cases of single copies. `kernel` and `other` are two buffers of the kernel's, and
 /// `seen` is the kernel's address of the program's data page.
-private func copies(_ kernel: UInt64, _ other: UInt64, _ seen: UInt64, _ context: inout Sleepable) {
-    let memory = RunningSpace()
+private func copies(
+    _ memory: borrowing AddressSpace, _ kernel: UInt64, _ other: UInt64, _ seen: UInt64, _ context: inout Sleepable
+) {
     for offset: UInt64 in 0..<256 { setByte(kernel + offset, UInt8(truncatingIfNeeded: offset &* 7 &+ 1)) }
     // Up to the end of the page, after which there is none.
     for (length, start) in [(100, 4096 - 100), (13, 4096 - 13), (1, 4095), (256, 3)] as InlineArray<4, (Int, UInt64)> {
@@ -929,12 +860,11 @@ private func copies(_ kernel: UInt64, _ other: UInt64, _ seen: UInt64, _ context
     expect(10, fails(.EFAULT) { () throws(Errno) in
         _ = try memory.read((UInt64, UInt64).self, input(dataPage + 4088), &context)
     })
-    words(seen, &context)
+    words(memory, seen, &context)
 }
 
 /// Single words, for `umtx`.
-private func words(_ seen: UInt64, _ context: inout Sleepable) {
-    let memory = RunningSpace()
+private func words(_ memory: borrowing AddressSpace, _ seen: UInt64, _ context: inout Sleepable) {
     expect(11, succeeds { () throws(Errno) in
         try memory.store(0xdead_beef as UInt32, to: output(dataPage + 64), &context)
         try memory.store(0x0123_4567_89ab_cdef as UInt64, to: output(dataPage + 72), &context)
@@ -985,8 +915,7 @@ private func words(_ seen: UInt64, _ context: inout Sleepable) {
 
 /// Copies of many pages, again and again, while a thread above this one takes the CPU: some
 /// of its interrupts come inside a copy, and it runs before the copy goes on.
-private func longCopies(_ kernel: UInt64, _ context: inout Sleepable) {
-    let memory = RunningSpace()
+private func longCopies(_ memory: borrowing AddressSpace, _ kernel: UInt64, _ context: inout Sleepable) {
     let size = bufferPages * 4096
     let trapsBefore = userCopyTraps()
     let deadline = platform.value.now() &+ 10 * platform.value.frequency
@@ -1007,24 +936,39 @@ private func longCopies(_ kernel: UInt64, _ context: inout Sleepable) {
     expect(19, userCopyTraps() >= trapsBefore + 20)
 }
 
+/// What the entry of the program's page says now.
+private func entry(of memory: borrowing AddressSpace, at address: UInt64, _ context: inout Sleepable) -> SpaceEntry {
+    KernelWorld().entry(memory.tables, page: address >> 12, &context)
+}
+
 private enum Copier: ThreadBody {
     static func run(_ object: consuming Ref<TestProgram>, _ context: inout Sleepable) {
         let slot = Int(object.object.number - firstUser)
-        // Sound: the tables stay until this thread has been joined.
-        unsafe setOwnProgramRoot(state.value.programs[slot].root.load(ordering: .relaxed), space: 0)
+        let space = state.value.programs[slot].space.load(ordering: .relaxed)
+        // Sound: the space stays until this thread has been joined.
+        unsafe setOwnProgramRoot(state.value.programs[slot].root.load(ordering: .relaxed), space: space)
+        // Sound: the same.
+        let memory = unsafe UnsafePointer<AddressSpace>(bitPattern: UInt(space))!
         do throws(Errno) {
             let buffers = try Mapping.memory(pages: 2 * bufferPages, &context)
-            copies(buffers.start.rawValue, buffers.start.rawValue + 4096, state.value.programs[slot].data.load(ordering: .relaxed), &context)
+            let seen = state.value.programs[slot].data.load(ordering: .relaxed)
+            // Sound: as above, here and below.
+            unsafe copies(memory.pointee, buffers.start.rawValue, buffers.start.rawValue + 4096, seen, &context)
             // Across a page that is not there until the fault makes it.
-            let before = hookFaults.load(ordering: .relaxed)
-            let memory = RunningSpace()
+            // Sound: as above.
+            expect(21, unsafe entry(of: memory.pointee, at: lazyPage, &context) == .none)
             expect(20, succeeds { () throws(Errno) in
-                try memory.copyOut(bytes(buffers.start.rawValue, 64), to: try range(lazyPage + 100, 64), &context)
+                // Sound: as above.
+                try unsafe memory.pointee.copyOut(
+                    bytes(buffers.start.rawValue, 64), to: try range(lazyPage + 100, 64), &context)
                 var into = span(buffers.start.rawValue + 4096, 64)
-                try memory.copyIn(try range(lazyPage + 100, 64), into: &into, &context)
+                // Sound: as above.
+                try unsafe memory.pointee.copyIn(try range(lazyPage + 100, 64), into: &into, &context)
             } && equal(buffers.start.rawValue, buffers.start.rawValue + 4096, 64))
-            expect(21, hookFaults.load(ordering: .relaxed) == before + 1)
-            longCopies(buffers.start.rawValue, &context)
+            // Sound: as above.
+            expect(21, unsafe entry(of: memory.pointee, at: lazyPage, &context) != .none)
+            // Sound: as above.
+            unsafe longCopies(memory.pointee, buffers.start.rawValue, &context)
             buffers.end(&context)
         } catch {
             expect(22, false)
@@ -1035,21 +979,15 @@ private enum Copier: ThreadBody {
 }
 
 private func testCopies(_ context: inout Sleepable) throws(Errno) {
-    var space = try Space(&context)
-    let seen = space.take()
+    let space = try Space()
+    try space.map(dataPage, Protection.read.union(.write), &context)
+    try space.map(readOnlyPage, .read, &context)
+    try space.map(lazyPage, Protection.read.union(.write), &context)
+    try space.map(bufferStart, pages: UInt64(bufferPages), Protection.read.union(.write), &context)
+    let seen = try space.frame(dataPage, &context)
     state.value.programs[0].data.store(seen, ordering: .relaxed)
-    space.map(dataPage, seen, Protection.read.union(.write))
-    space.map(readOnlyPage, space.take(), .read)
-    for number in 0..<bufferPages {
-        space.map(bufferStart + UInt64(number) * 4096, space.take(), Protection.read.union(.write))
-    }
-    let lazy = space.take()
-    let (table, index) = space.slot(lazyPage)
-    Lazy.index.store(UInt64(index), ordering: .relaxed)
-    Lazy.frame.store(space.physical(lazy).rawValue, ordering: .relaxed)
-    // Releasing: the hook reads the other two after it.
-    Lazy.table.store(table.rawValue, ordering: .releasing)
     state.value.programs[0].root.store(space.rootAddress, ordering: .relaxed)
+    state.value.programs[0].space.store(space.spaceAddress, ordering: .relaxed)
 
     let openBefore = userCopyTrapsLeftOpen()
     foundOpen.store(0, ordering: .relaxed)
@@ -1058,12 +996,11 @@ private func testCopies(_ context: inout Sleepable) throws(Errno) {
     try spawn(Copier.self, object, "copier", priority: 120, on: .cpu(cpu(1)), &context).join(&context)
     stopPreempting.store(1, ordering: .relaxed)
     preempter.join(&context)
-    Lazy.table.store(0, ordering: .relaxed)
     let bits = copyWrong.load(ordering: .relaxed)
-    if bits != 0 || hookWrong.load(ordering: .relaxed) != 0 {
-        log("  copies: wrong \(hex: bits), hook \(hookWrong.load(ordering: .relaxed)), traps \(userCopyTraps())")
+    if bits != 0 {
+        log("  copies: wrong \(hex: bits), traps \(userCopyTraps())")
     }
-    report("copies to and from a program", bits == 0 && hookWrong.load(ordering: .relaxed) == 0 && space.isUnused)
+    report("copies to and from a program", bits == 0 && space.isUnused)
     report("a trap inside a copy closes the way to the program's pages",
            userCopyTrapsLeftOpen() == openBefore && foundOpen.load(ordering: .relaxed) == 0)
     space.end(&context)
@@ -1072,28 +1009,25 @@ private func testCopies(_ context: inout Sleepable) throws(Errno) {
 private func test(seed: UInt64, _ context: inout Sleepable) throws(Errno) {
     try state.start(State())
     try setSystemCallEntry(systemCall)
-    try setFaultHookForTest(testFault)
     try processLock.start(SpinLock(0))
     let codeFrame = try Mapping.memory(pages: 1, &context)
     let code = codeFrame.start.rawValue
     let length = programAddress(6) - programAddress(0)
     precondition(length <= 4096, "the programs of the test fill more than a page")
     for offset: UInt64 in 0..<length { setByte(code + offset, byte(programAddress(0) + offset)) }
-    guard let found = KernelSpace.walker.lookUp(code, in: KernelTables()) else { panic("a mapping is not mapped") }
-    syncInstructionCache(found.physical)
 
     // Each on tables of its own. With random preemption, the boot's or our own, so that
     // programs are switched at their interrupts too.
     setPreemptSeed(seed != 0 ? seed : 0x7573_6572)
     let interruptsBefore = userInterrupts()
-    try testRegisters(&context, code: found.physical)
+    try testRegisters(&context, code: code)
     report("programs were interrupted", userInterrupts() >= interruptsBefore + 20)
     // Without it for the rest: it gives the CPU to any thread that is ready, and these
     // count on the one above to take it.
     setPreemptSeed(0)
-    report("a program's traps come back as they are", try testOne(.traps, &context, code: found.physical))
-    report("what a program sets cannot harm the kernel", try testOne(.hostile, &context, code: found.physical))
-    try testPost(&context, code: found.physical)
+    report("a program's traps come back as they are", try testOne(.traps, &context, code: code))
+    report("what a program sets cannot harm the kernel", try testOne(.hostile, &context, code: code))
+    try testPost(&context, code: code)
     try testCopies(&context)
     codeFrame.end(&context)
 }

@@ -27,6 +27,10 @@ public final class CheckedWorld: World {
     var objects: ObjectParts?
     /// Set by `makeSpaces`: CheckedSpaces.swift.
     var spaces: SpaceParts?
+    /// By thread: how to give back the map that it holds shared (CheckedFaults.swift).
+    var shared: [Int: () -> Void] = [:]
+    /// By thread: the frame whose mappings it removes too early, a planted bug.
+    public var removedEarly: [Int: UInt32] = [:]
     /// The lock of a CPU's timers is then no lock and no step: only that CPU may take it, with
     /// interrupts masked, so no other can tell. Another that takes it fails the execution.
     /// For the models of `threads` that stop and arm no timer from afar.
@@ -71,6 +75,7 @@ public final class CheckedWorld: World {
         (exec, magazines, tlbs, look, objects, spaces) = (nil, nil, nil, nil, nil, nil)
         (pins, presets, made, staleCpu) = ([:], [:], [:], [:])
         (held, deferred) = ([:], [:])
+        (shared, removedEarly) = ([:], [:])
         (joining, skipsFlush, defersNext) = ([], [], [])
     }
 

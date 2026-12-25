@@ -27,6 +27,9 @@ public enum Entered: Equatable, Sendable {
     case already
     /// Another frame is there, and the caller did not ask to replace it.
     case occupied(UInt32)
+    /// The frame's record is in its list and the entry is not valid yet: `settle`, with this
+    /// number, makes it valid.
+    case notValid(UInt64)
 }
 
 /// What address spaces need of their world.
@@ -71,6 +74,14 @@ public protocol SpaceWorld: MemoryWorld {
     func shootDown(_ first: UInt64, pages: UInt64, of space: SpaceRef, _ context: inout Sleepable)
     /// Every CPU forgets everything.
     func shootDownAll(_ context: inout Sleepable)
+
+    /// The kernel's step, `true`, which a model replaces to see that it is needed: the old
+    /// page is shot down before another is entered in its place.
+    func shootsDownBeforeReplacing() -> Bool
+}
+
+extension SpaceWorld {
+    @inline(__always) public func shootsDownBeforeReplacing() -> Bool { true }
 }
 
 /// What the `tables` lock of a space guards.
@@ -142,9 +153,14 @@ extension SpaceWorld {
     /// taken out, shot down, and only then replaced; otherwise the caller is told. `ENOMEM`,
     /// and nothing is changed: all memory is taken before anything is cleared. Either way
     /// this CPU forgets what it had of the page.
+    ///
+    /// Not `valid`: for a page from an object behind (A fault, step 7). The record goes into
+    /// the frame's list and the entry stays empty of rights, until `settle`. Whoever takes the
+    /// mappings of the frame away from then on finds the record. An entry that maps the frame
+    /// already gets the rights at once, since whoever takes it away finds it there.
     public func enter(
         _ space: SpaceRef, page: UInt64, frame: UInt32, _ protection: Protection, _ type: MemoryType,
-        replacing: Bool, _ context: inout Sleepable
+        replacing: Bool, valid: Bool = true, _ context: inout Sleepable
     ) throws(Errno) -> Entered {
         precondition(protection != .none, "a page is entered with no rights")
         var record: UInt64 = 0
@@ -156,10 +172,17 @@ extension SpaceWorld {
                 precondition(!tables.isEnded, "a page is entered into a space that has ended")
                 do throws(Errno) {
                     try tables.table.makePlace(page)
+                    if case .kept(let other) = tables.table.entry(page) {
+                        // A range is cleared with the map held exclusively, so this is another
+                        // fault's entry that is not valid yet. No CPU has it.
+                        let isPending = withMappingList(other, &spinning) { _ in isLinked(other, space, page) }
+                        if !isPending { panic("page \(hex: page) is entered while its range is cleared") }
+                        // One that is for this frame is shared with its maker.
+                        if other == frame && !valid { return .done(.notValid(tables.removals.load())) }
+                        dropPending(tables, space, page, other, &spinning)
+                    }
                     switch tables.table.entry(page) {
-                    case .kept:
-                        // A range is cleared with the map held exclusively.
-                        panic("page \(hex: page) is entered while its range is cleared")
+                    case .kept: panic("page \(hex: page) is still not empty")
                     case .page(let found, let had, let type) where found == frame:
                         if had.contains(protection) { return .done(.already) }
                         let both = had.union(protection)
@@ -171,6 +194,19 @@ extension SpaceWorld {
                         if record == 0 { record = takeRecord() }
                         if record == 0 { return .failed(.ENOMEM) }
                         takeOut(tables, space, page, other, &spinning)
+                        if shootsDownBeforeReplacing() { return .replaced(other, tables.removals.load()) }
+                        // Planted: the new entry is made before the old one is shot down.
+                        var failure: Errno? = nil
+                        withMappingList(frame, &spinning) { _ in
+                            do throws(Errno) {
+                                try tables.table.map(page, frame, protection, type)
+                                link(record, frame, space, page)
+                            } catch {
+                                failure = error
+                            }
+                        }
+                        if let failure { throw failure }
+                        record = 0
                         return .replaced(other, tables.removals.load())
                     case .none:
                         let removals = tables.removals.load()
@@ -179,6 +215,11 @@ extension SpaceWorld {
                         if record == 0 { return .failed(.ENOMEM) }
                         var failure: Errno? = nil
                         withMappingList(frame, &spinning) { _ in
+                            if !valid {
+                                tables.table.keep(page, frame)
+                                link(record, frame, space, page)
+                                return
+                            }
                             prepareMapping(frame, protection)
                             do throws(Errno) {
                                 try tables.table.map(page, frame, protection, type)
@@ -189,7 +230,7 @@ extension SpaceWorld {
                         }
                         if let failure { throw failure }
                         record = 0
-                        return .done(.entered)
+                        return .done(valid ? .entered : .notValid(removals))
                     }
                 } catch {
                     return .failed(error)
@@ -206,11 +247,82 @@ extension SpaceWorld {
                 shootDown(page, pages: 1, of: space, &context)
                 finishRemoval(space, other, &context)
                 covered = removals
+                if !shootsDownBeforeReplacing() { return .entered }
             case .flush(let removals):
                 shootDown(page, pages: 1, of: space, &context)
                 covered = removals
             }
         }
+    }
+
+    /// The second half of an entry that was made not valid: with `isNewest`, the rights are
+    /// given; without, the entry and its record go. `number` is what `enter` said. An entry
+    /// that somebody has taken away meanwhile stays away, and the access faults again.
+    public func settle(
+        _ space: SpaceRef, page: UInt64, frame: UInt32, _ protection: Protection, _ type: MemoryType,
+        number: UInt64, isNewest: Bool, _ context: inout Sleepable
+    ) throws(Errno) {
+        let failure: Errno? = self[space: space].withLock(&context) { tables, spinning in
+            precondition(!tables.isEnded, "a page is entered into a space that has ended")
+            guard case .kept(let found) = tables.table.entry(page), found == frame,
+                  withMappingList(frame, &spinning, { _ in isLinked(frame, space, page) }) else { return nil }
+            // Somebody has taken a mapping out of this space since. It may have been this
+            // entry, which another fault has then made anew without having looked for us.
+            if !isNewest || tables.removals.load() != number {
+                dropPending(tables, space, page, frame, &spinning)
+                return nil
+            }
+            var failure: Errno? = nil
+            withMappingList(frame, &spinning) { _ in
+                prepareMapping(frame, protection)
+                do throws(Errno) {
+                    try tables.table.map(page, frame, protection, type)
+                } catch {
+                    failure = error
+                }
+            }
+            if failure != nil { dropPending(tables, space, page, frame, &spinning) }
+            return failure
+        }
+        invalidateHere(userPage: page)
+        if let failure { throw failure }
+    }
+
+    /// Takes out an entry that was never valid, with its record. No CPU has it, so there is
+    /// nothing to shoot down, and no hold is needed. Under `tables`.
+    func dropPending(
+        _ tables: borrowing ProgramTables<Self>, _ space: SpaceRef, _ page: UInt64, _ frame: UInt32,
+        _ context: inout Spinning
+    ) {
+        withMappingList(frame, &context) { _ in
+            unlink(frame, space, page)
+            tables.table.clear(page)
+        }
+        tables.removals.store(tables.removals.load() + 1)
+    }
+
+    /// Takes away a mapping of `page` that is not of `frame`, and shoots the page down: what
+    /// is done when `frame` has become the page and cannot be entered, or is not to be. The
+    /// map is held, at least shared.
+    public func removeOthers(_ space: SpaceRef, page: UInt64, than frame: UInt32, _ context: inout Sleepable) {
+        var taken: UInt32? = nil
+        var isStale = false
+        self[space: space].withLock(&context) { tables, spinning in
+            precondition(!tables.isEnded, "a page is removed from a space that has ended")
+            switch tables.table.entry(page) {
+            case .page(let found, _, _) where found != frame:
+                takeOut(tables, space, page, found, &spinning)
+                taken = found
+            case .kept(let found) where found != frame:
+                if withMappingList(found, &spinning, { _ in isLinked(found, space, page) }) {
+                    dropPending(tables, space, page, found, &spinning)
+                }
+            default: break
+            }
+            isStale = tables.pending.load() != 0
+        }
+        if isStale { shootDown(page, pages: 1, of: space, &context) }
+        if let taken { finishRemoval(space, taken, &context) }
     }
 
     /// Takes the entry of `page` out if it names `frame`, and shoots the page down: what a
@@ -308,8 +420,12 @@ extension SpaceWorld {
 
     /// Takes from the range every right that `protection` does not give, and shoots it down.
     /// What it adds, the next fault does. With no rights at all this is `clear`. The caller
-    /// holds the map exclusively.
-    public func restrict(_ space: SpaceRef, _ span: PageSpan, to protection: Protection, _ context: inout Sleepable) {
+    /// holds the map exclusively. A caller that is not `shooting` shoots the range down
+    /// itself before it gives the map back.
+    public func restrict(
+        _ space: SpaceRef, _ span: PageSpan, to protection: Protection, shooting: Bool = true,
+        _ context: inout Sleepable
+    ) {
         if protection == .none { return clear(space, span, &context) }
         // As on stock, what may be written or run can be read.
         let allowed = protection.union(.read)
@@ -324,7 +440,7 @@ extension SpaceWorld {
             }
         }
         // As in `clear`.
-        shootDown(span.first, pages: span.count, of: space, &context)
+        if shooting { shootDown(span.first, pages: span.count, of: space, &context) }
     }
 
     // MARK: The end

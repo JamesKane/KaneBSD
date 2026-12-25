@@ -70,7 +70,7 @@ public struct SpaceRoot: ~Copyable, Counted {
 }
 
 extension Ref where Object == SpaceRoot {
-    private var space: SpaceRef { SpaceRef(UInt64(address)) }
+    var space: SpaceRef { SpaceRef(UInt64(address)) }
 
     /// The address of the space's `UserRoot`, for `UserSide.root` and `switchSpace`. It stays
     /// as long as the reference.

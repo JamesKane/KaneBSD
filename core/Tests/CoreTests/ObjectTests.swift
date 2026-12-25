@@ -392,7 +392,7 @@ extension HostUse {
         #expect(world.objects.frames.count == 2 && world.contents(held) == 9)
         use.endForTest(world, &context)
         #expect(world.objects.frames.count == 1 && world.objects.live == 0)
-        world.dropHold(held)
+        world.letGo(held)
         #expect(world.objects.frames.isEmpty)
     }
 

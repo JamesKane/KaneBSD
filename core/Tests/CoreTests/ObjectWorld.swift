@@ -22,6 +22,9 @@ final class HostObjects {
         var state = State.taken
         var contents: UInt64 = 0xbaad_f00d
         var holds = 0
+        /// The list of mappings, and whether the instruction cache agrees with the frame.
+        var first: UInt64 = 0, last: UInt64 = 0
+        var isFetchable = false
     }
 
     fileprivate var cores: [ObjectRef: UnsafeMutablePointer<ObjectCore<HostWorld>>] = [:]
@@ -40,10 +43,19 @@ final class HostObjects {
     var failEvery = 0 { didSet { asked = 0 } }
     private var asked = 0
     var refused = 0
+    /// The allocation that fails, counted from here. 0: none.
+    var failAt = 0
 
     var live: Int { cores.count }
 
-    fileprivate func isRefused() -> Bool {
+    func isRefused() -> Bool {
+        if failAt != 0 {
+            failAt -= 1
+            if failAt == 0 {
+                refused += 1
+                return true
+            }
+        }
         if failEvery == 0 { return false }
         asked += 1
         if asked % failEvery != 0 { return false }
@@ -210,17 +222,14 @@ extension HostWorld: ObjectWorld {
         objects.frames[frame]!.state = .left
         return false
     }
-    func removeMappings(_ frame: UInt32, _ context: inout Sleepable) {}
+    func removeMappings(_ frame: UInt32, _ context: inout Sleepable) { removeAllMappings(frame, &context) }
 
     // MARK: For tests
 
     func hold(_ frame: UInt32) { objects.frames[frame]!.holds += 1 }
-    func dropHold(_ frame: UInt32) {
-        objects.frames[frame]!.holds -= 1
-        if objects.frames[frame]!.holds == 0 && objects.frames[frame]!.state == .left {
-            objects.frames[frame]!.state = .taken
-            freeFrame(frame)
-        }
+    /// A hold ends, and frees what no object has.
+    func letGo(_ frame: UInt32) {
+        if dropHold(frame) { freeHeldFrame(frame) }
     }
 
     /// What the ender does.

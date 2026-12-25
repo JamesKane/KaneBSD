@@ -84,6 +84,39 @@ public protocol ObjectWorld: ExecWorld {
     /// The caller reads the frame's slot, or has marked it as leaving. It may hold a program's
     /// map, and no spin lock.
     func removeMappings(_ frame: UInt32, _ context: inout Sleepable)
+
+    /// The kernel's step, `true`, which a model replaces to see that it is needed: a walk
+    /// keeps its use of every object that it has passed.
+    func holdsPassedObjects() -> Bool
+    /// Sleeps until `isDone` says so of the object's state, under its lock. It is asked again
+    /// after whoever changes a busy slot has woken the sleepers. A model without a scheduler
+    /// waits its own way.
+    func sleep(on object: borrowing ObjectCore<Self>, _ context: inout Sleepable,
+               until isDone: (borrowing ObjectState<Self>) -> Bool)
+}
+
+extension ObjectWorld {
+    @inline(__always) public func holdsPassedObjects() -> Bool { true }
+
+    @inline(__always) public func sleep(
+        on object: borrowing ObjectCore<Self>, _ context: inout Sleepable,
+        until isDone: (borrowing ObjectState<Self>) -> Bool
+    ) {
+        sleepOnWaiters(of: object, &context, until: isDone)
+    }
+
+    public func sleepOnWaiters(
+        of object: borrowing ObjectCore<Self>, _ context: inout Sleepable,
+        until isDone: (borrowing ObjectState<Self>) -> Bool
+    ) {
+        do throws(Errno) {
+            try Exec(self).wait(object, &context, reason: waitReason("page"), deadline: nil) { state, _ -> Void? in
+                isDone(state) ? () : nil
+            }
+        } catch {
+            panic("a wait without a deadline has failed")
+        }
+    }
 }
 
 /// The words of one object.
@@ -124,13 +157,7 @@ public struct ObjectCore<W: ObjectWorld>: ~Copyable, @unchecked Sendable {
     }
 
     private borrowing func wait(_ context: inout Sleepable, until isDone: (borrowing ObjectState<W>) -> Bool) {
-        do throws(Errno) {
-            try Exec(world).wait(self, &context, reason: waitReason("page"), deadline: nil) { state, _ -> Void? in
-                isDone(state) ? () : nil
-            }
-        } catch {
-            panic("a wait without a deadline has failed")
-        }
+        world.sleep(on: self, &context, until: isDone)
     }
 }
 

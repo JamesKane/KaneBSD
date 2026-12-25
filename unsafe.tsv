@@ -38,6 +38,7 @@ core/exec/Timer.swift	14
 core/exec/Use.swift	15
 core/exec/UserMode.swift	25
 core/exec/WaitList.swift	1
+core/mem/AddressSpace.swift	5
 core/mem/Allocate.swift	46
 core/mem/DataMover.swift	5
 core/mem/Frames.swift	43
@@ -70,6 +71,7 @@ image/ArchTest+ARM64.swift	10
 image/ArchTest+RISCV64.swift	15
 image/ConsoleTest.swift	10
 image/CpuTest.swift	5
+image/FaultTest.swift	10
 image/FoundationTest.swift	3
 image/KernelSpaceTest.swift	3
 image/Main.swift	6
@@ -84,7 +86,7 @@ image/SmpMemoryTest.swift	5
 image/SpaceTest.swift	3
 image/ThreadTest.swift	2
 image/TimerTest.swift	10
-image/UserModeTest.swift	20
+image/UserModeTest.swift	25
 image/UserTableTest.swift	2
 lib/maps/EntryMap.swift	1
 lib/maps/Node.swift	12

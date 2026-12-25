@@ -44,6 +44,11 @@ final class ObjectParts {
     var presetsUsed = 0
     /// Threads that have removed a page's mappings, and take it out next.
     var removing: Set<Int> = []
+    /// Objects that a model makes as it runs, and how many are out.
+    var spares: [ObjectRef] = []
+    var sparesOut: Ghost?
+    /// By object: counts the changes of its slots, for a model that waits without threads.
+    var changes: [Check.Atomic<UInt64>] = []
 
     func drop() {
         for core in cores {
@@ -51,6 +56,7 @@ final class ObjectParts {
             core.deallocate()
         }
         (cores, uses, destroyed, slots, pages, backing, states, contents, taken) = ([], [], [], [], [], [], [], [], [])
+        (spares, sparesOut, changes) = ([], nil, [])
         removing = []
     }
 }
@@ -59,6 +65,7 @@ final class ObjectParts {
 public struct CheckedSlots: PageSlots, ~Copyable {
     unowned let world: CheckedWorld
     let words: [Check.Plain<UInt64>]
+    let number: Int
 
     public borrowing func slot(_ page: UInt64) -> PageSlot {
         if page >= UInt64(words.count) { return .empty }
@@ -73,6 +80,8 @@ public struct CheckedSlots: PageSlots, ~Copyable {
     public borrowing func set(_ page: UInt64, _ slot: PageSlot) {
         if slot == .empty { world.objects!.removing.remove(world.model.currentThread()) }
         words[Int(page)].store(slot.rawValue)
+        // For who waits without a thread to be woken.
+        if world.exec == nil { _ = world.objects!.changes[number].wrappingAdd(1, ordering: .releasing) }
     }
     public borrowing func makePlace(_ page: UInt64) throws(Errno) {
         if page >= UInt64(words.count) { world.abandon("a model's object has no page \(page)") }
@@ -129,13 +138,14 @@ extension CheckedWorld: ObjectWorld {
             parts.contents.append(model.plain("contents \(number)", 0) as Check.Plain<UInt64>)
         }
         for _ in 0..<threadLimit { parts.taken.append(model.ghost()) }
+        parts.sparesOut = model.ghost()
     }
 
     /// An object in the middle of its life. `uses` counts those of the model's threads and of
     /// the objects in front. `resident` are its pages with their contents.
     public func addObject(
         _ kind: ObjectKind, pages: UInt64, uses: Int, backing: ObjectRef = .none, offset: UInt64 = 0,
-        resident: [Int: UInt64] = [:]
+        resident: [Int: UInt64] = [:], isSoleView: Bool = false
     ) -> ObjectRef {
         let parts = objects!
         let number = parts.cores.count
@@ -153,10 +163,12 @@ extension CheckedWorld: ObjectWorld {
             parts.states[frame] = model.plain("frame \(frame) of the setup", CheckedFrame.object.rawValue)
             parts.contents[frame] = model.plain("contents \(frame) of the setup", contents)
         }
+        presets["sole view#\(number)"] = isSoleView ? 1 : 0
         presets["backing#\(number)"] = backing.rawValue
         presets["backing offset#\(number)"] = offset
         parts.uses.append(model.atomic("uses of object \(number)", UInt64(uses)))
         parts.destroyed.append(model.ghost())
+        parts.changes.append(model.atomic("changes of object \(number)", 0))
         let place = UnsafeMutablePointer<ObjectCore<CheckedWorld>>.allocate(capacity: 1)
         place.initialize(to: ObjectCore(self, kind, pages: pages))
         parts.cores.append(place)
@@ -177,7 +189,7 @@ extension CheckedWorld: ObjectWorld {
         var words: [Check.Plain<UInt64>] = []
         for page in 0..<checkedPages { words.append(model.plain("slot \(page) of object \(parts.slots.count)", parts.next[page])) }
         parts.slots.append(words)
-        return CheckedSlots(world: self, words: words)
+        return CheckedSlots(world: self, words: words, number: parts.slots.count - 1)
     }
 
     // MARK: Uses
@@ -191,7 +203,11 @@ extension CheckedWorld: ObjectWorld {
     public func object(_ use: borrowing CheckedUse) -> ObjectRef { use.ref }
     public func share(_ use: borrowing CheckedUse) -> CheckedUse { another(use.ref) }
     public func keep(_ use: consuming CheckedUse) -> UInt64 { use.leak().rawValue }
-    public func takeBack(_ word: UInt64) -> CheckedUse { CheckedUse(self, ObjectRef(word)) }
+    public func takeBack(_ word: UInt64) -> CheckedUse {
+        // A walk that goes down a chain which is no longer there gets here.
+        if word == 0 { abandon("a use of no object is taken back") }
+        return CheckedUse(self, ObjectRef(word))
+    }
     public func endUnlessLast(_ use: consuming CheckedUse) -> ObjectRef? {
         let ref = use.leak()
         return giveBackUnlessLast(ref) ? nil : ref
@@ -226,12 +242,44 @@ extension CheckedWorld: ObjectWorld {
         objects!.uses[index(object)].load(ordering: .acquiring) == 1
     }
 
-    /// No model makes objects as it runs.
-    public func makeObject(pages: UInt64) throws(Errno) -> CheckedUse { throw .ENOMEM }
+    /// An object for `makeObject` to hand out, in the setup closure.
+    @discardableResult
+    public func addSpareObject() -> ObjectRef {
+        let ref = addObject(.anonymous, pages: UInt64(checkedPages), uses: 1)
+        objects!.spares.append(ref)
+        return ref
+    }
+
+    /// One of the spares. `ENOMEM` when there is none left.
+    public func makeObject(pages: UInt64) throws(Errno) -> CheckedUse {
+        let parts = objects!
+        guard let out = parts.sparesOut, Int(out.load()) < parts.spares.count else { throw .ENOMEM }
+        let ref = parts.spares[Int(out.load())]
+        out.store(out.load() + 1)
+        var context = Sleepable()
+        self[ref].withLock(&context) { state, _ in state.setPages(pages) }
+        return CheckedUse(self, ref)
+    }
+
+    public func sleep(
+        on object: borrowing ObjectCore<CheckedWorld>, _ context: inout Sleepable,
+        until isDone: (borrowing ObjectState<CheckedWorld>) -> Bool
+    ) {
+        if exec != nil { return sleepOnWaiters(of: object, &context, until: isDone) }
+        // No scheduler: the thread waits for the next change of a slot, and looks again.
+        let number = objects!.cores.indices.first { number in
+            withUnsafePointer(to: object) { $0 == UnsafePointer(objects!.cores[number]) }
+        }!
+        while true {
+            let before = objects!.changes[number].load(ordering: .acquiring)
+            if object.withLock(&context, { state, _ in isDone(state) }) { return }
+            objects!.changes[number].wait(ordering: .acquiring) { $0 != before }
+        }
+    }
 
     // MARK: Frames
 
-    private func change(_ frame: UInt32, _ from: CheckedFrame, _ to: CheckedFrame) {
+    func change(_ frame: UInt32, _ from: CheckedFrame, _ to: CheckedFrame) {
         let state = objects!.states[Int(frame)]
         let found = state.load()
         if found != from.rawValue { abandon("frame \(frame) is \(CheckedFrame(rawValue: found)!), expected \(from)") }
@@ -248,21 +296,49 @@ extension CheckedWorld: ObjectWorld {
         return frame
     }
     public func freeFrame(_ frame: UInt32) {
+        if spaces != nil { expectUnused(frame) }
         change(frame, .taken, .freed)
         objects!.contents[Int(frame)].store(0xdead)
     }
-    public func contents(_ frame: UInt32) -> UInt64 { objects!.contents[Int(frame)].load() }
-    public func write(_ frame: UInt32, _ value: UInt64) { objects!.contents[Int(frame)].store(value) }
+    public func contents(_ frame: UInt32) -> UInt64 {
+        expectTaken(frame)
+        return objects!.contents[Int(frame)].load()
+    }
+    public func write(_ frame: UInt32, _ value: UInt64) {
+        expectTaken(frame)
+        objects!.contents[Int(frame)].store(value)
+    }
+    private func expectTaken(_ frame: UInt32) {
+        // Without a step: whoever uses a frame does not read its record.
+        let state = objects!.states[Int(frame)].value
+        if state == CheckedFrame.free.rawValue || state == CheckedFrame.freed.rawValue {
+            abandon("frame \(frame) is used, and is free")
+        }
+    }
     public func zero(_ frame: UInt32) { write(frame, 0) }
     public func copy(_ from: UInt32, to: UInt32) { write(to, contents(from)) }
     public func enter(_ frame: UInt32, _ object: ObjectRef, page: UInt64) { change(frame, .taken, .object) }
     public func move(_ frame: UInt32, to object: ObjectRef, page: UInt64) { change(frame, .object, .object) }
     public func leave(_ frame: UInt32) -> Bool {
-        change(frame, .object, .taken)
-        return true
+        if spaces == nil {
+            change(frame, .object, .taken)
+            return true
+        }
+        // As the kernel's, under the list's lock: who clears a mapping holds the frame there.
+        var context = Sleepable()
+        return withMappingList(frame, &context) { _ in
+            if mappings(frame).first != 0 { abandon("frame \(frame) leaves its object while it is mapped") }
+            let isFree = spaces!.holds[Int(frame)].load() == 0
+            change(frame, .object, isFree ? .taken : .left)
+            return isFree
+        }
     }
     public func removeMappings(_ frame: UInt32, _ context: inout Sleepable) {
-        model.step("remove the mappings of frame \(frame)")
+        if spaces != nil {
+            removeAllMappings(frame, &context)
+        } else {
+            model.step("remove the mappings of frame \(frame)")
+        }
         objects!.removing.insert(model.currentThread())
     }
 
@@ -294,7 +370,7 @@ extension CheckedWorld: ObjectWorld {
             let state = peekFrame(frame)
             if state == .object && found[frame] != 1 { return "frame \(frame) is in \(found[frame]) slots" }
             if state != .object && found[frame] != 0 { return "frame \(frame) is in a slot, and is \(state)" }
-            if state == .taken { return "frame \(frame) is lost" }
+            if state == .taken || state == .left { return "frame \(frame) is lost" }
         }
         return nil
     }

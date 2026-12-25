@@ -57,6 +57,8 @@ struct HostWorld: ExecWorld {
     let state = ExecState()
     /// Memory objects, their frames and their ender: ObjectWorld.swift.
     let objects = HostObjects()
+    /// Page tables and lists of mappings: SpaceWorld.swift.
+    let spaces = HostSpaces()
 
     init() {
         let place = UnsafeMutablePointer<Lending<HostWorld>>.allocate(capacity: 1)

@@ -67,6 +67,7 @@ public func kernel_main(_ metadata: UInt64, _ kernelEnd: UInt64, _ imagePhysical
     testWalk(&context)
     testMemoryObjects(&context)
     testAddressSpaces(&context)
+    testFaults(seed: listed.number(of: "debug.kane.preempt_seed") ?? 0, &context)
     testPrograms(listed, &context)
     testUserEntry(listed, &context)
     testSecurity()

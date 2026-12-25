@@ -16,30 +16,29 @@ public struct UserExchange<Word: BitwiseCopyable & Equatable>: BitwiseCopyable {
     public let wasStored: Bool
 }
 
-/// The memory of the running thread's program. `AddressSpace` does not exist yet: these are to
-/// be its methods, and then `check` also that it is the running thread's.
-///
-/// Every call may fault and sleep. Nothing that a fault may need is held, which each checks,
-/// whether it faults or not.
-public struct RunningSpace: ~Copyable {
-    public init() {}
-
-    private func check() {
+// The memory of the running thread's program. Every call may fault and sleep. Nothing that a
+// fault may need is held, which each checks, whether it faults or not.
+extension AddressSpace {
+    func checkRunning() {
         let world = KernelWorld()
         let current = world.currentThread()
         precondition(current != .none, "a program's memory before there are threads")
         // Sound: the running thread's own.
         precondition(unsafe world.thread(current).pointee.user.root.load(ordering: .relaxed) != 0,
                      "a program's memory, without a program's")
+        precondition(AddressSpace.runningAddress() == place(), "another space than the thread's")
         precondition(!interrupts_masked(), "a program's memory with interrupts masked")
         precondition(world[current].pinCount.load(.relaxed) == 0, "a program's memory while pinned")
         precondition(heldLocks().allowsProgramMemory, "a program's memory under a lock that a fault may need")
     }
 
+    // It has locks and counts in it, so it is never moved, and this is where it is.
+    private borrowing func place() -> UInt { withUnsafePointer(to: self) { UInt(bitPattern: $0) } }
+
     /// Fills the first `from.count` bytes of `into`. `EFAULT`.
     public borrowing func copyIn(_ from: UserRange, into: inout MutableRawSpan,
                                  _ context: inout Sleepable) throws(Errno) {
-        check()
+        checkRunning()
         precondition(from.count <= into.byteCount, "a copy in that does not fit")
         let fault = into.withUnsafeMutableBytes { bytes -> UInt64 in
             if from.count == 0 { return 0 }
@@ -51,7 +50,7 @@ public struct RunningSpace: ~Copyable {
 
     /// Writes the first `to.count` of `bytes`, all of which there must be. `EFAULT`.
     public borrowing func copyOut(_ bytes: RawSpan, to: UserRange, _ context: inout Sleepable) throws(Errno) {
-        check()
+        checkRunning()
         precondition(to.count == bytes.byteCount, "a copy out of another length")
         let fault = bytes.withUnsafeBytes { bytes -> UInt64 in
             if to.count == 0 { return 0 }
@@ -65,7 +64,7 @@ public struct RunningSpace: ~Copyable {
     /// `ENAMETOOLONG` where `into` has no room for the zero, `EFAULT`.
     public borrowing func copyInString(_ from: UserInput, into: inout MutableRawSpan,
                                        _ context: inout Sleepable) throws(Errno) -> Int {
-        check()
+        checkRunning()
         let capacity = into.byteCount
         if capacity == 0 { throw .ENAMETOOLONG }
         let range = try UserRange(from.rawValue, atMost: capacity)
@@ -82,7 +81,7 @@ public struct RunningSpace: ~Copyable {
     /// C's structures of integers: never one with a `Bool` or an enumeration in it.
     public borrowing func read<T: BitwiseCopyable>(_: T.Type, _ from: UserInput,
                                                    _ context: inout Sleepable) throws(Errno) -> T {
-        check()
+        checkRunning()
         let range = try UserRange(from.rawValue, count: MemoryLayout<T>.size)
         // Sound: room for one T, all of which the copy writes before it is read.
         return try withUnsafeTemporaryAllocation(of: T.self, capacity: 1) { value throws(Errno) -> T in
@@ -97,7 +96,7 @@ public struct RunningSpace: ~Copyable {
 
     /// The address of one word, which must be aligned: it is read and written in one access.
     private func word(_ address: UInt, _ size: Int) throws(Errno) -> UInt64 {
-        check()
+        checkRunning()
         if address & UInt(size - 1) != 0 { throw .EFAULT }
         return UInt64(try UserRange(address, count: size).start)
     }

@@ -23,24 +23,6 @@ public func setSystemCallEntry(_ entry: @convention(thin) (inout Sleepable) -> V
     try systemCalls.start(SystemCalls(entry: entry))
 }
 
-private struct TestFaults {
-    let resolve: @convention(thin) (PageFault, inout Sleepable) -> FaultRefusal?
-}
-
-private let testFaults = Late<TestFaults>()
-
-/// The boot tests' stand-in for `resolveFault`, while there are no address spaces. Once.
-public func setFaultHookForTest(
-    _ resolve: @convention(thin) (PageFault, inout Sleepable) -> FaultRefusal?
-) throws(Errno) {
-    try testFaults.start(TestFaults(resolve: resolve))
-}
-
-private func makeGood(_ fault: PageFault, _ context: inout Sleepable) -> FaultRefusal? {
-    if testFaults.isStarted { return testFaults.value.resolve(fault, &context) }
-    return resolveFault(fault, &context)
-}
-
 /// What `arch` calls from here on for a program's traps and for the copies' faults.
 func startUserTraps() throws(Errno) {
     try userTrapHandlers.start(UserTrapHandlers(trap: programTrapped, interrupted: programInterrupted,
@@ -62,7 +44,7 @@ private func programTrapped(_ trap: Trap) {
             programDidTrap(trap, nil, &context)
         }
     case .page(let fault):
-        if let refusal = makeGood(fault, &context) { programDidTrap(trap, refusal, &context) }
+        if let refusal = resolveFault(fault, &context) { programDidTrap(trap, refusal, &context) }
     default:
         programDidTrap(trap, nil, &context)
     }
@@ -81,10 +63,10 @@ private func programInterrupted() {
 /// A copy faulted at a program's address. The copy was given a `Sleepable`, so its caller may
 /// sleep. Interrupts are masked, and were on where the fault was.
 private func copyFaulted(_ fault: PageFault) -> Bool {
-    // Sound: `RunningSpace` has checked that nothing is held that a fault may need.
+    // Sound: `AddressSpace`'s copies have checked that nothing is held that a fault may need.
     var context = unsafe Sleepable()
     enableInterrupts()
-    let refusal = makeGood(fault, &context)
+    let refusal = resolveFault(fault, &context)
     _ = interrupts_mask()
     return refusal == nil
 }

@@ -24,8 +24,6 @@ import KernelFoundation
 
 /// The pages of a model's space, and its frames.
 public let checkedSpacePages = 2
-private let checkedFrames = 2
-private let checkedRecords = 4
 
 final class SpaceParts {
     var cores: [UnsafeMutablePointer<SpaceCore<CheckedWorld>>] = []
@@ -43,6 +41,11 @@ final class SpaceParts {
     var down: ShootDown<CheckedWorld>?
     var states_: UnsafeMutablePointer<ShootDownCpu<CheckedWorld>>?
     var cpus = 0
+    /// The frames that the pages may name.
+    var frames = 2
+    var records_ = 4
+    /// By CPU: a bit, as in `cached`, where it may write.
+    var writable: [Ghost] = []
     /// By CPU: the number of the space whose root it has loaded, or 0.
     var current: [Ghost] = []
     /// By CPU: a bit for each page and frame that it may translate to.
@@ -59,6 +62,7 @@ final class SpaceParts {
         states_?.deinitialize(count: cpus)
         states_?.deallocate()
         (cores, entries, references, records, first, last, holds, states, current, cached) = ([], [], [], [], [], [], [], [], [], [])
+        writable = []
         recordsOut = nil
         lock = nil
         down = nil
@@ -84,19 +88,27 @@ private func entryOf(_ word: UInt64) -> SpaceEntry {
     }
 }
 
-private func translation(_ page: Int, _ entry: UInt64) -> UInt64 {
-    guard case .page(let frame, _, _) = entryOf(entry) else { return 0 }
-    return 1 << UInt64(page * checkedFrames + Int(frame))
-}
+extension SpaceParts {
+    func translation(_ page: Int, _ entry: UInt64) -> UInt64 {
+        guard case .page(let frame, _, _) = entryOf(entry) else { return 0 }
+        return 1 << UInt64(page * frames + Int(frame))
+    }
 
-private func translations(ofFrame frame: Int) -> UInt64 {
-    var bits: UInt64 = 0
-    for page in 0..<checkedSpacePages { bits |= 1 << UInt64(page * checkedFrames + frame) }
-    return bits
-}
+    /// `translation`, if it lets a CPU write.
+    func writing(_ page: Int, _ entry: UInt64) -> UInt64 {
+        guard case .page(_, let protection, _) = entryOf(entry), protection.contains(.write) else { return 0 }
+        return translation(page, entry)
+    }
 
-private func translations(ofPage page: Int) -> UInt64 {
-    (1 << UInt64(checkedFrames) - 1) << UInt64(page * checkedFrames)
+    func translations(ofFrame frame: Int) -> UInt64 {
+        var bits: UInt64 = 0
+        for page in 0..<checkedSpacePages { bits |= 1 << UInt64(page * frames + frame) }
+        return bits
+    }
+
+    func translations(ofPage page: Int) -> UInt64 {
+        (1 << UInt64(frames) - 1) << UInt64(page * frames)
+    }
 }
 
 /// The tables of one space: a word for each page.
@@ -144,14 +156,19 @@ extension SpaceParts {
     /// once, if it can still read it.
     func forget(_ cpu: Int, pages: Range<Int>?) {
         let number = Int(current[cpu].load())
-        var has = cached[cpu].load()
+        var has = cached[cpu].load(), may = writable[cpu].load()
         for page in 0..<checkedSpacePages where pages?.contains(page) ?? true {
             has &= ~translations(ofPage: page)
+            may &= ~translations(ofPage: page)
             if number != 0 {
-                for value in entries[number - 1][page].walkable(onCPU: cpu) { has |= translation(page, value) }
+                for value in entries[number - 1][page].walkable(onCPU: cpu) {
+                    has |= translation(page, value)
+                    may |= writing(page, value)
+                }
             }
         }
         cached[cpu].store(has)
+        writable[cpu].store(may)
     }
 
     func hasRoot(_ cpu: Int, _ root: UInt64) -> Bool { current[cpu].load() * 0x1000 == root }
@@ -163,20 +180,23 @@ extension CheckedWorld: SpaceWorld {
     // MARK: Making a model, in the setup closure
 
     /// `cpus` CPUs, and the kernel's shoot-down among them.
-    public func makeSpaces(cpus: Int) {
+    public func makeSpaces(cpus: Int, frames: Int = 2, records: Int = 4) {
+        precondition(frames * checkedSpacePages <= 64)
         let parts = SpaceParts()
         spaces = parts
         parts.cpus = cpus
+        parts.frames = frames
+        parts.records_ = records
         presets["cpus on#0"] = 1 << UInt64(cpus) - 1
         let states = UnsafeMutablePointer<ShootDownCpu<CheckedWorld>>.allocate(capacity: cpus)
         parts.states_ = states
         parts.down = ShootDown(self, states: states, count: cpus, second: 1, clock: { 0 })
         parts.lock = makeLock("mapping list", .mappingLists)
         parts.recordsOut = model.ghost()
-        for record in 0..<checkedRecords {
+        for record in 0..<records {
             parts.records.append((0..<4).map { model.plain("record \(record) word \($0)", 0) })
         }
-        for frame in 0..<checkedFrames {
+        for frame in 0..<frames {
             parts.first.append(model.plain("first of frame \(frame)", 0))
             parts.last.append(model.plain("last of frame \(frame)", 0))
             parts.holds.append(model.plain("holds of frame \(frame)", 0))
@@ -185,21 +205,25 @@ extension CheckedWorld: SpaceWorld {
         for cpu in 0..<cpus {
             parts.current.append(model.ghost())
             parts.cached.append(model.ghost())
+            parts.writable.append(model.ghost())
             _ = cpu
         }
     }
 
     /// A space in the middle of its life. `entries` are its pages that are mapped, readable,
-    /// to a frame, and `loadedOn` the CPUs that have its root.
-    public func addSpace(entries: [Int: Int] = [:], loadedOn: [Int] = []) -> SpaceRef {
+    /// to a frame, those in `written` writable too, and `loadedOn` the CPUs that have its
+    /// root.
+    public func addSpace(entries: [Int: Int] = [:], written: Set<Int> = [], loadedOn: [Int] = []) -> SpaceRef {
         let parts = spaces!
         let number = parts.cores.count + 1
         var words: [Check.Atomic<UInt64>] = []
-        var cached: UInt64 = 0
+        var cached: UInt64 = 0, may: UInt64 = 0
         for page in 0..<checkedSpacePages {
-            let initial = entries[page].map { word(.page(UInt32($0), .read, .normal)) } ?? 0
+            let rights: Protection = written.contains(page) ? .read.union(.write) : .read
+            let initial = entries[page].map { word(.page(UInt32($0), rights, .normal)) } ?? 0
             words.append(model.atomic("page \(page) of space \(number)", initial))
-            cached |= translation(page, initial)
+            cached |= parts.translation(page, initial)
+            may |= parts.writing(page, initial)
         }
         parts.entries.append(words)
         parts.references.append(model.ghost(1))
@@ -208,6 +232,7 @@ extension CheckedWorld: SpaceWorld {
             users |= 1 << UInt64(cpu)
             parts.current[cpu].store(UInt64(number))
             parts.cached[cpu].store(cached)
+            parts.writable[cpu].store(may)
         }
         // Its set of CPUs is the four words of this number.
         presets["space cpus#\((number - 1) * 4)"] = users
@@ -240,14 +265,15 @@ extension CheckedWorld: SpaceWorld {
     func stores(_ number: Int, _ page: Int, _ value: UInt64, _ entry: Check.Atomic<UInt64>) {
         let parts = spaces!
         entry.store(value, ordering: .releasing)
-        let new = translation(page, value)
+        let new = parts.translation(page, value)
         if new == 0 { return }
         for cpu in 0..<parts.cpus where parts.current[cpu].load() == UInt64(number) {
             let has = parts.cached[cpu].load()
-            if has & translations(ofPage: page) & ~new != 0 {
+            if has & parts.translations(ofPage: page) & ~new != 0 {
                 abandon("page \(page) of space \(number) gets a frame while CPU \(cpu) has it mapped to another")
             }
             parts.cached[cpu].store(has | new)
+            parts.writable[cpu].store(parts.writable[cpu].load() | parts.writing(page, value))
         }
     }
 
@@ -275,6 +301,7 @@ extension CheckedWorld: SpaceWorld {
         model.step("loads the kernel's root")
         parts.current[cpu].store(0)
         parts.cached[cpu].store(0)
+        parts.writable[cpu].store(0)
     }
 
     func addToSpace(_ word: Check.Atomic<UInt64>, _ bits: UInt64, _ ordering: UpdateOrdering) -> UInt64 {
@@ -337,7 +364,7 @@ extension CheckedWorld: SpaceWorld {
     public func takeRecord() -> UInt64 {
         let out = spaces!.recordsOut!
         let index = (~out.load()).trailingZeroBitCount
-        if index >= checkedRecords { return 0 }
+        if index >= spaces!.records_ { return 0 }
         out.store(out.load() | 1 << UInt64(index))
         return UInt64(index + 1) * 32
     }
@@ -357,8 +384,11 @@ extension CheckedWorld: SpaceWorld {
     ) -> R {
         withLock(spaces!.lock!, &context, body)
     }
+    /// With objects, the frames are theirs, and their states say what a frame is.
     private func live(_ frame: UInt32) {
-        if spaces!.states[Int(frame)].load() == 2 { abandon("frame \(frame) is used after it was freed") }
+        let isFree = objects == nil ? spaces!.states[Int(frame)].load() == 2
+            : objects!.states[Int(frame)].value == CheckedFrame.freed.rawValue
+        if isFree { abandon("frame \(frame) is used after it was freed") }
     }
     public func mappings(_ frame: UInt32) -> (first: UInt64, last: UInt64) {
         (spaces!.first[Int(frame)].load(), spaces!.last[Int(frame)].load())
@@ -384,17 +414,27 @@ extension CheckedWorld: SpaceWorld {
         let count = spaces!.holds[Int(frame)].load()
         if count == 0 { abandon("frame \(frame) has no hold to drop") }
         spaces!.holds[Int(frame)].store(count - 1)
+        if objects != nil { return count == 1 && objects!.states[Int(frame)].load() == CheckedFrame.left.rawValue }
         return count == 1 && spaces!.states[Int(frame)].load() == 1
     }
     public func freeHeldFrame(_ frame: UInt32) {
+        if objects != nil {
+            change(frame, .left, .taken)
+            freeFrame(frame)
+            return
+        }
+        expectUnused(frame)
+        spaces!.states[Int(frame)].store(2)
+    }
+    /// What must hold of a frame that is freed.
+    func expectUnused(_ frame: UInt32) {
         let parts = spaces!
         live(frame)
         if parts.first[Int(frame)].load() != 0 { abandon("frame \(frame) is freed while it is mapped") }
         if parts.holds[Int(frame)].load() != 0 { abandon("frame \(frame) is freed while it is held") }
-        for cpu in 0..<parts.cpus where parts.cached[cpu].load() & translations(ofFrame: Int(frame)) != 0 {
+        for cpu in 0..<parts.cpus where parts.cached[cpu].load() & parts.translations(ofFrame: Int(frame)) != 0 {
             model.expect(false, "frame \(frame) is freed while CPU \(cpu) has a translation of it")
         }
-        parts.states[Int(frame)].store(2)
     }
     /// What the frame's object does when it lets go of it, under the list's lock.
     public func leaveFrame(_ frame: UInt32) {
@@ -418,9 +458,15 @@ extension CheckedWorld: SpaceWorld {
     public func isTranslated(_ space: SpaceRef, page: Int, frame: Int) -> Bool {
         let parts = spaces!
         for cpu in 0..<parts.cpus where parts.current[cpu].load() == space.rawValue {
-            if parts.cached[cpu].load() & 1 << UInt64(page * checkedFrames + frame) != 0 { return true }
+            if parts.cached[cpu].load() & 1 << UInt64(page * parts.frames + frame) != 0 { return true }
         }
         return false
+    }
+    /// Whether this CPU may write `frame` through what it has translated of the page. For a
+    /// program's store, which is one step with this look: interrupts are masked around both.
+    public func mayWrite(page: Int, frame: Int) -> Bool {
+        let parts = spaces!
+        return parts.writable[model.currentCPU()].load() & 1 << UInt64(page * parts.frames + frame) != 0
     }
     public func peekFrameIsFree(_ frame: Int) -> Bool { spaces!.states[frame].value == 2 }
 
@@ -429,7 +475,7 @@ extension CheckedWorld: SpaceWorld {
     public func spacesAreWrong() -> String? {
         let parts = spaces!
         var listed = 0
-        for frame in 0..<checkedFrames {
+        for frame in 0..<parts.frames {
             if parts.holds[frame].value != 0 { return "frame \(frame) is still held" }
             var record = parts.first[frame].value
             while record != 0 {
@@ -446,7 +492,7 @@ extension CheckedWorld: SpaceWorld {
         for (number, words) in parts.entries.enumerated() {
             for (page, entry) in words.enumerated() {
                 if case .kept = entryOf(entry.value) { return "page \(page) of space \(number + 1) is left kept" }
-                if translation(page, entry.value) != 0 { mapped += 1 }
+                if parts.translation(page, entry.value) != 0 { mapped += 1 }
             }
         }
         if mapped != listed { return "\(mapped) mappings and \(listed) records" }

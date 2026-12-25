@@ -48,6 +48,16 @@ extension SpaceWorld {
         giveRecord(record)
     }
 
+    /// Whether the list has a record of this page. Under the list's lock.
+    func isLinked(_ frame: UInt32, _ space: SpaceRef, _ page: UInt64) -> Bool {
+        var record = mappings(frame).first
+        while record != 0 {
+            if load(record: record, RecordWord.space) == space.rawValue && load(record: record, RecordWord.page) == page { return true }
+            record = load(record: record, RecordWord.next)
+        }
+        return false
+    }
+
     private func countMappings(_ frame: UInt32) -> Int {
         var count = 0
         var record = mappings(frame).first
@@ -81,9 +91,19 @@ extension SpaceWorld {
             let isCleared = self[space: space].withLock(&context) { tables, spinning in
                 // Gone, or a number that another left there: its record is out already.
                 if tables.isEnded { return false }
-                guard case .page(let found, _, _) = tables.table.entry(page), found == frame else { return false }
-                takeOut(tables, space, page, frame, &spinning)
-                return true
+                switch tables.table.entry(page) {
+                case .page(let found, _, _) where found == frame:
+                    takeOut(tables, space, page, frame, &spinning)
+                    return true
+                case .kept(let found) where found == frame:
+                    // With its record in the list it is not valid yet, and goes at once.
+                    // Without, another clears it, and has a hold.
+                    if withMappingList(frame, &spinning, { _ in isLinked(frame, space, page) }) {
+                        dropPending(tables, space, page, frame, &spinning)
+                    }
+                    return false
+                default: return false
+                }
             }
             if isCleared {
                 shootDown(page, pages: 1, of: space, &context)

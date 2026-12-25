@@ -129,6 +129,9 @@ The handler has a `Sleepable` and holds nothing. `address`, `wanted`, and *from 
 - **The entry may be right already**, for this frame and with as many rights or more: another thread was first, or the CPU remembers an old one. All three can remember fewer rights than there are now, and riscv64 also that there was no entry. Drop what this CPU has cached for the page, and return. Never take rights away here.
 - **Executable pages**: on arm64 and riscv64 the instruction cache is made to agree with memory before the first executable entry of a frame. A bit in the frame's record says that it was done, and a write mapping clears it. Who writes to the frame through the direct map, such as `execve`, a debugger or a read from a disk, clears it too: that comes with *Faults and fork*. QEMU does not show it when this is missing.
 - Neighbours are not entered with a page, as stock does for reads. Without a claim on each it would break the rules above, and with claims it needs measuring: M6.
+- *Built*: nothing says when memory comes free, so a fault that waits looks again every 10 ms, and after 30 s asks `OutOfMemory`, which L5 has to supply. Until it does, a fault waits for ever.
+- *Built*: two threads that enter the same page from below share the entry that is not valid yet. The space counts its removals, and who makes the entry valid does so only if none has happened since. `removeAllMappings` takes out such entries too.
+- *Left for later*: who writes into a page that a program has mapped executable already, as a debugger does, must make the instruction cache agree itself. The bit counts only at the next entry.
 - **No memory**, whether for a frame, a node, a table page or a mapping record: give all back, wait, begin again. All of it is taken before anything is cleared. After three waits of 10 s, the largest process is killed, by stock's choice and with its message. A process that is ending does not wait: its fault is refused, which nobody can see.
 - **For somebody else** (`execve` filling a new space, `hold`, a debugger): steps 1 to 6. The frame is held and nothing is entered.
 
@@ -176,10 +179,11 @@ Then **one shoot-down** of the parent, and the map is given back. Not before: a 
 - The child's page table starts empty. Its first faults fill it. Stock copies it; whether that is worth it is measured in M6.
 - Memory held for I/O (`HeldPages`) during a fork is as on stock: what the device or the kernel writes goes to the page that was held, which after a write by the program may belong to the child. The manual warns of it.
 
-**Chains get shorter** when an object is the backing of one shadow and of nothing else: its count of uses is 1. A shell that forks in a loop would otherwise build a chain without end. Two things prevent that:
+**Chains get shorter** when an object is the backing of one shadow and of nothing else: its count of uses is 1. A shell that forks in a loop would otherwise build a chain without end. Three things prevent that:
 
 - **No shadow where none is needed**: step 2 of a fault. If the child has gone before the parent writes, the object is the parent's alone again.
 - **Collapse, at any depth.** The walk of step 4 tries it at each object whose backing has one use. With forks that overlap, the object at the top always shares its backing with the youngest child, and it is the ones below that must merge.
+- **A new shadow looks at the whole chain** (`shortenChain`), and collapses all that can be, with the map held exclusively. A walk alone is not enough, as was found while this was built: it stops where it finds its page. With no more pages written than there are children at once, what became single lay below every walk, and 10,000 forks made a chain of 10,000. A chain grows only by a new shadow, so this bounds it by what others still use. Stock collapses when a use ends instead, for which each object has a list of its shadows.
 
 *Collapse*, of a front and its back:
 
@@ -193,7 +197,7 @@ Then **one shoot-down** of the parent, and the map is given back. Not before: a 
 - Mappings of a moved page stay valid. They belong to the frame. A page that is freed must have none, or it is a panic: the rule for replacing saw to that.
 - A walker **drops** its `Use`, after the locks. If it was the last one, the ender ends the object, never the fault, which holds the map.
 - **A chain ends in a loop** in `giveBackLast`, not by one `deinit` calling the next: a chain of a thousand would overflow the stack.
-- **Bypass**, stock's second way (the front has every page itself, so the back is not needed, though others use it) is left out. A counter shows the longest chain, and a test fails above 8 for a shell that forks 10,000 times, one child after another, and with four that overlap.
+- **Bypass**, stock's second way (the front has every page itself, so the back is not needed, though others use it) is left out. A counter shows the longest chain, and a test fails above 8 for a shell that forks 10,000 times, one child after another, and with four that overlap, with few pages and with many.
 
 ## The page tables
 
@@ -315,7 +319,7 @@ A shoot-down and a wait happen under `map`, and under none of the others.
 | The map | `lib/maps`: `EntryMap`, for values that cannot be copied | |
 | Objects | `MemoryObject`, `PageIndex`, `Collapse`, taking pages out | Shared |
 | Tables | `ProgramTables`, `SpaceRoot`, `MappingLists`; shoot-down for one space; the root at a switch, as a function that `Switch` calls | Shared; `arch` |
-| Faults and fork | `Fault`, `ForkSpace`, `Hold` | All above, and `UserMemory` |
+| Faults and fork | `AddressSpace`, `ProgramSpace`, `ProgramMap`, `Fault`, `ForkSpace`, `Hold`; the models but for truncation. *Built* | All above, and `UserMemory` |
 | Calls | `contract/syscall/Memory.swift` | Faults |
 | Models | By someone who wrote none of it | |
 

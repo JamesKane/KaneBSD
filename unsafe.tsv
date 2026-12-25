@@ -42,6 +42,7 @@ core/mem/MemoryRuns.swift	9
 core/mem/PageIndex.swift	3
 core/mem/PageTableWalker.swift	4
 core/mem/ShootDown.swift	15
+core/mem/UserRoot.swift	4
 core/mem/Zone.swift	4
 foundation/Cell.swift	9
 foundation/Console.swift	10

@@ -9,7 +9,7 @@ import Synchronization
 public struct UserSide: ~Copyable {
     /// The area for the registers that the kernel does not use.
     public let registers = Atomic<UInt64>(0)
-    /// The root of the program's page table, as the CPU takes it.
+    /// The address of the `UserRoot` of the program's page tables.
     public let root = Atomic<UInt64>(0)
     /// Where its `AddressSpace` is. The `Use` that the thread's program has keeps it there.
     public let space = Atomic<UInt64>(0)

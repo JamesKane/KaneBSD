@@ -22,23 +22,6 @@ public enum Trap {
     case unknown(code: UInt64, value: UInt64)
 }
 
-public struct PageFault {
-    public enum Wanted: Sendable { case read, write, execute }
-
-    public let address: UInt64
-    public let wanted: Wanted
-    public let isFromUser: Bool
-    /// Whether there is a mapping, which forbids this. Nil: the CPU does not say.
-    public let isPresent: Bool?
-
-    public init(address: UInt64, wanted: Wanted, isFromUser: Bool, isPresent: Bool?) {
-        self.address = address
-        self.wanted = wanted
-        self.isFromUser = isFromUser
-        self.isPresent = isPresent
-    }
-}
-
 public struct InterruptSource {
     /// amd64: the vector. arm64: 0 for IRQ and 1 for FIQ. riscv64: the cause.
     public let vector: UInt32

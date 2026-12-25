@@ -74,6 +74,8 @@ enum Op {
     case fence(Strength)
     case plain(Int, UInt64?)
     case lock(Int)
+    /// Turns interrupts off and takes the lock.
+    case lockMasking(Int)
     case unlock(Int)
     case park
     case unpark(Int)
@@ -172,6 +174,7 @@ public final class Model {
     /// The view of the seq_cst fences and stores.
     var sequential: [UInt32] = []
     var failure: (kind: Failure, why: String)?
+    var isPruned = false
     /// The thread or handler whose code is running, as an index of `fibers`.
     var running = -1
     var exchanged = false
@@ -186,7 +189,7 @@ public final class Model {
         drop()
         atomicNames = []; cells = []; plains = []; ghosts = []; locks = []; threads = []; cpus = []; handlers = [:]
         hook = nil; ending = nil; apart = false
-        started = false; failure = nil; running = -1; trace = []
+        started = false; failure = nil; isPruned = false; running = -1; trace = []
         self.tracing = tracing
         setup(self)
         started = true
@@ -318,6 +321,26 @@ public final class Model {
         cores[cpu(running)].interruptsOn = true
     }
 
+    // MARK: Operations that are no step of their own
+    //
+    // With interrupts masked, a release, and turning interrupts on, only let others do more.
+    // Whatever another CPU can do before one, it can also do after it, and see no less. So
+    // they are done at once, as a part of the step before: no execution is lost, and there are
+    // far fewer states.
+
+    func release(_ lock: Int) {
+        if masked { _ = perform(.unlock(lock), running, 0) } else { _ = submit(.unlock(lock)) }
+    }
+
+    func unmask() {
+        precondition(running >= 0, "only a model's thread or handler may do this")
+        if running < threads.count, !cores[cpu(running)].interruptsOn, !fibers[running].inHook {
+            _ = perform(.mask(true), running, 0)
+        } else {
+            _ = submit(.mask(true))
+        }
+    }
+
     /// A plain access. It is a step of its own only where an interrupt could
     /// come before it. Elsewhere its place among other threads' steps does not
     /// matter: they are ordered with it, or it is a race whichever comes first.
@@ -414,7 +437,7 @@ public final class Model {
                 }
             }
             return result
-        case .lock(let lock):
+        case .lock(let lock), .lockMasking(let lock):
             return locks[lock].holder < 0 ? [0] : []
         case .park:
             return strands[sleeper(i)].permit != nil ? [0] : []
@@ -679,6 +702,9 @@ public final class Model {
             keepOrder(i)
             if tracing { note(i, "lock \(locks[lock].name)") }
             return 0
+        case .lockMasking(let lock):
+            _ = perform(.mask(false), i, 0)
+            return perform(.lock(lock), i, 0)
         case .unlock(let lock):
             if locks[lock].holder != i { fail(.misuse, "\(name(i)) unlocks \(locks[lock].name), which it does not hold") }
             locks[lock].holder = -1
@@ -818,7 +844,7 @@ public final class Model {
             let i = active(c)
             guard !fibers[i].done, let op = fibers[i].pending else { continue }
             switch op {
-            case .lock(let lock): blocked.append("\(name(i)) wants \(locks[lock].name), held by \(name(locks[lock].holder))")
+            case .lock(let lock), .lockMasking(let lock): blocked.append("\(name(i)) wants \(locks[lock].name), held by \(name(locks[lock].holder))")
             case .park: blocked.append("\(name(i)) is parked")
             case .wait(let cell, _, _): blocked.append("\(name(i)) waits on \(atomicNames[cell]), now \(latest(cell))")
             case .sleeping:
@@ -851,7 +877,11 @@ public final class Model {
         add(cells)
         add(sequential)
         add(ghosts)
-        for plain in plains { add(plain.value); add(plain.writer); add(plain.written); add(plain.reads) }
+        // A variable that nobody has used is in every state as it was made, and there may be
+        // many: the lists of a run queue.
+        for (index, plain) in plains.enumerated() where plain.writer >= 0 || plain.reads.contains(where: { $0 != 0 }) {
+            add(index); add(plain.value); add(plain.writer); add(plain.written); add(plain.reads)
+        }
         for lock in locks { add(lock.holder); add(lock.view) }
         for core in cores {
             add(core.observers); add(core.interruptsOn); add(core.inHandler); add(core.spontaneous)

@@ -32,6 +32,8 @@ public struct Report: Sendable, CustomStringConvertible {
     public var executions = 0
     /// Executions that reached the end.
     public var finals = 0
+    /// Executions that the model cut off: see `Model.prune`.
+    public var pruned = 0
     public var failure: Failure?
     public var why = ""
     /// The operations of a failing execution, in order.
@@ -47,20 +49,30 @@ public struct Report: Sendable, CustomStringConvertible {
 
 public enum Checker {
     /// The search for a shorter failing execution gives up after this many.
-    private static let shortest = 300_000
+    public static let shortest = 300_000
     /// How often the memory is looked at, in executions.
     private static let glance = 256
 
     /// Runs every execution of the model that `setup` makes. `setup` is called
-    /// anew for each one. `maxMemory` is in bytes and for the whole process, with the
-    /// models that run beside this one: a search must not take the computer down.
+    /// anew for each one. A failure is looked for again, breadth first, over at most
+    /// `shorten` paths, so that its trace is short: each path is replayed, so for a model
+    /// with long executions this is most of the time, and 0 does without it. `maxMemory` is in
+    /// bytes and for the whole process, with the models that run beside this one: a search
+    /// must not take the computer down.
+    ///
+    /// `preemptions` bounds the search, for a model that is too large to search whole: how
+    /// often an execution may leave a CPU that could go on for another one. Taking an
+    /// interrupt, and leaving a CPU that waits or has ended, are free. Every execution
+    /// within the bound is run, and no other. No shorter failing one is then looked for.
     public static func check(_ name: String, plant: Plant = Plant(), maxDepth: Int = 500,
-                             maxStates: Int = 3_000_000, maxMemory: UInt64 = 4 << 30,
+                             maxStates: Int = 3_000_000, shorten: Int = shortest,
+                             maxMemory: UInt64 = 4 << 30, preemptions: Int? = nil,
                              _ setup: (Model) -> Void) -> Report {
         let model = Model(plant)
         defer { model.stop() }
         var result = Report(name: name)
-        var visited = Set<Fingerprint>()
+        // Each state with the fewest preemptions that it was reached with.
+        var visited: [Fingerprint: Int] = [:]
         var path: [(choice: Int, count: Int)] = []
         var failed: [Int]?
 
@@ -71,13 +83,25 @@ public enum Checker {
                 model.fail(.tooLarge, "more than \(maxMemory >> 20) MB of memory after \(result.executions) executions")
             }
             var depth = 0
+            var bound = Bound(preemptions)
             while model.failure == nil {
-                if depth >= path.count, !visited.insert(model.fingerprint()).inserted { break }
+                // Before the state is remembered: another way to it may not be cut off.
+                if model.isPruned {
+                    result.pruned += 1
+                    break
+                }
+                if depth >= path.count {
+                    var state = model.fingerprint()
+                    // What the bound allows from here depends on the CPU that went last.
+                    if bound.limit != nil { state.a = state.a &* 31 &+ bound.last }
+                    if let before = visited[state], before <= bound.used { break }
+                    visited[state] = bound.used
+                }
                 if visited.count > maxStates {
                     model.fail(.tooLarge, "more than \(maxStates) states")
                     break
                 }
-                let actions = model.actions()
+                let actions = bound.allowed(model.actions())
                 if actions.isEmpty {
                     model.finish()
                     if model.failure == nil { result.finals += 1 }
@@ -88,6 +112,7 @@ public enum Checker {
                     break
                 }
                 if depth == path.count { path.append((0, actions.count)) }
+                bound.take(actions[path[depth].choice], of: actions)
                 model.apply(actions[path[depth].choice])
                 depth += 1
             }
@@ -103,14 +128,16 @@ public enum Checker {
         result.states = visited.count
 
         if var failed {
-            if result.failure != .tooDeep, result.failure != .tooLarge,
-               let shorter = search(model, setup, below: failed.count, maxMemory) {
+            if preemptions == nil, result.failure != .tooDeep, result.failure != .tooLarge,
+               let shorter = search(model, setup, below: failed.count, paths: shorten, maxMemory) {
                 failed = shorter
             }
             // Once more, writing it down. The shortest failure may be another one.
             model.start(tracing: true, setup)
+            var bound = Bound(preemptions)
             for choice in failed {
-                let actions = model.actions()
+                let actions = bound.allowed(model.actions())
+                bound.take(actions[choice], of: actions)
                 model.apply(actions[choice])
             }
             if model.failure == nil, model.actions().isEmpty { model.finish() }
@@ -123,13 +150,36 @@ public enum Checker {
         return result
     }
 
+    /// How far one execution is within the bound on preemptions.
+    private struct Bound {
+        let limit: Int?
+        var used = 0
+        /// The CPU that acted last.
+        var last = -1
+
+        init(_ limit: Int?) { self.limit = limit }
+
+        private func goesOn(_ actions: [Action]) -> Bool { actions.contains { $0.cpu == last && !$0.interrupt } }
+
+        func allowed(_ actions: [Action]) -> [Action] {
+            guard let limit, used >= limit, goesOn(actions) else { return actions }
+            return actions.filter { $0.cpu == last }
+        }
+
+        mutating func take(_ action: Action, of actions: [Action]) {
+            if limit == nil { return }
+            if action.cpu != last, goesOn(actions) { used += 1 }
+            last = action.cpu
+        }
+    }
+
     /// Breadth first, so the first failure found has the fewest steps.
-    private static func search(_ model: Model, _ setup: (Model) -> Void, below length: Int,
+    private static func search(_ model: Model, _ setup: (Model) -> Void, below length: Int, paths: Int,
                                _ maxMemory: UInt64) -> [Int]? {
         var queue: [[Int]] = [[]]
         var next = 0
         var visited = Set<Fingerprint>()
-        while next < queue.count, queue.count < shortest {
+        while next < queue.count, queue.count < paths {
             let path = queue[next]
             queue[next] = []
             next += 1
@@ -140,6 +190,7 @@ public enum Checker {
                 model.apply(actions[choice])
             }
             if model.failure != nil { return path }
+            if model.isPruned { continue }
             if !visited.insert(model.fingerprint()).inserted { continue }
             let actions = model.actions()
             if actions.isEmpty {

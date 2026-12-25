@@ -4,7 +4,8 @@
 // tests do not need the kernel.
 import PackageDescription
 
-let fibers: SwiftSetting = .unsafeFlags(["-enforce-exclusivity=unchecked"])
+// Optimised in debug builds too, as `Check` is: a model replays its code for every state.
+let fibers: SwiftSetting = .unsafeFlags(["-enforce-exclusivity=unchecked", "-O"])
 
 let package = Package(
     name: "models",

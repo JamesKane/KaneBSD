@@ -21,13 +21,26 @@ public final class CheckedWorld: World {
     var magazines: Magazines?
     /// Set by `makeExec`: CheckedExec.swift.
     var exec: ExecParts?
+    /// The lock of a CPU's timers is then no lock and no step: only that CPU may take it, with
+    /// interrupts masked, so no other can tell. Another that takes it fails the execution.
+    /// For the models of `threads` that stop and arm no timer from afar.
+    public var timersAreLocal = false
+    /// The model binds every thread to a CPU, which `makeThread` then insists on. So an idle
+    /// CPU finds nothing to take, and its look at another's queue is no step and sees 0; and
+    /// nothing is placed by which CPU is idle, so that word is no point where others act.
+    /// What this gives up is only what those looks would order.
+    public var allAreBound = false
+    /// An execution is cut off (`Model.prune`) when an idle CPU takes a thread from another's
+    /// queue more often than this. Two idle CPUs may take one thread from each other for ever,
+    /// each before the other has run it: an unfair schedule, and no end to it.
+    public var takings = Int.max
     /// Set before the code under test is made.
     public var remoteInvalidation = RemoteInvalidation.interrupts
     /// Initial values of words and plain variables that are not those that the code under
     /// test asks for, by name and by how many of that name were made before: "full#0". So a
     /// model can begin in the middle.
     public var presets: [String: UInt64] = [:]
-    private var made: [String: Int] = [:]
+    var made: [String: Int] = [:]
 
     // What the planted bugs keep. All of it follows from what a thread has done, so it is
     // part of the state without being a location.
@@ -67,12 +80,16 @@ public final class CheckedWorld: World {
         case request
         case loaded
         case magazineList
+        /// A word of `threads`: CheckedExec.swift.
+        case exec(ExecRole)
     }
 
     public struct Word: AtomicWord, ~Copyable {
         unowned let world: CheckedWorld
-        /// Nil: nothing ever changes it from 0, so reading it is no step.
+        /// Nil: nothing ever changes it from 0, so reading it is no step; or the word is `quiet`.
         let atomic: Check.Atomic<UInt64>?
+        /// A word that no two CPUs race for: its use is no step (CheckedExec.swift).
+        var quiet: Ghost?
         let role: Role
         private let place = Place()
         init(_ world: CheckedWorld, _ atomic: Check.Atomic<UInt64>?, _ role: Role) {
@@ -81,11 +98,17 @@ public final class CheckedWorld: World {
             self.role = role
         }
         /// For the model's last check only.
-        public var value: UInt64 { atomic?.value ?? 0 }
+        public var value: UInt64 { quiet?.value ?? atomic?.value ?? 0 }
 
-        public func load(_ order: LoadOrder) -> UInt64 { atomic?.load(ordering: order.checked) ?? 0 }
+        public func load(_ order: LoadOrder) -> UInt64 {
+            if let quiet { return quiet.load() }
+            if case .exec(let role) = role { return world.load(role, atomic!, order) }
+            return atomic?.load(ordering: order.checked) ?? 0
+        }
         public func store(_ value: UInt64, _ order: StoreOrder) {
+            if let quiet { return quiet.store(value) }
             guard let atomic else { return precondition(value == 0, "a constant word is stored to") }
+            if case .exec(let role) = role { return world.store(role, atomic, value, order) }
             if role == .remaining, world.model.mutated("the bit set before the request") {
                 let ordering = order.checked
                 world.hold { atomic.store(value, ordering: ordering) }
@@ -106,9 +129,19 @@ public final class CheckedWorld: World {
             return old
         }
         public func add(_ value: UInt64, _ order: UpdateOrder) -> UInt64 {
-            atomic!.wrappingAdd(value, ordering: order.checked).oldValue
+            if let quiet {
+                let old = quiet.load()
+                quiet.store(old &+ value)
+                return old
+            }
+            return atomic!.wrappingAdd(value, ordering: order.checked).oldValue
         }
         public func subtract(_ value: UInt64, _ order: UpdateOrder) -> UInt64 {
+            if let quiet {
+                let old = quiet.load()
+                quiet.store(old &- value)
+                return old
+            }
             let old = atomic!.wrappingSubtract(value, ordering: order.checked).oldValue
             if role == .remaining { world.invalidateWhatWasDeferred() }
             return old
@@ -136,8 +169,10 @@ public final class CheckedWorld: World {
             atomic!.bitwiseAnd(bits, ordering: order.checked).oldValue
         }
         public func compareExchange(_ expected: UInt64, _ value: UInt64, _ order: UpdateOrder) -> Bool {
-            atomic!.compareExchange(expected: expected, desired: value, successOrdering: order.checked, failureOrdering: .relaxed)
-                .exchanged
+            let exchanged = atomic!.compareExchange(expected: expected, desired: value, successOrdering: order.checked,
+                                                    failureOrdering: .relaxed).exchanged
+            if case .exec(let role) = role { return world.compared(role, expected, exchanged) }
+            return exchanged
         }
     }
 
@@ -157,6 +192,7 @@ public final class CheckedWorld: World {
             switch role {
             case .request: world.loadedRequest()
             case .loaded: return world.magazines?.loaded(value) ?? value
+            case .exec(let role): return world.loaded(role, value)
             default: break
             }
             return value
@@ -171,6 +207,7 @@ public final class CheckedWorld: World {
                     return
                 }
             case .loaded: world.magazines?.storedLoaded()
+            case .exec(let role): world.storing(role, value)
             default: break
             }
             plain.store(value)
@@ -178,10 +215,19 @@ public final class CheckedWorld: World {
         }
     }
 
+    /// Which lock of `threads` it is, for the checks that are made as it is released.
+    enum LockKind: Equatable {
+        case other
+        case runQueue(Int)
+        case timers(Int)
+        case lending
+    }
+
     public struct Lock: ~Copyable {
         let lock: Check.Lock
+        let kind: LockKind
         private let place = Place()
-        init(_ lock: Check.Lock) { self.lock = lock }
+        init(_ lock: Check.Lock, _ kind: LockKind) { (self.lock, self.kind) = (lock, kind) }
     }
 
     private func next(_ name: StaticString) -> (name: String, number: Int) {
@@ -205,8 +251,15 @@ public final class CheckedWorld: World {
             default: break
             }
         }
-        let initial = presets["\(name)#\(number)"] ?? value
-        return Word(self, isConstant ? nil : model.atomic("\(name) \(number)", initial), role)
+        let initial = presets.isEmpty ? value : presets["\(name)#\(number)"] ?? value
+        if let exec, let quiet = exec.quiet(name, number, initial, model, allBound: allAreBound) {
+            var word = Word(self, nil, .ordinary)
+            word.quiet = quiet
+            return word
+        }
+        let atomic = isConstant ? nil : model.atomic("\(name) \(number)", initial)
+        if let atomic, let found = exec?.made(word: atomic, name, number) { role = .exec(found) }
+        return Word(self, atomic, role)
     }
     public func makePlain(_ name: StaticString, _ value: UInt64) -> Plain {
         let (name, number) = next(name)
@@ -216,17 +269,56 @@ public final class CheckedWorld: World {
         case "full", "empty": .magazineList
         default: .ordinary
         }
-        return Plain(self, model.plain("\(name) \(number)", presets["\(name)#\(number)"] ?? value), role)
+        let plain = model.plain("\(name) \(number)", presets["\(name)#\(number)"] ?? value)
+        if let found = exec?.made(plain: plain, name, number) { return Plain(self, plain, .exec(found)) }
+        return Plain(self, plain, role)
     }
-    public func makeLock(_ name: StaticString, _ rank: LockRank) -> Lock { Lock(model.lock("\(name)")) }
+    public func makeLock(_ name: StaticString, _ rank: LockRank) -> Lock {
+        let (name, number) = next(name)
+        let kind: LockKind = switch name {
+        case "run queue": .runQueue(number)
+        case "timers": .timers(number)
+        case "lending": .lending
+        default: .other
+        }
+        return Lock(model.lock("\(name) \(number)"), kind)
+    }
 
     public func withLock<C: Context & ~Copyable, R>(_ lock: borrowing Lock, _ context: inout C, _ body: (inout Spinning) -> R) -> R {
+        let wereOn = take(lock)
+        let result = hold(lock, body)
+        model.restoreInterrupts(wereOn)
+        return result
+    }
+
+    /// Masks interrupts and takes the lock. Returns whether they were on.
+    func take(_ lock: borrowing Lock) -> Bool {
+        // One step for the models of `threads`, which have no wait for an interrupt under a
+        // lock. Those of `kernel-memory` do, so theirs are two.
+        if exec != nil {
+            guard case .timers(let cpu) = lock.kind, timersAreLocal else { return lock.lock.lockMasking() }
+            let wereOn = model.disableInterrupts()
+            model.expect(model.currentCPU() == cpu, "the timers of CPU \(cpu) are not local")
+            return wereOn
+        }
         let wereOn = model.disableInterrupts()
         lock.lock.lock()
+        return wereOn
+    }
+
+    /// With the lock taken: runs `body` and releases it.
+    func hold<R>(_ lock: borrowing Lock, _ body: (inout Spinning) -> R) -> R {
+        let thread = exec == nil ? 0 : model.currentThread()
+        if exec != nil { exec!.held[thread, default: []].append(lock.kind) }
         var spinning = Spinning()
         let result = body(&spinning)
+        if exec != nil {
+            // Before the release: a failure here ends the execution at it.
+            releasing(lock.kind)
+            exec!.held[thread]!.removeLast()
+        }
+        if case .timers = lock.kind, timersAreLocal, exec != nil { return result }
         lock.lock.unlock()
-        model.restoreInterrupts(wereOn)
         return result
     }
 
@@ -277,6 +369,7 @@ public final class CheckedWorld: World {
         if let wereOn { model.restoreInterrupts(wereOn) }
     }
     public func fence() {
+        if exec != nil { exec!.fenced.insert(model.currentThread()) }
         // Planted: the first fence of a shoot-down, which is the pinned one, is left out.
         if isPinned(model.currentThread()), model.mutated("no first fence") { return }
         model.fence(.sequentiallyConsistent)
@@ -284,6 +377,8 @@ public final class CheckedWorld: World {
     public func interrupt(_ cpu: Int, _ kind: InterCpu) {
         if kind == .shootDown, model.mutated("the interrupt before the bit") { return }
         send(cpu)
+        // In the same step as the send, so the handler that it brings finds it.
+        if let asked = exec?.asked(cpu) { asked.store(asked.load() | UInt64(kind.rawValue)) }
     }
 
     /// An interrupt to a CPU that cannot take it yet is lost.

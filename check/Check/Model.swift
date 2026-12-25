@@ -226,7 +226,21 @@ public struct Lock {
     let index: Int
 
     public func lock() { _ = model.submit(.lock(index)) }
-    public func unlock() { _ = model.submit(.unlock(index)) }
+    public func unlock() { model.release(index) }
+
+    /// Turns interrupts off and takes the lock, as one step, and returns whether they were on:
+    /// for `restoreInterrupts`. An interrupt may come while it waits for the lock, as if it had
+    /// come before they were turned off. So a model that looks for a deadlock between a lock
+    /// and a masked CPU uses `disableInterrupts` and `lock`.
+    public func lockMasking() -> Bool {
+        if model.masked {
+            model.observe(0)
+            lock()
+            return false
+        }
+        _ = model.submit(.lockMasking(index))
+        return true
+    }
 
     public func withLock<R>(_ body: () -> R) -> R {
         lock()
@@ -344,7 +358,7 @@ extension Model {
         }
         return submit(.mask(false)) != 0
     }
-    public func enableInterrupts() { _ = submit(.mask(true)) }
+    public func enableInterrupts() { unmask() }
     public func restoreInterrupts(_ wereOn: Bool) { if wereOn { enableInterrupts() } else { disableInterrupts() } }
 
     public func withInterruptsOff<R>(_ body: () -> R) -> R {

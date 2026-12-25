@@ -53,7 +53,7 @@ private func timerAndChoice(_ model: Model) {
         model.expect(world.now() == 10, "too early")
     }
     world.makeCPU(first: thread)
-    timer = world.makeTimer()
+    timer = world.makeTimer(home: 0)
     model.interrupt(onCPU: 0) {
         if world.timerFires() {
             var context = InInterrupt()

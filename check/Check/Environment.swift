@@ -17,6 +17,19 @@ public struct Ghost {
     }
 
     public func store(_ value: UInt64) { model.ghosts[index] = value }
+
+    /// For the final check, and for a world's own checks: what a thread is not told.
+    public var value: UInt64 { model.ghosts[index] }
+}
+
+extension Model {
+    /// Ends this execution here, without a failure: the model does not follow it further. So
+    /// the model is bounded by that, and says by what. From a thread or handler, which does
+    /// not go on. What the cut-off part held is not looked at.
+    public func prune() {
+        isPruned = true
+        step("pruned")
+    }
 }
 
 extension Atomic {

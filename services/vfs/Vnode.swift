@@ -11,7 +11,8 @@ import Synchronization
 public struct Vnode: ~Copyable, Used, GroupLocked {
     public let references = RefCount()
     public let uses = UseCount()
-    public let kind: VnodeKind
+    /// Set once, with the node, before anybody else finds the vnode.
+    private let kindWord = Atomic<UInt8>(VnodeKind.file.rawValue)
     public let mount: Ref<Mount>
     /// The inode number, or what stands for it.
     public let id: UInt64
@@ -21,12 +22,16 @@ public struct Vnode: ~Copyable, Used, GroupLocked {
     private let isLastUseDue = Atomic<UInt64>(0)
     let life = SpinLock(Life())
 
-    init(_ made: consuming MadeVnode, _ mount: consuming Ref<Mount>, id: UInt64, _ lock: consuming Ref<GroupLock>) {
-        kind = made.kind
+    /// Without a node: *making*.
+    init(_ mount: consuming Ref<Mount>, id: UInt64, _ lock: consuming Ref<GroupLock>) {
         self.mount = mount
         self.id = id
-        guarded = Guarded(made.takeNode(), lock)
+        guarded = Guarded(lock)
     }
+
+    // Relaxed: the table's lock, under which the vnode is found, comes after the store.
+    public var kind: VnodeKind { VnodeKind(rawValue: kindWord.load(ordering: .relaxed))! }
+    func setKind(_ kind: VnodeKind) { kindWord.store(kind.rawValue, ordering: .relaxed) }
 
     /// Relaxed: whoever has the last use sees what was stored before the others went.
     var needsLastUse: Bool { isLastUseDue.load(ordering: .relaxed) != 0 }
@@ -38,10 +43,9 @@ public struct Vnode: ~Copyable, Used, GroupLocked {
         held.vnode.isLastUseDue.store(isDue ? 1 : 0, ordering: .relaxed)
     }
 
-    /// The job "Life and mounts" writes it.
     public static func giveBackLast(_ vnode: consuming Ref<Vnode>, _ context: inout Sleepable) {
-        _ = vnode.leak()
-        panic("the end of a vnode is not built")
+        let mount = vnode.object.mount.share()
+        mount.object.giveBackLast(vnode, .here, &context)
     }
 
     // For filesystems, which lock vnodes of their own. Nil when the vnode is dead. A panic for
@@ -78,8 +82,16 @@ public struct Vnode: ~Copyable, Used, GroupLocked {
     }
 }
 
-/// What may change of a vnode without its lock. The stages come with "Life and mounts".
+/// What may change of a vnode without its lock.
 struct Life: ~Copyable {
+    /// This and what follows, down to `nextPutOff`, only under the lock of the mount's table.
+    var stage = Stage.making
+    var isCondemned = false
+    /// The next of the same bucket of the table, and when this one was entered.
+    var next: Ref<Vnode>? = nil
+    var serial: UInt64 = 0
+    /// The next of those whose last use was put off.
+    var nextPutOff: Ref<Vnode>? = nil
     /// What is mounted on this directory.
     var covering: Ref<Mount>? = nil
     /// How many have it open for writing, and how many run it. Never both.

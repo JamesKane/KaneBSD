@@ -9,13 +9,15 @@ let fibers: SwiftSetting = .unsafeFlags(["-enforce-exclusivity=unchecked", "-O"]
 
 let package = Package(
     name: "models",
-    dependencies: [.package(path: ".."), .package(path: "../../core"), .package(path: "../../foundation"), .package(path: "../../arch")],
+    dependencies: [.package(path: ".."), .package(path: "../../core"), .package(path: "../../foundation"), .package(path: "../../arch"),
+        .package(path: "../../services/vfs")],
     targets: [
         .target(name: "CheckedWorld", dependencies: [
             .product(name: "Check", package: "check"), .product(name: "Core", package: "core"),
             .product(name: "Arch", package: "arch"), .product(name: "KernelFoundation", package: "foundation"),
         ], path: "World", swiftSettings: [fibers]),
-        .testTarget(name: "ModelTests", dependencies: ["CheckedWorld"], path: "Tests/ModelTests", swiftSettings: [fibers]),
+        .testTarget(name: "ModelTests", dependencies: ["CheckedWorld", .product(name: "Vfs", package: "vfs")], path: "Tests/ModelTests",
+                    swiftSettings: [fibers, .enableExperimentalFeature("Lifetimes")]),
     ],
     swiftLanguageModes: [.v5]
 )

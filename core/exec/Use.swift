@@ -24,6 +24,12 @@ public struct UseCount: ~Copyable {
     // Acquiring: whoever finds that it has the only one sees what the others did.
     public var value: UInt32 { count.load(ordering: .acquiring) }
 
+    /// The newest count, which `value` need not be while others give theirs back without a
+    /// lock. Whoever reads it also sees what they did before. For who holds the object's lock
+    /// and decides by the exact number.
+    // An add of nothing: a load may read an older value, an update may not.
+    public var newest: UInt32 { count.wrappingAdd(0, ordering: .acquiring).oldValue }
+
     /// The caller has a use, or holds the object's lock.
     func add() {
         // Relaxed: as in `RefCount`. From 0, the object's lock orders it.
@@ -32,7 +38,8 @@ public struct UseCount: ~Copyable {
     }
 
     /// Gives one back if there is another. False: the caller's was the last, and still counts.
-    func giveBackUnlessLast() -> Bool {
+    /// `Use` does it, and an object may, under its lock, for a use that it has taken over.
+    public func giveBackUnlessLast() -> Bool {
         var old = count.load(ordering: .relaxed)
         while old > 1 {
             // The object leaks, and is never ended while in use.
@@ -288,6 +295,12 @@ public func startEnder(_ context: inout Sleepable) throws(Errno) {
     guard let nothing = Ref(Ending.Nothing()) else { throw .ENOMEM }
     let thread = try spawn(Ending.self, nothing, "ender", priority: 88, &context)
     _ = consume thread
+}
+
+/// Whether the running thread is the ender, which must not wait for what others hold.
+public func isOnEnder() -> Bool {
+    // Relaxed: the ender would see its own store.
+    ender.value.thread.load(ordering: .relaxed) == KernelWorld().currentThread().rawValue
 }
 
 /// Returns when everything that was dropped before is ended. The caller holds nothing that an

@@ -37,6 +37,12 @@ public struct Guarded: ~Copyable {
         locks = SpinLock(Locks(current: lock, next: nil))
     }
 
+    /// Without content, which whoever makes the object puts in under the lock.
+    public init(_ lock: consuming Ref<GroupLock>) {
+        content = Atomic(0)
+        locks = SpinLock(Locks(current: lock, next: nil))
+    }
+
     deinit {
         let address = content.load(ordering: .relaxed)
         // Sound: from `leak`, and nobody has it any more.
@@ -158,6 +164,12 @@ extension Held where Kind == UnknownContent, Object: ~Copyable {
         let address = object.guarded.content.exchange(0, ordering: .relaxed)
         // Sound: from `leak`, and taken out for good.
         return address == 0 ? nil : unsafe Erased(adopting: address)
+    }
+
+    /// Fills an object that is empty, which whoever makes it does before anybody can find it.
+    public mutating func putContent(_ content: consuming Erased) {
+        precondition(hold != 0 && isEmpty, "content is put where it cannot be")
+        object.guarded.content.store(content.leak(), ordering: .relaxed)
     }
 
     // From the end of this hold on the object has another lock: not before, since whoever

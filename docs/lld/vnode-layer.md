@@ -57,14 +57,14 @@ public struct Vnode: ~Copyable, Used {
 | *reclaiming* | Its filesystem writes back what is left and frees the node. Whoever looks for the number waits, and then makes a new one | Who reclaims. It leaves the table as it becomes *dead* |
 | *dead* | It has no node. It may still have uses: open files after a forced unmount or `revoke` | The last `Ref` |
 
-- **All moves are made under the lock of the mount's table**, rank 28. `life`, rank 30, is taken inside it. So finding, using and reclaiming cannot cross. **This state machine is lib code**, generic over the world that the checker supplies, as [11](../design/11-storage.md) wants and `SharedLock`'s steps are already.
+- **All moves are made under the lock of the mount's table**, rank 28. `life`, rank 30, is taken inside it. So finding, using and reclaiming cannot cross. **This state machine is generic over the world that the checker supplies**, as [11](../design/11-storage.md) wants and `SharedLock`'s steps are already. *Built* in `services/vfs/Life.swift` and `Gates.swift`, not in `lib/`: it sleeps, and that is `core`'s.
 - **`Use<Vnode>`** keeps it active. **`Ref<Vnode>`** keeps only its memory: the table has one, and does not count as a user. This is stock's use count and hold count, as two types.
 - **The last use.** `Use` gives back all but the last by itself. The last one is given back **under the table's lock**, by the vnode's own code, so the count and the stage change in one step:
-  1. If the vnode is *reclaiming* or *dead*, the count goes to 0 and nothing else changes. If `needsLastUse(node)` says no, the count goes to 0 and the stage to *cached*. The node's address is cleared under this lock and the node freed after it, so the look is safe.
+  1. If the vnode is *reclaiming* or *dead*, the count goes to 0 and nothing else changes. If `needsLastUse(node)` says no, the count goes to 0 and the stage to *cached*. The answer was noted at the end of the last hold of the vnode's lock, so nobody looks at the node. Others give back their uses without the table's lock, so **"give back unless it is the last" is one step**, and the answer is read only **after an acquiring read of the newest count**. Otherwise the last one could miss what another wrote. The checker found both.
   2. Otherwise the use stays, and `lastUse` runs under the exclusive lock, in the write section's second class. `lookAgain` does it again.
   3. It says *keep*: back to 1, where the answer should now be no. It says *reclaim*: if the count is still 1 and the stage still *active*, the vnode is reclaimed at once, so that the free inode number finds no old vnode. If it is *reclaiming* already, a `kill` waits for our lock and does the rest: only give the use back.
 - If a new use came meanwhile, step 3 only gives one back. `lastUse` may therefore run more than once for a file, and must not mind. `needsLastUse` stays true for a file without links, so that it is never kept as *cached*.
-- **When it is put off**: `Use.end` looks at the [list of what this thread holds](syscall-path.md#waiting-signals-and-restarts). If there is any lock that sleeps, such as a vnode's or an address space's, or the write section is closed, the use goes to the *vnode ender*, a thread of its own, apart from the [other ender](address-spaces.md#uses). That thread waits for no lock and no write section: what it cannot have, it tries again after 100 ms. Each mount has its own list of these. Who takes one off marks it as in progress, and unmount, which works on the list too, waits for those.
+- **When it is put off**: `Use.end` looks at the [list of what this thread holds](syscall-path.md#waiting-signals-and-restarts). If there is any lock that sleeps, such as a vnode's or an address space's, or the write section is closed, the use goes to the *vnode ender*, a thread of its own, apart from the [other ender](address-spaces.md#uses). That thread waits for no lock and no write section: what it cannot have, it tries again after 100 ms. An error from `lastUse` is kept for the mount and logged, and the use is given back: a second try would only fail again. Each mount has its own list of these. Who takes one off marks it as in progress, and unmount, which works on the list too, waits for those.
 - M2 keeps all *cached* ones until their file is removed or the mount ends: the nodes of `tmpfs` are in memory anyway. The bounds and who reclaims come with M3's shrinkers. The stage is there now, and a test reclaims at random.
 
 ### Finding one by number
@@ -91,7 +91,7 @@ One node never has two vnodes. In stock this is `vfs_hash_insert`, where both ma
 
 1. Enter the write section's second class. Under the table's lock: stage *reclaiming*, so that who looks for the number now waits, and gets a new one. Take the exclusive lock, so every operation under way ends first. Nobody waits for something slow (a fifo, a terminal) while holding it.
 2. Under it: `lastUse`, if it is due or somebody still uses the file, so that a file without links is freed on disk. Then the layer writes back its pages, `reclaim` is called, and the node goes. Stage *dead*, out of the table.
-3. Wake those that wait for something slow (a function of `FileBody` that comes with this job). They find it dead. `kill` keeps a `Ref` to the pipe or terminal for that, taken before the node goes.
+3. Wake those that wait for something slow (a function of `FileBody` that comes with *Files and descriptors*; *not built yet*, and so is the write-back of the file's memory object). They find it dead. `kill` keeps a `Ref` to the pipe or terminal for that, taken before the node goes.
 4. **Every later lock fails**, since it finds no node. What a caller sees is one table, from stock's `dead_vnodeops`:
 
 | On a dead vnode | |
@@ -220,9 +220,11 @@ public struct Mount: ~Copyable, Counted {
 - **Unmount**, holding the list of mounts:
   1. Close `crossings` and wait until nobody is in it. Walks that come now wait for the outcome, as on stock. The covered directory still names the mount.
   2. The ender [finishes](address-spaces.md#uses), and then the last uses of this mount that were put off are done here.
-  3. *Without force*: any vnode in use, the root too, is `EBUSY`: open `crossings`, and all goes on as before. If none is in use, nobody is left who could ask for one.
+  3. *Without force*: any vnode in use, the root too, is `EBUSY`: open `crossings`, and all goes on as before. If none is in use, nobody is left who could ask for one, and the table refuses from the same step on.
   4. *With force*: suspend the write section, as its owner. The table refuses new vnodes. [`kill`](#death) each, and wait for those in *making*.
   5. Reclaim what is *cached*. The filesystem's `unmount`. **Now the covered directory no longer names the mount**, and those that wait at `crossings` go on into the directory below. The use of that directory ends.
+- A mounted `Mount` has a `Ref` to itself, which its vnodes share, until it is unmounted. A forced unmount leaves what is mounted inside it, as on stock.
+- **Left for *Calls***: remounting read-only does not look for files that are open for writing (`EBUSY` on stock), and nothing refuses to unmount the root.
 - The root filesystem is `tmpfs`, unpacked from a `ustar` archive that the loader preloads. `vfs.root.mountfrom` is read as on stock. The archive reader is **lib** code.
 
 ## A file's memory
@@ -314,7 +316,7 @@ An address-space map comes last, but no vnode's holder ever takes one: that woul
 | Job | Files in `services/vfs/` | Needs |
 |---|---|---|
 | Shared, first, by one hand | `Vnode`, `Locked`, `FileSystem`, `Refusal`, `FileSystemTable`, `File`, `DescriptorTable` (`CapabilityRights` is in `services/security`), `Directories`, `FileCaller`; `Method` and `Erased` in `foundation`, `GroupLock`, `Body` and `DataMover` in `core`. *Built* | `syscall-path`'s shared 1 |
-| Life and mounts | `lib/vnodes`: the states; `MountTable`, `Mount`, `WriteGate`, `Kill`, the vnode ender; the models | Shared |
+| Life and mounts | `Life`, `Gates`: the states; `VnodeNames`, `MountTable`, `Mount`, the vnode ender; the models. *Built* | Shared |
 | The test filesystem | `image/`: small, in memory, behaves like UFS | Shared |
 | Walking and changing | `Walk`, `Rename`, `Changes` | Life and mounts; the test filesystem |
 | Files and descriptors | `File`, `DescriptorTable`, `Ranges`, `ReadWrite`, `Pipe`, rights | Shared; `HeldPages` |

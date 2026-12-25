@@ -39,13 +39,15 @@ core/mem/DataMover.swift	5
 core/mem/Frames.swift	43
 core/mem/KernelObjects.swift	13
 core/mem/KernelSpace.swift	29
+core/mem/KernelSpaceRoot.swift	10
 core/mem/Magazines.swift	38
 core/mem/MemoryObject.swift	3
 core/mem/MemoryRuns.swift	9
 core/mem/PageIndex.swift	3
 core/mem/PageTableWalker.swift	4
-core/mem/ShootDown.swift	15
-core/mem/UserRoot.swift	4
+core/mem/ShootDown.swift	18
+core/mem/SpaceRoot.swift	2
+core/mem/UserRoot.swift	5
 core/mem/Zone.swift	4
 foundation/Cell.swift	9
 foundation/Console.swift	10
@@ -74,6 +76,7 @@ image/PlatformTest.swift	1
 image/ProgramTest.swift	2
 image/Services.swift	1
 image/SmpMemoryTest.swift	5
+image/SpaceTest.swift	3
 image/ThreadTest.swift	2
 image/TimerTest.swift	10
 image/UserTableTest.swift	2

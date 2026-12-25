@@ -117,6 +117,13 @@ arm64_tlbi_user_here(void)
 	__asm__ volatile("tlbi aside1, xzr" : : : "memory");
 }
 
+/* The same on every CPU of the inner shareable domain. */
+static inline void
+arm64_tlbi_user_shared(void)
+{
+	__asm__ volatile("tlbi aside1is, xzr" : : : "memory");
+}
+
 /* TTBR0, which has a program's root. The walker sees what was written before. */
 static inline void
 arm64_set_user_root(uint64_t root)

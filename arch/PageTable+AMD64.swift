@@ -168,6 +168,22 @@ public func invalidateUserHere() {
     amd64_write_cr3(cpu_read_cr3())
 }
 
+/// This CPU forgets `pages` pages of a program's, from `start`, after their entries changed:
+/// those of the root that it has loaded.
+public func invalidateUserHere(_ start: Address<UserVirtual>, pages: Int) {
+    for page in 0..<pages { amd64_invlpg(start.rawValue &+ UInt64(page) * 4096) }
+}
+
+/// There is no such instruction: `remoteInvalidation` is `.interrupts`.
+public func invalidateUserOthers(_ start: Address<UserVirtual>, pages: Int, _ cpus: CpuSet) {
+    panic("amd64 cannot invalidate another CPU's TLB")
+}
+
+/// Whether the CPU walks from this root now. CR3's low bits are not part of the address.
+public func hasUserRoot(_ root: Address<Physical>) -> Bool {
+    cpu_read_cr3() & 0x000f_ffff_ffff_f000 == root.rawValue
+}
+
 /// This CPU goes on with a program's root, whose kernel half is a copy of the kernel's
 /// (`kernelRootSlots`), and forgets the programs' translations that it had. Interrupts are
 /// masked.

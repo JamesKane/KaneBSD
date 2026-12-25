@@ -88,6 +88,9 @@ private struct SimpleWorld: MemoryWorld {
     func invalidateHere() { machine.forgot[machine.current].append(nil) }
     var remoteInvalidation: RemoteInvalidation { machine.mode }
     func invalidateOthers(_ range: PageRange, _ cpus: CpuSet) { machine.othersAsked.append((range, cpus)) }
+    func invalidateUserHere(_ start: UInt64, pages: Int) {}
+    func invalidateUserOthers(_ start: UInt64, pages: Int, _ cpus: CpuSet) {}
+    func hasUserRoot(_ root: UInt64) -> Bool { false }
     func load(_ magazine: Magazine, _ word: Int) -> UInt64 { 0 }
     func store(_ magazine: Magazine, _ word: Int, _ value: UInt64) {}
 }

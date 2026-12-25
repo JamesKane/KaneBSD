@@ -226,6 +226,8 @@ extension CheckedWorld: MemoryWorld {
         }
         model.step("invalidates")
         tlbs?.forget(cpu, range)
+        // Everything is the programs' too.
+        if range == nil { spaces?.forget(cpu, pages: nil) }
     }
 
     /// A handler has read a request, so the invalidation that comes now is the one it answers.
@@ -249,6 +251,16 @@ extension CheckedWorld: MemoryWorld {
         model.step("invalidates the others")
         cpus.forEach { tlbs?.forget(Int($0), range) }
     }
+
+    public func invalidateUserHere(_ start: UInt64, pages: Int) {
+        model.step("invalidates a program's pages")
+        spaces!.forget(model.currentCPU(), pages: CheckedSpaces.pages(start, pages))
+    }
+    public func invalidateUserOthers(_ start: UInt64, pages: Int, _ cpus: CpuSet) {
+        model.step("invalidates a program's pages on the others")
+        cpus.forEach { spaces!.forget(Int($0), pages: CheckedSpaces.pages(start, pages)) }
+    }
+    public func hasUserRoot(_ root: UInt64) -> Bool { spaces!.hasRoot(model.currentCPU(), root) }
 
     public func load(_ magazine: Magazine, _ word: Int) -> UInt64 { magazines!.load(magazine, word) }
     public func store(_ magazine: Magazine, _ word: Int, _ value: UInt64) { magazines!.store(magazine, word, value) }

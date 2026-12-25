@@ -177,12 +177,11 @@ extension KernelWorld: ObjectWorld {
     public func move(_ frame: UInt32, to object: ObjectRef, page: UInt64) {
         frameTable.moveObject(frame, to: object.rawValue, page: page)
     }
-    public func leave(_ frame: UInt32) -> Bool { frameTable.leaveObject(frame) }
-
-    /// No program has page tables yet, so no frame has a mapping. The job "Tables" replaces
-    /// this.
-    public func removeMappings(_ frame: UInt32, _ context: inout Sleepable) {
-        if frameTable.mappings(frame).first != 0 { panic("frame \(frameTable.address(frame)) has a mapping, which nothing can remove") }
+    /// Under the list's lock: who clears a mapping holds the frame there.
+    public func leave(_ frame: UInt32) -> Bool {
+        withInterruptsMasked { masked in withMappingList(frame, &masked) { _ in frameTable.leaveObject(frame) } }
     }
+
+    public func removeMappings(_ frame: UInt32, _ context: inout Sleepable) { removeAllMappings(frame, &context) }
 }
 #endif

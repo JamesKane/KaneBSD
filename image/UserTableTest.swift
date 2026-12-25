@@ -37,8 +37,8 @@ private func rootRegister() -> UInt64 {
     #endif
 }
 
-/// The kernel may reach a program's pages until `close`.
-private func openUserAccess() -> UInt64 {
+/// The kernel may reach a program's pages until `closeUserAccess`.
+func openUserAccess() -> UInt64 {
     #if arch(x86_64)
     amd64_open_user_access()
     #elseif arch(arm64)
@@ -49,7 +49,7 @@ private func openUserAccess() -> UInt64 {
     #endif
 }
 
-private func close(_ opened: UInt64) {
+func closeUserAccess(_ opened: UInt64) {
     #if arch(x86_64)
     amd64_close_user_access(opened)
     #elseif arch(arm64)
@@ -147,7 +147,7 @@ private func allows(_ protection: Protection, _ frames: Frames, frame: Int) -> B
         }
         if traps(.execute, userPage) != kernelFetchTraps(protection.contains(.execute)) { right = false }
     }
-    close(opened)
+    closeUserAccess(opened)
     return right
 }
 
@@ -155,14 +155,14 @@ private func allows(_ protection: Protection, _ frames: Frames, frame: Int) -> B
 private func reads(_ frames: Frames, frame: Int) -> Bool {
     let opened = openUserAccess()
     let right = !readFaults(userPage + 8) && load(userPage + 8) == load(frames.address(frame) + 8)
-    close(opened)
+    closeUserAccess(opened)
     return right
 }
 
 private func isGone() -> Bool {
     let opened = openUserAccess()
     let right = readFaults(userPage + 8)
-    close(opened)
+    closeUserAccess(opened)
     return right
 }
 
@@ -202,7 +202,7 @@ private func run(_ frames: Frames) -> Results {
         invalidateHere(page: page)
         let opened = openUserAccess()
         if !readFaults(userPage + 8) { _ = load(userPage + 8) }
-        close(opened)
+        closeUserAccess(opened)
     }
     // Another frame.
     use(userLeaf(first, .read))
@@ -233,7 +233,7 @@ private func run(_ frames: Frames) -> Results {
     next.set(.none)
     invalidateUserHere()
     if !readFaults(secondPage + 8) { results.invalidation = false }
-    close(opened)
+    closeUserAccess(opened)
     if !reads(frames, frame: Frame.second) { results.invalidation = false }
 
     // Another program's root, straight from this one: nothing of this one is left.

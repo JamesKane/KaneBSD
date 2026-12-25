@@ -233,6 +233,27 @@ public func invalidateUserHere() {
     riscv_sfence_vma_user()
 }
 
+/// This hart forgets `pages` pages of a program's, from `start`, after their leaf entries
+/// changed. A fence of one address is enough for a leaf: no table has been added or freed.
+public func invalidateUserHere(_ start: Address<UserVirtual>, pages: Int) {
+    for page in 0..<pages { riscv_sfence_vma_page(start.rawValue &+ UInt64(page) &* 4096) }
+}
+
+/// The harts of `cpus` do the same before this returns, or with no pages forget everything.
+/// By SBI's remote_sfence_vma.
+public func invalidateUserOthers(_ start: Address<UserVirtual>, pages: Int, _ cpus: CpuSet) {
+    // The changed entries are written before any hart is told. QEMU does not check this.
+    riscv_fence()
+    if pages == 0 {
+        fenceRemote(0, .max, cpus)
+    } else {
+        fenceRemote(start.rawValue, UInt64(pages) * 4096, cpus)
+    }
+}
+
+/// Nobody asks: SBI's call needs no request that another hart would look at.
+public func hasUserRoot(_ root: Address<Physical>) -> Bool { true }
+
 /// This hart goes on with a program's root, whose kernel half is a copy of the kernel's
 /// (`kernelRootSlots`), and forgets the programs' translations that it had: a write of satp
 /// does neither by itself. Interrupts are masked.

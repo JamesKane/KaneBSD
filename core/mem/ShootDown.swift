@@ -11,6 +11,8 @@ public struct ShootDownCpu<W: World>: ~Copyable {
     /// The request: written by this CPU only, and read by those whose `pending` it is in.
     let start: W.Plain
     let pages: W.Plain
+    /// The root of the program whose pages they are, or 0 for the kernel's.
+    let root: W.Plain
     /// How many of them have yet to answer.
     let remaining: W.Word
     /// The CPUs that ask something of this one.
@@ -19,6 +21,7 @@ public struct ShootDownCpu<W: World>: ~Copyable {
     init(_ world: W) {
         start = world.makePlain("request start", 0)
         pages = world.makePlain("request pages", 0)
+        root = world.makePlain("request root", 0)
         remaining = world.makeWord("remaining", 0)
         pending = InlineArray { _ in world.makeWord("pending", 0) }
     }
@@ -100,8 +103,17 @@ public struct ShootDownCpu<W: World>: ~Copyable {
                 let from = index * 64 + asking.trailingZeroBitCount
                 asking &= asking - 1
                 // Sound: a bit is only set for a CPU that has a state.
-                let range = unsafe PageRange(start: Address(states[from].start.load()), pages: Int(states[from].pages.load()))
-                invalidate(range)
+                let start = unsafe states[from].start.load()
+                // Sound: the same.
+                let pages = unsafe Int(states[from].pages.load())
+                // Sound: the same.
+                let root = unsafe states[from].root.load()
+                if root == 0 {
+                    invalidate(PageRange(start: Address(start), pages: pages))
+                } else if world.hasUserRoot(root) {
+                    // A CPU that has gone on to another root dropped these when it did.
+                    invalidateUser(start, pages)
+                }
                 // Releasing: pairs with the initiator's wait, which may reuse the memory. The
                 // request is not touched after this.
                 _ = unsafe states[from].remaining.subtract(1, .releasing)
@@ -126,16 +138,46 @@ public struct ShootDownCpu<W: World>: ~Copyable {
                 if !others.isEmpty { world.invalidateOthers(range, others) }
                 invalidate(range)
             case .interrupts:
-                ask(others, from: cpu, range)
+                ask(others, from: cpu, range.start.rawValue, range.pages, root: 0)
+                invalidate(range)
+                wait(others, from: cpu)
             }
         }
     }
 
-    private func ask(_ others: CpuSet, from cpu: Int, _ range: PageRange) {
+    /// The same for `pages` pages of a program from the address `start`, with the CPUs of its
+    /// space in place of all (docs/lld/address-spaces.md, The page tables).
+    public func shootDown(_ start: UInt64, pages: Int, of space: borrowing UserRoot<W>, _ context: inout Sleepable) {
+        world.pinned(&context) { pinned in
+            let cpu = world.cpu(&pinned)
+            // After the entries were written, before the set is read. Pairs with the fence in
+            // `UserRoot`'s way in. QEMU does not check this.
+            world.fence()
+            var others = space.users
+            let isHere = others.contains(UInt32(cpu))
+            others.remove(UInt32(cpu))
+            if isAlone { others = CpuSet() }
+            switch world.remoteInvalidation {
+            case .direct:
+                if !others.isEmpty {
+                    world.invalidateUserOthers(start, pages: pages > Self.pageByPageLimit ? 0 : pages, others)
+                }
+                if isHere { invalidateUser(start, pages) }
+            case .interrupts:
+                ask(others, from: cpu, start, pages, root: space.address.rawValue)
+                if isHere { invalidateUser(start, pages) }
+                wait(others, from: cpu)
+            }
+        }
+    }
+
+    private func ask(_ others: CpuSet, from cpu: Int, _ start: UInt64, _ pages: Int, root: UInt64) {
         // Sound: a state for each CPU below `count`, which `init` made.
-        unsafe states[cpu].start.store(range.start.rawValue)
+        unsafe states[cpu].start.store(start)
         // Sound: a state for each CPU below `count`, which `init` made.
-        unsafe states[cpu].pages.store(UInt64(range.pages))
+        unsafe states[cpu].pages.store(UInt64(pages))
+        // Sound: a state for each CPU below `count`, which `init` made.
+        unsafe states[cpu].root.store(root)
         // Relaxed: the releasing `or` below shows it.
         // Sound: a state for each CPU below `count`, which `init` made.
         unsafe states[cpu].remaining.store(UInt64(others.count), .relaxed)
@@ -146,7 +188,9 @@ public struct ShootDownCpu<W: World>: ~Copyable {
             // Sound: a state for each CPU below `count`, which `init` made.
             if unsafe states[other].pending[word].or(bit, .releasing) == 0 { world.interrupt(other, .shootDown) }
         }
-        invalidate(range)
+    }
+
+    private func wait(_ others: CpuSet, from cpu: Int) {
         if others.isEmpty { return }
         var since = clock()
         // Acquiring, which `wait` is: pairs with `answer`'s subtraction.
@@ -168,6 +212,10 @@ public struct ShootDownCpu<W: World>: ~Copyable {
                 log("  CPU \(other) has not taken the request")
             }
         }
+    }
+
+    private func invalidateUser(_ start: UInt64, _ pages: Int) {
+        world.invalidateUserHere(start, pages: pages > Self.pageByPageLimit ? 0 : pages)
     }
 
     private func invalidate(_ range: PageRange) {
@@ -212,6 +260,14 @@ public func shootDown(_ range: PageRange, _ context: inout Sleepable) {
 /// Before the CPUs are stopped, and after. Nothing is done before the shoot-down starts.
 func setShootDownsAlone(_ isAlone: Bool) {
     if kernel.isStarted { kernel.value.setAlone(isAlone) }
+}
+
+/// The same for a program's pages, on the CPUs that use its root.
+func shootDown(_ start: UInt64, pages: Int, of space: borrowing UserRoot<KernelWorld>, _ context: inout Sleepable) {
+    #if KANE_DEBUG
+    precondition(kernel.value.isAlone || kernel.value.cpusOn.count < 2 || !interrupts_masked())
+    #endif
+    kernel.value.shootDown(start, pages: pages, of: space, &context)
 }
 
 func answerShootDowns(_ context: inout InInterrupt) {

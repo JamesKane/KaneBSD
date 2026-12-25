@@ -31,7 +31,7 @@ public struct AddressSpace: ~Copyable, Used {
 }
 struct SpaceRoot: ~Copyable, Counted {              // outlives the space while somebody removes mappings
     let user: UserRoot                              // the root's address and the CPUs that use it: all that `core/exec` knows
-    let tables: SpinLock<ProgramTables?>            // rank `spaceTables`. nil: the space has ended
+    let tables: SpinLock<ProgramTables>             // rank `spaceTables`. It says whether the space has ended
 }
 struct Entry {                                      // inside EntryMap
     var range: PageRange
@@ -119,15 +119,15 @@ The handler has a `Sleepable` and holds nothing. `address`, `wanted`, and *from 
 | 4 | Walk the chain. Under each object's lock: resident → become a reader there. Empty → take a `Use` of its backing, release, go on | Claimed or leaving: wait, begin again. End of the chain: a zeroed frame. If the last object is a file's: outside the file, or the file is dead: **refuse**, `SIGBUS`. Inside: the frame goes into **that** object, whose slot is claimed as well, without waiting for it |
 | 5 | **Read, and the page is in a backing object**: it will be entered read-only from there. The claimed slot stays empty | |
 | 6 | **Write, or a zeroed page**: take a frame and copy, with no spin lock. [Replace the old page](#replacing-a-page). Put the new frame into the claimed slot | |
-| 7 | Enter it into the page table, with claim and reader still held. If it came from below: **look again** at each slot above it. If one is no longer empty, clear the entry, shoot down, begin again | |
+| 7 | Enter it into the page table, with claim and reader still held. If it came from below, in two steps: put its record into the frame's list, with an entry that is **not valid yet**; **look again** at each slot above it; then make the entry valid | A slot above is no longer empty, or somebody has removed the record: take out what is left of it, begin again |
 | 8 | Give back claim, reader, the map | |
 
 - **The map is held shared from 1 to 8**, so the entry cannot change. This is simpler than stock's timestamps, and it is possible because of the rule: **whoever must wait for a claim, for memory or for a disk holds nothing while it does.** Then a writer for the map waits only for work that a CPU is doing.
 - **A fault keeps a `Use` of every object that it has passed**, down to the one where it reads or claims, until step 8. So none of them has one use only, and no collapse can take one away between the two looks. *Collapse* relies on the same: who reads or claims in an object has a `Use` of it.
-- **Why the second look**: a shadow over a shared object over an old one. One process claims the page in the middle, and removes the mappings of the old page at the bottom. Another, which had seen the middle empty before, enters the old page after that. Its second look finds the claim. If it does not, its entry was there before the claim, and so before the removal.
+- **Why the second look**: a shadow over a shared object over an old one. One process claims the page in the middle, and removes the mappings of the old page at the bottom. Another, which had seen the middle empty before, enters the old page after that. Its second look finds the claim. If it does not, its record was there before the claim, and so before the removal, which takes it out. **The entry is made valid only after the look**: otherwise another thread of the program could read the old page through it for a moment, after the writer has written the new one. (The first design had it valid at once. Found while the page tables were built.)
 - **A page is entered writable only at a write fault.** So a read never opens a page that has still to be copied, and *dirty* means written. The entry is made with *accessed*, and with *dirty* if it is writable. Hardware never has to set either, and the three ISAs behave alike. A page that is read first and then written costs one fault more than on stock.
 - **The entry may be right already**, for this frame and with as many rights or more: another thread was first, or the CPU remembers an old one. All three can remember fewer rights than there are now, and riscv64 also that there was no entry. Drop what this CPU has cached for the page, and return. Never take rights away here.
-- **Executable pages**: on arm64 and riscv64 the instruction cache is made to agree with memory before the first executable entry of a frame. A bit in the frame's record says that it was done, and a write mapping clears it. QEMU does not show it when this is missing.
+- **Executable pages**: on arm64 and riscv64 the instruction cache is made to agree with memory before the first executable entry of a frame. A bit in the frame's record says that it was done, and a write mapping clears it. Who writes to the frame through the direct map, such as `execve`, a debugger or a read from a disk, clears it too: that comes with *Faults and fork*. QEMU does not show it when this is missing.
 - Neighbours are not entered with a page, as stock does for reads. Without a claim on each it would break the rules above, and with claims it needs measuring: M6.
 - **No memory**, whether for a frame, a node, a table page or a mapping record: give all back, wait, begin again. All of it is taken before anything is cleared. After three waits of 10 s, the largest process is killed, by stock's choice and with its message. A process that is ending does not wait: its fault is refused, which nobody can see.
 - **For somebody else** (`execve` filling a new space, `hold`, a debugger): steps 1 to 6. The frame is held and nothing is entered.
@@ -151,7 +151,12 @@ A frame's list of mappings has one record for each page-table entry that names i
 2. Under that space's `tables`: if they are gone, or there is no *valid* entry for this frame, go on: a number left in an invalid one belongs to an `munmap`. The record is looked for in the frame's list, by space and address: as long as the page has sharers, as stock's. Otherwise clear it and take the record out, with the list's lock inside.
 3. Shoot down that page in that space, with no lock held. Go on.
 
-It takes no hold between 2 and 3: its caller is a reader of the slot, or has marked it *leaving*, so the frame stays. It waits, so it needs a `Sleepable`. No list of spaces has to be kept, and it ends.
+**Between 2 and 3 a CPU may still use the page, though the entry is empty and the record gone.** Two others must know that (the first design missed both):
+
+- Who removes the same frame's mappings, and finds none left. So **everybody who empties an entry holds the frame until its shoot-down is over**, under the list's lock, together with the change of the entry. If the frame has a hold at the end, every CPU forgets everything. A hold for I/O causes that too, without need. It is rare: measured in M6.
+- Who enters another frame at that page. So each space counts its removals under way, in `tables`. While there are any, `enter` shoots the page down first. `munmap` and `mprotect` always shoot their whole range down, also where they found nothing.
+
+It waits, so it needs a `Sleepable`. No list of spaces has to be kept, and it ends.
 
 ## Copy-on-write
 
@@ -207,9 +212,10 @@ With a sequentially consistent fence between 1 and 2 on both sides: the argument
 - *Built* in `arch`: a program's entries, the number that stays in an invalid one (`kept`), a program's root and the way back from it, and the instruction cache. Every valid page can be read, as on stock. On riscv64 `invalidateHere(page:)` drops all that the hart has of programs, since a new entry may have come with a new table: right after a fault, and wrong in a loop over pages.
 - **Not shown by any test**, since QEMU forgets more than it must: arm64's barriers and cache maintenance, and riscv64's fence after a new root. They follow the manuals. arm64 reads the cache's line sizes of the CPU it runs on, which is not enough where CPUs differ.
 - arm64 needs no set of CPUs, since `tlbi` reaches all. It keeps one for the checks.
+- *Built*: `SpaceRoot` with `enter`, `remove`, `clear`, `restrict` and `end`, and `removeMappings`. `UserRoot` has the three ways in which a CPU changes its root, so that the checker runs them.
 - `shootDown(range, of: space, &context)` is `kernel-memory`'s protocol, with the space's set instead of all CPUs. The request also names the root, so that a CPU which has moved on does nothing.
 
-**The end of a space**: every thread has left it, so no CPU has it and no shoot-down is needed. Under `tables`, a table page at a time, with the lock let go between: take out the mapping records. Then make `tables` nil. `munmap` of a large range works in the same pieces. Then free the table pages and end the entries. Who removes a mapping meanwhile has a `Ref` to the root, and finds nil.
+**The end of a space**: every thread has left it, so no CPU has it and no shoot-down is needed. Under `tables`, a table page at a time, with the lock let go between: take out the mapping records. A record has no reference to its space, so this comes before the last one goes. Then mark `tables` as ended. `munmap` of a large range works in the same pieces. Then free the table pages, a gigabyte's at a time, and end the entries. Who removes a mapping meanwhile has a `Ref` to the root, and finds the mark.
 
 ## Uses
 

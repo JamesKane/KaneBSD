@@ -25,6 +25,8 @@ public final class CheckedWorld: World {
     public var look: (() -> Look)?
     /// Set by `makeObjects`: CheckedObjects.swift.
     var objects: ObjectParts?
+    /// Set by `makeSpaces`: CheckedSpaces.swift.
+    var spaces: SpaceParts?
     /// The lock of a CPU's timers is then no lock and no step: only that CPU may take it, with
     /// interrupts masked, so no other can tell. Another that takes it fails the execution.
     /// For the models of `threads` that stop and arm no timer from afar.
@@ -65,7 +67,8 @@ public final class CheckedWorld: World {
         exec?.drop()
         magazines?.drop()
         objects?.drop()
-        (exec, magazines, tlbs, look, objects) = (nil, nil, nil, nil, nil)
+        spaces?.drop()
+        (exec, magazines, tlbs, look, objects, spaces) = (nil, nil, nil, nil, nil, nil)
         (pins, presets, made, staleCpu) = ([:], [:], [:], [:])
         (held, deferred) = ([:], [:])
         (joining, skipsFlush, defersNext) = ([], [], [])
@@ -83,6 +86,10 @@ public final class CheckedWorld: World {
         case cpusOn
         case remaining
         case request
+        /// A word of the CPUs that use a space.
+        case spaceCpus
+        /// The count of removals in a space that wait for their shoot-down.
+        case spacePending
         case loaded
         case magazineList
         /// A word of `threads`: CheckedExec.swift.
@@ -168,6 +175,8 @@ public final class CheckedWorld: World {
                 }
                 world.joining.insert(cpu)
                 return atomic!.bitwiseOr(bits, ordering: order.checked).oldValue
+            case .spaceCpus:
+                return world.addToSpace(atomic!, bits, order.checked)
             default:
                 return atomic!.bitwiseOr(bits, ordering: order.checked).oldValue
             }
@@ -196,6 +205,8 @@ public final class CheckedWorld: World {
         public func load() -> UInt64 {
             let value = plain.load()
             switch role {
+            // Planted: who enters a page does not look at what others have taken out.
+            case .spacePending: if world.model.mutated("pending not looked at") { return 0 }
             case .request: world.loadedRequest()
             case .loaded: return world.magazines?.loaded(value) ?? value
             case .exec(let role): return world.loaded(role, value)
@@ -246,13 +257,14 @@ public final class CheckedWorld: World {
     public func makeWord(_ name: StaticString, _ value: UInt64) -> Word {
         let (name, number) = next(name)
         var role = Role.ordinary, isConstant = false
-        if tlbs != nil {
+        if tlbs != nil || spaces != nil {
             // Words for CPUs 64 and up, which no model has, and `alone`, which none sets,
             // are not steps: they would only add states that differ in nothing.
             switch name {
             case "pending": (role, isConstant) = (.pending(number / 4), number % 4 != 0)
             case "cpus on": (role, isConstant) = (.cpusOn, number % 4 != 0)
             case "alone": isConstant = true
+            case "space cpus": (role, isConstant) = (.spaceCpus, number % 4 != 0)
             case "remaining": role = .remaining
             default: break
             }
@@ -270,9 +282,10 @@ public final class CheckedWorld: World {
     public func makePlain(_ name: StaticString, _ value: UInt64) -> Plain {
         let (name, number) = next(name)
         let role: Role = switch name {
-        case "request start", "request pages": .request
+        case "request start", "request pages", "request root": .request
         case "loaded": .loaded
         case "full", "empty": .magazineList
+        case "space pending": .spacePending
         default: .ordinary
         }
         let plain = model.plain("\(name) \(number)", presets["\(name)#\(number)"] ?? value)

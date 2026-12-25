@@ -69,6 +69,9 @@ struct ZoneWorld: MemoryWorld {
     func invalidateHere() {}
     var remoteInvalidation: RemoteInvalidation { .direct }
     func invalidateOthers(_ range: PageRange, _ cpus: CpuSet) {}
+    func invalidateUserHere(_ start: UInt64, pages: Int) {}
+    func invalidateUserOthers(_ start: UInt64, pages: Int, _ cpus: CpuSet) {}
+    func hasUserRoot(_ root: UInt64) -> Bool { false }
 
     private func place(_ magazine: Magazine, _ word: Int) -> UnsafeMutablePointer<UInt64> {
         precondition(word >= 0 && word < 64)

@@ -22,6 +22,16 @@ public protocol MemoryWorld: World {
     /// Only where that is `.direct`. It is done when this returns.
     func invalidateOthers(_ range: PageRange, _ cpus: CpuSet)
 
+    // The same for a program's pages, from the address `start`. No pages means all that
+    // there is of any program.
+
+    func invalidateUserHere(_ start: UInt64, pages: Int)
+    /// Only where `remoteInvalidation` is `.direct`.
+    func invalidateUserOthers(_ start: UInt64, pages: Int, _ cpus: CpuSet)
+    /// Whether this CPU walks from the program's root at `root` now. Only where it is
+    /// `.interrupts`.
+    func hasUserRoot(_ root: UInt64) -> Bool
+
     /// The words of a magazine, which are plain: 0 is the count, and the items follow it.
     func load(_ magazine: Magazine, _ word: Int) -> UInt64
     func store(_ magazine: Magazine, _ word: Int, _ value: UInt64)

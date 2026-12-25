@@ -16,7 +16,7 @@ let package = Package(
         ], path: ".", sources: ["Debugger.swift", "Dump.swift", "exec/Attention.swift", "exec/Clock.swift", "exec/Exec.swift", "exec/Held.swift", "exec/InterCpu.swift", "exec/Lending.swift",
             "exec/Pinned.swift", "exec/RunQueue.swift", "exec/SharedLock.swift", "exec/SleepLock.swift", "exec/ThreadOwned.swift", "exec/Use.swift", "exec/Switch.swift", "exec/ThreadCore.swift",
             "exec/Timer.swift", "exec/TimerHeap.swift", "exec/WaitEnd.swift", "exec/WaitList.swift", "exec/World.swift", "mem/BootMemory.swift", "mem/Buddy.swift", "mem/Frames.swift",
-            "mem/Magazines.swift", "mem/MemoryRuns.swift", "mem/MemoryWorld.swift", "mem/Fault.swift", "mem/MapEntry.swift", "mem/MemoryObject.swift", "mem/Objects.swift", "mem/Collapse.swift", "mem/PageIndex.swift", "mem/PageSlot.swift", "mem/PageTableWalker.swift", "mem/ShootDown.swift", "mem/UserRoot.swift",
+            "mem/Magazines.swift", "mem/MemoryRuns.swift", "mem/MemoryWorld.swift", "mem/Fault.swift", "mem/MapEntry.swift", "mem/MemoryObject.swift", "mem/Objects.swift", "mem/Collapse.swift", "mem/PageIndex.swift", "mem/PageSlot.swift", "mem/PageTableWalker.swift", "mem/ShootDown.swift", "mem/UserRoot.swift", "mem/ProgramTables.swift", "mem/SpaceRoot.swift", "mem/MappingLists.swift",
             "mem/Zone.swift"],
                 // As for `Check`: a model's thread can stop anywhere in this code.
                 swiftSettings: [.strictMemorySafety(), .unsafeFlags(["-enable-testing", "-enforce-exclusivity=unchecked"])]),

@@ -219,6 +219,37 @@ public func invalidateUserHere() {
     arm64_isb()
 }
 
+/// This CPU forgets `pages` pages of a program's, from `start`, after their entries changed.
+/// Barriers as in `invalidateHere(page:)`.
+public func invalidateUserHere(_ start: Address<UserVirtual>, pages: Int) {
+    arm64_dsb_nshst()
+    for page in 0..<pages { arm64_tlbi_page_here(userOperand(start, page)) }
+    arm64_dsb_nsh()
+    arm64_isb()
+}
+
+private func userOperand(_ start: Address<UserVirtual>, _ page: Int) -> UInt64 {
+    (start.rawValue >> 12 &+ UInt64(page)) & (1 << 44 - 1)
+}
+
+/// The same on every CPU, since the instruction is broadcast: `cpus` is not needed. No pages
+/// means all that programs have, of ASID 0. `dsb ishst`: every walker sees the changed
+/// entries before the drop. `dsb ish`: the drop is done, and so is each access that used
+/// what was dropped. QEMU does not check these.
+public func invalidateUserOthers(_ start: Address<UserVirtual>, pages: Int, _ cpus: CpuSet) {
+    arm64_dsb_ishst()
+    if pages == 0 {
+        arm64_tlbi_user_shared()
+    } else {
+        for page in 0..<pages { arm64_tlbi_page_shared(userOperand(start, page)) }
+    }
+    arm64_dsb_ish()
+    arm64_isb()
+}
+
+/// Nobody asks: a broadcast needs no request that another CPU would look at.
+public func hasUserRoot(_ root: Address<Physical>) -> Bool { true }
+
 /// This CPU goes on with a program's root in TTBR0, and forgets the programs' translations
 /// that it had. Interrupts are masked.
 ///

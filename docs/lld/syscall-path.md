@@ -48,6 +48,8 @@ Read in `freebsd-src`, and traced on stock with `truss`.
 | 9 | Hook *result* | L6 | |
 | 10 | [The way back](#the-way-back-to-a-program) | L5 decides, L1 leaves | Masked at the end |
 
+- **Between steps 2 and 4 L5 chooses the contract.** `setSystemCallEntry` takes one function for each boot. It is L5's: it lends the `Caller` and calls the entry of the thread's [`ProgramFormat`](process-lifecycle.md#the-contract-of-a-process), which is steps 4 to 9. Today there is one format, FreeBSD's. Traps and refused faults go the same way.
+- **An `Errno` stays typed until L6 encodes it**: in step 8, and wherever a call copies one out as data, such as `SO_ERROR` or a `kevent`. No service writes its number into memory that a program reads.
 - **The frame is always the full one**, as in stock. `fork`, signals and debuggers need all registers, and the cost is a few stores.
 - amd64 leaves with `sysretq` when the frame is as `syscall` left it, and with `iretq` when the frame's *full* mark is set: `UserFrame` sets it at every change of the frame except a plain result, so after a restart, `execve`, `sigreturn`, a signal, or a debugger. **A `rip` that is not canonical goes back by neither**: `sysretq` would fault in the kernel with the program's stack pointer, and `iretq` faults in the kernel too on Intel's CPUs. The way back finds it first and reports a protection fault of the program's to `trapped`. `trap.S` refuses it for `sysretq` once more. What `sysretq` leaves in `rcx`, `r8` to `r11` is as on stock: `rip`, zeros, `rflags`.
 - **The second result on amd64** is why `Reply` tells one value from two: with one, `rdx` stays as it was.

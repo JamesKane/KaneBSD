@@ -120,11 +120,19 @@ A transaction. All that can fail comes first.
 | 6 | Prepare a private descriptor table if it is shared, new credentials for set-user-id, a register area | `ENOMEM` |
 | 7 | **Commit.** Nothing can fail from here on | |
 
-The commit, in this order: the gathering changes from *boundary* to *end*, and the other threads end and are waited for; then the gathering is over. Swap `space`, in the process under its lock and in `Caller`, and load the new root. Close the descriptors marked close-on-exec. Reset the signal actions that had handlers, the alternate stack, the floating-point registers. Put in the descriptor table and the credentials of step 6. Set the name and the image. If it was *borrowing*, wake the parent. Set *signal* for this thread, if anything is pending. Give the frame the new program counter and stack. Last, end the old space's use and the old text vnode's.
+The commit, in this order: the gathering changes from *boundary* to *end*, and the other threads end and are waited for; then the gathering is over. Swap `space`, in the process under its lock and in `Caller`, and load the new root. Close the descriptors marked close-on-exec. Reset the signal actions that had handlers, the alternate stack, the floating-point registers. Put in the descriptor table and the credentials of step 6. Set the name, the image and the contract. If it was *borrowing*, wake the parent. Set *signal* for this thread, if anything is pending. Give the frame the new program counter and stack. Last, end the old space's use and the old text vnode's.
 
 - **The stack is written without the new space being loaded**: `space.write(at:)` faults in the new space's pages and copies through the direct map.
 - **When it fails, stock differs.** Stock destroys the old memory before it maps the program. If a segment cannot be mapped, or the ELF interpreter does not exist, there is nothing to return to, and the process ends with `SIGABRT`. We could return an errno. Programs can see that, so we end the process as well, for the failures where stock does. The old memory is still whole when we decide, so this is one line.
-- What a FreeBSD program finds at its start (the auxiliary vector, the stack's layout, the shared page) is FreeBSD's format. L6 supplies it through an interface that this layer defines, `ProgramFormat`. The same interface has the signal frame, and later the core dump.
+- What a FreeBSD program finds at its start (the auxiliary vector, the stack's layout, the shared page) is FreeBSD's format. L6 supplies it through an interface that this layer defines, [`ProgramFormat`](#the-contract-of-a-process). The same interface has the signal frame, and later the core dump.
+
+### The contract of a process
+
+[Design 16](../design/16-darwin-contract.md) may add a second kind of program. These rules keep that possible, and add nothing that a program sees.
+
+- A process has a `contract`, an enum of this layer. Its only case is `.freebsd`. Fork copies it. **It changes only at `execve`'s commit**, when no other thread is left. Each thread keeps a copy for itself, so that a system call reads it without a lock.
+- **`ProgramFormat` is chosen by the contract**: a table with one place for each case, filled once at boot, before there is a program. It holds plain functions of L6: the start of a program and its map's layout, the signal frame, the entry of a system call, and which signal and code a refused fault or another trap gives.
+- L6's formats do not import each other, and nothing in this layer asks which contract it is, except to choose the format.
 
 ### The ELF parser
 
@@ -271,7 +279,7 @@ The kernel makes process 0 for its own threads, and process 1 as a fork of nothi
 | Signals, their core | `lib/signals`: which comes next and what it does; `Post`, passing a signal on, the `SIGCHLD` record at work | Shared |
 | The tree | `ProcessTree`, `ProcessId`, `Groups` (`setsid`, `setpgid`, `tcsetpgrp`'s part, `kill` to one, a group and all), `Wait`; host tests and model | Shared; signals' core; waits and attention |
 | Threads of a program | `ProgramThread`, `Gather`, `Stop`, `ReturnToUser`, `LookAtAttention` | The same |
-| Fork and exit | `Fork` with the wait of `vfork`, `Exit` | All above; address spaces; descriptor tables |
+| Fork and exit | `Fork` with the wait of `vfork`, `Exit`; `contract` and the table of `ProgramFormat` | All above; address spaces; descriptor tables |
 | Signals, their delivery | `Deliver`, `contract/program/SignalFrame`, `sigreturn` | Threads of a program |
 | Execve | `lib/elf`, `Execve`; `contract/program/` for the stack and shared page | Threads of a program, signals' core, address spaces, vnodes, descriptor tables |
 | Calls | `contract/syscall/Process.swift`, `Signals.swift` | Each |

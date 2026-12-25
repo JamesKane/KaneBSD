@@ -1,6 +1,6 @@
 # 16 The Darwin contract
 
-*Draft of 2026-12-25, for review. Nothing here is built, and nothing is scheduled before M4.*
+*Draft of 2026-12-25, reviewed and corrected the same day. Nothing here is built. No feature is scheduled before M4, but some [choices come earlier](#what-to-settle-early).*
 
 **Purpose.** Run unmodified third-party 64-bit macOS applications on KaneBSD, on a userland of our own, beside FreeBSD's programs and without weakening their guarantee.
 
@@ -56,8 +56,9 @@ Rules, beside those of the [architecture](../architecture.md):
 | Part | What there is | What is missing |
 |---|---|---|
 | **Start of a program** | `lib/elf`; `ProgramFormat`, planned in [`process-lifecycle`](../lld/process-lifecycle.md) | `lib/macho`: thin and universal files, segments, `LC_MAIN`, the dynamic linker. Fuzzed, as the ELF parser |
+| **Processes** | Fork, `execve`, signals, `wait` | `posix_spawn` is a system call there. What `ps`, `procstat` and `ptrace` of FreeBSD show of a Darwin process, and the reverse |
 | **System calls** | One path, [`syscall-path`](../lld/syscall-path.md) | A second table. On arm64 the number is in `x16`, and Mach traps have negative ones; on x86-64 the class is in the number's high bits |
-| **Errors** | `Errno`, with FreeBSD's numbers | A translation at the edge. 1 to 81 agree. After that they do not: `EOVERFLOW` is 84 in both, but `ECANCELED` is 85 here and 89 there, and Darwin's `EOPNOTSUPP` is 102, apart from `ENOTSUP` |
+| **Errors** | `Errno`, with FreeBSD's numbers | A translation at the edge. 1 to 81 agree. After that they do not: `EOVERFLOW` is 84 in both, but `ECANCELED` is 85 here and 89 there, and Darwin's `EOPNOTSUPP` is 102, apart from `ENOTSUP`. We have one value for those two. **Errors also reach programs as data**, as from `SO_ERROR` and in a `kevent`, so each place that encodes one translates it |
 | **Signals** | `lib/signals`. 1 to 31 have the same numbers | Darwin's frame, and no signals above 31 |
 | **Memory** | Entries, objects, shadows, maximum protection, inheritance: the model has Mach's ancestry | See [Memory](#memory) |
 | **Ports and messages** | Nothing | See [Mach](#mach) |
@@ -70,11 +71,13 @@ Rules, beside those of the [architecture](../architecture.md):
 ### Memory
 
 - **Pages of 16 KiB on arm64.** Our frames and page tables have 4 KiB, and that need not change. The contract shows 16 KiB, and every range that it maps, protects or removes is aligned to that. A program then has no operation that could show the smaller page. Two things need care:
-  - *the end of a file*: up to the next 16 KiB there are zeros, where a map of 4 KiB pages gives `SIGBUS`;
+  - *the end of a file*: up to the next 16 KiB there are zeros, where a map of 4 KiB pages gives `SIGBUS`. In a shared map they are part of a page that all see, so a write there by one process is read by another. Our object has no such page: `core/mem/Fault.swift` refuses it. Who owns these pages, that FreeBSD's programs do not see them, and what truncation does to them, needs a design;
   - *what a call reports in pages*, such as `mincore` and `task_info`.
 - **Copies between processes.** Mach messages carry memory, copied on write. [`address-spaces`](../lld/address-spaces.md#locks) allows two maps to be locked only in fork. So a copy has two steps: the range is taken out of the sender's map into a *detached copy*, a list of objects and offsets that no map has. Later that is entered in the receiver's. One map is locked at a time, and the copy is what a queued message holds.
+  - **Fork's copy of an entry does not serve for this.** For shared memory that is inherited as a copy, it makes the parent's own mapping private. A sender would be cut off, silently, from memory that it shares. *Proposed:* private memory is copied on write, and the pages of shared memory are copied when the message is sent. What that costs for large messages is to be measured.
 - **Named entries**: a port that stands for a memory object, for shared memory.
 - **Purgeable memory** and tags for `vmmap` may come late. An application sees little of them.
+- **A layout of its own.** The comm page's address may lie where a FreeBSD program has its stack or its shared page. `MapLayout` belongs to each map, so the contract supplies it.
 - **The comm page** is at an address fixed by the ISA, and holds the time and the CPU's features. If only our own `libSystem` reads it, its content is ours to choose. Which applications read it themselves is to be measured.
 
 ### Mach
@@ -98,9 +101,17 @@ Rules, beside those of the [architecture](../architecture.md):
 
 ### CPU features on arm64
 
-Apple's compiler builds for the M1 by default: ARMv8.5 without some parts, among them `lse`, `dotprod`, `fullfp16`, `jsconv`, `flagm`, `rcpc` and `sha3`. A program does not ask before it uses them. So a board can run arm64 applications only if all its CPUs have these. The Orange Pi 6 Plus is expected to. The Dragon Q8B is older, and **must be checked before it is promised.**
+Apple's compiler builds for the M1 by default: ARMv8.5 without some parts, among them `lse`, `dotprod`, `fullfp16`, `jsconv`, `flagm`, `rcpc` and `sha3`. A program does not ask before it uses them. So a board can run arm64 applications only if all its CPUs have these. The Orange Pi 6 Plus is expected to. The Dragon Q8B is older, and **must be checked before it is promised.** If one is missing, the kernel could emulate it at the trap for an unknown instruction, slowly, or the board has no arm64 applications.
 
 Applications are `arm64`, without pointer authentication in their interface. `arm64e` is Apple's own programs', and is not needed.
+
+### Where Darwin's files are
+
+Both userlands want `/usr/lib`, `/etc`, `/tmp` and `/var`, with different content. An application has such paths built in. To settle before X1:
+
+- Darwin processes have a root of their own, or see one tree laid over the other. `Directories` has a root for each process already.
+- What is shared: at least home directories, temporary files and devices.
+- What a path means that a FreeBSD program passes to a Darwin one, as an argument or in the environment, and what `execve` of the other kind does with the root.
 
 ## The userland's side
 
@@ -137,16 +148,24 @@ B and C share their upper half, so choosing between them can wait. **To keep the
 
 *Recommended:* decide after X3, from a list of the games wanted and what each one imports.
 
-## What M2 should do now
+## What to settle early
 
-The dispatcher, `Caller` and `ProgramFormat` are not written yet. Four small choices keep this design possible. None adds a feature, and FreeBSD's is the only contract until X1.
+| When | What |
+|---|---|
+| **Now** | X0's list of applications. It decides whether AppKit, Metal and 32-bit programs matter |
+| **M2** | The three choices below |
+| **M3** | Lookup that ignores case, before the name cache is designed in `reclamation`: a cached "not there" for `Foo` must go when `foo` is created |
+| **M4** | One answer to cycles, for `sockets` and for ports. Room in `kqueue` for a source that is a port |
+
+### M2
+
+The dispatcher, `Caller` and `ProgramFormat` are not written yet. Three small choices keep this design possible. None adds a feature, and FreeBSD's is the only contract until X1. They are in the two low-level designs.
 
 | # | Change | Where |
 |---|---|---|
-| 1 | A process has a `contract`: an enum with one case, set at `execve`'s commit and copied by fork | `services/process`, [`process-lifecycle`](../lld/process-lifecycle.md) |
-| 2 | `ProgramFormat` is chosen by it, and covers the entry of a system call and the report of a refused fault, beside the program's start and the signal frame | [`syscall-path`](../lld/syscall-path.md), `process-lifecycle` |
-| 3 | `Errno` becomes a number in one function of L6, where the result goes into the frame. L5 never gives a program a raw one. (`Mount.swift` keeps one for itself, which is fine) | `syscall-path`, step 8 |
-| 4 | Fork's copy of one entry stays a function of its own, as it is, so that a detached copy can be made from it later | `core/mem/ForkSpace.swift` |
+| 1 | A process has a `contract`: an enum with one case, set at `execve`'s commit and copied by fork | [`process-lifecycle`](../lld/process-lifecycle.md#the-contract-of-a-process) |
+| 2 | `ProgramFormat` is chosen by it, and covers the entry of a system call and the report of a refused fault, beside the program's start and the signal frame. `setSystemCallEntry` takes one entry for each boot, so that is a function of L5, which chooses | The same, and [`syscall-path`](../lld/syscall-path.md) |
+| 3 | An `Errno` stays typed until L6 encodes it, in a result or in data. L5 never gives a program a raw one. (`Mount.swift` keeps one for itself, which is fine) | `syscall-path` |
 
 If any of them makes M2 slower or harder to read, leave it out: each can be added later at a cost that is known.
 
@@ -165,6 +184,8 @@ A track of its own, **X**. Each stage names what it needs of the [roadmap](../ro
 
 X0 can be done at any time, and corrects all that follows.
 
+**The owner decides twice whether to go on:** after X0, when the size of the userland is counted, and after X1, when the cost of the kernel's side is known. The userland is the larger half by far.
+
 **The oracle is macOS on a Mac**, as stock FreeBSD is elsewhere: one program, run on both, and the transcripts compared. A Mac with Apple silicon covers arm64, and x86-64 through Rosetta up to macOS 27. An Intel Mac covers x86-64 for longer.
 
 ## Licences
@@ -172,6 +193,7 @@ X0 can be done at any time, and corrects all that follows.
 Proposed rules, for the owner to settle, with legal advice before anything is released:
 
 1. **XNU's source is not read by those who write the kernel.** It is under the APSL, whose terms cover files derived from it. The kernel's sources are the SDK's public headers for facts of the interface, CMU's Mach under its permissive terms, published books and papers, and what programs observe.
+   - **Some of the interfaces above are, as far as we know, not in the public SDK**: `ulock`, `psynch`, `EVFILT_WORKLOOP` and `kevent_qos`. Each needs a source by name before it is built: published code under another licence, or a specification written behind a wall, as in `../chinese-wall`. Without one it is left out, and our own libraries do without it.
 2. **APSL files stay in the userland's tree**, unmixed with BSD-licensed files, as CDDL ones do under the charter.
 3. **Nothing of Apple's is redistributed**: no library, framework, font, or header from the SDK. Declarations are written by us.
 4. **GPL implementations of the same thing are not read**, as everywhere. That is to be checked file by file for each project that looks useful.

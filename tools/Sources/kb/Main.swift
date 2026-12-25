@@ -121,6 +121,7 @@ let usage = """
             try execute("swift", ["test", "--quiet", "--package-path", "arch", "--scratch-path", "build/arch"])
             try execute("swift", ["test", "--quiet", "--package-path", "check", "--scratch-path", "build/check"])
             try execute("swift", ["test", "--quiet", "--package-path", "core", "--scratch-path", "build/core"])
+            try execute("swift", ["test", "--quiet", "--package-path", "services/security", "--scratch-path", "build/security"])
             try execute("swift", ["test", "--quiet", "--package-path", "check/Models", "--scratch-path", "build/models"])
             try build(isas)
             try ABI().check()

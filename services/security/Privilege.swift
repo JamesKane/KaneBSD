@@ -1,0 +1,304 @@
+// SPDX-License-Identifier: BSD-2-Clause
+
+/// Stock's named privileges, with its names and numbers (sys/priv.h): jail parameters and MAC
+/// policies refer to them. Numbers that stock has removed or holds in reserve are no cases.
+public enum Privilege: UInt16, Sendable {
+    case PRIV_ACCT = 2
+    case PRIV_MAXFILES = 3
+    case PRIV_MAXPROC = 4
+    case PRIV_KTRACE = 5
+    case PRIV_SETDUMPER = 6
+    case PRIV_REBOOT = 8
+    case PRIV_SWAPON = 9
+    case PRIV_SWAPOFF = 10
+    case PRIV_MSGBUF = 11
+    case PRIV_IO = 12
+    case PRIV_KEYBOARD = 13
+    case PRIV_DRIVER = 14
+    case PRIV_ADJTIME = 15
+    case PRIV_NTP_ADJTIME = 16
+    case PRIV_CLOCK_SETTIME = 17
+    case PRIV_SETTIMEOFDAY = 18
+
+    case PRIV_GEOM = 21
+
+    case PRIV_AUDIT_CONTROL = 40
+    case PRIV_AUDIT_FAILSTOP = 41
+    case PRIV_AUDIT_GETAUDIT = 42
+    case PRIV_AUDIT_SETAUDIT = 43
+    case PRIV_AUDIT_SUBMIT = 44
+
+    case PRIV_CRED_SETUID = 50
+    case PRIV_CRED_SETEUID = 51
+    case PRIV_CRED_SETGID = 52
+    case PRIV_CRED_SETEGID = 53
+    case PRIV_CRED_SETGROUPS = 54
+    case PRIV_CRED_SETREUID = 55
+    case PRIV_CRED_SETREGID = 56
+    case PRIV_CRED_SETRESUID = 57
+    case PRIV_CRED_SETRESGID = 58
+    case PRIV_SEEOTHERGIDS = 59
+    case PRIV_SEEOTHERUIDS = 60
+    case PRIV_SEEJAILPROC = 61
+    case PRIV_CRED_SETCRED = 62
+
+    case PRIV_DEBUG_DIFFCRED = 80
+    case PRIV_DEBUG_SUGID = 81
+    case PRIV_DEBUG_UNPRIV = 82
+    case PRIV_DEBUG_DENIED = 83
+    case PRIV_DEBUG_DIFFJAIL = 84
+
+    case PRIV_DTRACE_KERNEL = 90
+    case PRIV_DTRACE_PROC = 91
+    case PRIV_DTRACE_USER = 92
+
+    case PRIV_FIRMWARE_LOAD = 100
+
+    case PRIV_JAIL_ATTACH = 110
+    case PRIV_JAIL_SET = 111
+    case PRIV_JAIL_REMOVE = 112
+
+    case PRIV_KENV_SET = 120
+    case PRIV_KENV_UNSET = 121
+    case PRIV_KENV_READ = 122
+
+    case PRIV_KLD_LOAD = 130
+    case PRIV_KLD_UNLOAD = 131
+
+    case PRIV_MAC_PARTITION = 140
+    case PRIV_MAC_PRIVS = 141
+
+    case PRIV_PROC_LIMIT = 160
+    case PRIV_PROC_SETLOGIN = 161
+    case PRIV_PROC_SETRLIMIT = 162
+    case PRIV_PROC_SETLOGINCLASS = 163
+
+    case PRIV_IPC_READ = 170
+    case PRIV_IPC_WRITE = 171
+    case PRIV_IPC_ADMIN = 172
+    case PRIV_IPC_MSGSIZE = 173
+
+    case PRIV_MQ_ADMIN = 180
+
+    case PRIV_PMC_MANAGE = 190
+    case PRIV_PMC_SYSTEM = 191
+
+    case PRIV_SCHED_DIFFCRED = 200
+    case PRIV_SCHED_SETPRIORITY = 201
+    case PRIV_SCHED_RTPRIO = 202
+    case PRIV_SCHED_SETPOLICY = 203
+    case PRIV_SCHED_SET = 204
+    case PRIV_SCHED_SETPARAM = 205
+    case PRIV_SCHED_CPUSET = 206
+    case PRIV_SCHED_CPUSET_INTR = 207
+    case PRIV_SCHED_IDPRIO = 208
+    case PRIV_SCHED_DIFFJAIL = 209
+
+    case PRIV_SEM_WRITE = 220
+
+    case PRIV_SIGNAL_DIFFCRED = 230
+    case PRIV_SIGNAL_SUGID = 231
+    case PRIV_SIGNAL_DIFFJAIL = 232
+
+    case PRIV_SYSCTL_DEBUG = 240
+    case PRIV_SYSCTL_WRITE = 241
+    case PRIV_SYSCTL_WRITEJAIL = 242
+    case PRIV_SYSCTL_MEMLOCK = 243
+
+    case PRIV_TTY_CONSOLE = 250
+    case PRIV_TTY_DRAINWAIT = 251
+    case PRIV_TTY_DTRWAIT = 252
+    case PRIV_TTY_EXCLUSIVE = 253
+    case PRIV_TTY_STI = 255
+    case PRIV_TTY_SETA = 256
+
+    case PRIV_UFS_EXTATTRCTL = 270
+    case PRIV_UFS_QUOTAOFF = 271
+    case PRIV_UFS_QUOTAON = 272
+    case PRIV_UFS_SETUSE = 273
+
+    case PRIV_ZFS_POOL_CONFIG = 280
+    case PRIV_ZFS_INJECT = 281
+    case PRIV_ZFS_JAIL = 282
+
+    case PRIV_NFS_DAEMON = 290
+    case PRIV_NFS_LOCKD = 291
+
+    case PRIV_VFS_READ = 310
+    case PRIV_VFS_WRITE = 311
+    case PRIV_VFS_ADMIN = 312
+    case PRIV_VFS_EXEC = 313
+    case PRIV_VFS_LOOKUP = 314
+    case PRIV_VFS_BLOCKRESERVE = 315
+    case PRIV_VFS_CHFLAGS_DEV = 316
+    case PRIV_VFS_CHOWN = 317
+    case PRIV_VFS_CHROOT = 318
+    case PRIV_VFS_RETAINSUGID = 319
+    case PRIV_VFS_EXCEEDQUOTA = 320
+    case PRIV_VFS_EXTATTR_SYSTEM = 321
+    case PRIV_VFS_FCHROOT = 322
+    case PRIV_VFS_FHOPEN = 323
+    case PRIV_VFS_FHSTAT = 324
+    case PRIV_VFS_FHSTATFS = 325
+    case PRIV_VFS_GENERATION = 326
+    case PRIV_VFS_GETFH = 327
+    case PRIV_VFS_GETQUOTA = 328
+    case PRIV_VFS_LINK = 329
+    case PRIV_VFS_MKNOD_BAD = 330
+    case PRIV_VFS_MKNOD_DEV = 331
+    case PRIV_VFS_MKNOD_WHT = 332
+    case PRIV_VFS_MOUNT = 333
+    case PRIV_VFS_MOUNT_OWNER = 334
+    case PRIV_VFS_MOUNT_EXPORTED = 335
+    case PRIV_VFS_MOUNT_PERM = 336
+    case PRIV_VFS_MOUNT_SUIDDIR = 337
+    case PRIV_VFS_MOUNT_NONUSER = 338
+    case PRIV_VFS_SETGID = 339
+    case PRIV_VFS_SETQUOTA = 340
+    case PRIV_VFS_STICKYFILE = 341
+    case PRIV_VFS_SYSFLAGS = 342
+    case PRIV_VFS_UNMOUNT = 343
+    case PRIV_VFS_STAT = 344
+    case PRIV_VFS_READ_DIR = 345
+
+    case PRIV_VM_MADV_PROTECT = 360
+    case PRIV_VM_MLOCK = 361
+    case PRIV_VM_MUNLOCK = 362
+    case PRIV_VM_SWAP_NOQUOTA = 363
+    case PRIV_VM_SWAP_NORLIMIT = 364
+
+    case PRIV_DEVFS_RULE = 370
+    case PRIV_DEVFS_SYMLINK = 371
+
+    case PRIV_RANDOM_RESEED = 380
+
+    case PRIV_NET_BRIDGE = 390
+    case PRIV_NET_GRE = 391
+    case PRIV_NET_BPF = 394
+    case PRIV_NET_RAW = 395
+    case PRIV_NET_ROUTE = 396
+    case PRIV_NET_TAP = 397
+    case PRIV_NET_SETIFMTU = 398
+    case PRIV_NET_SETIFFLAGS = 399
+    case PRIV_NET_SETIFCAP = 400
+    case PRIV_NET_SETIFNAME = 401
+    case PRIV_NET_SETIFMETRIC = 402
+    case PRIV_NET_SETIFPHYS = 403
+    case PRIV_NET_SETIFMAC = 404
+    case PRIV_NET_ADDMULTI = 405
+    case PRIV_NET_DELMULTI = 406
+    case PRIV_NET_HWIOCTL = 407
+    case PRIV_NET_SETLLADDR = 408
+    case PRIV_NET_ADDIFGROUP = 409
+    case PRIV_NET_DELIFGROUP = 410
+    case PRIV_NET_IFCREATE = 411
+    case PRIV_NET_IFDESTROY = 412
+    case PRIV_NET_ADDIFADDR = 413
+    case PRIV_NET_DELIFADDR = 414
+    case PRIV_NET_LAGG = 415
+    case PRIV_NET_GIF = 416
+    case PRIV_NET_SETIFVNET = 417
+    case PRIV_NET_SETIFDESCR = 418
+    case PRIV_NET_SETIFFIB = 419
+    case PRIV_NET_VXLAN = 420
+    case PRIV_NET_SETLANPCP = 421
+    case PRIV_NET_OVPN = 422
+    case PRIV_NET_ME = 423
+    case PRIV_NET_WG = 424
+    case PRIV_NET_GENEVE = 425
+
+    case PRIV_NET80211_VAP_GETKEY = 440
+    case PRIV_NET80211_VAP_MANAGE = 441
+    case PRIV_NET80211_VAP_SETMAC = 442
+    case PRIV_NET80211_CREATE_VAP = 443
+
+    case PRIV_NETATM_CFG = 460
+    case PRIV_NETATM_ADD = 461
+    case PRIV_NETATM_DEL = 462
+    case PRIV_NETATM_SET = 463
+
+    case PRIV_NETBLUETOOTH_RAW = 470
+
+    case PRIV_NETGRAPH = 480
+
+    case PRIV_NETINET_RESERVEDPORT = 490
+    case PRIV_NETINET_IPFW = 491
+    case PRIV_NETINET_DIVERT = 492
+    case PRIV_NETINET_PF = 493
+    case PRIV_NETINET_DUMMYNET = 494
+    case PRIV_NETINET_CARP = 495
+    case PRIV_NETINET_MROUTE = 496
+    case PRIV_NETINET_RAW = 497
+    case PRIV_NETINET_GETCRED = 498
+    case PRIV_NETINET_ADDRCTRL6 = 499
+    case PRIV_NETINET_ND6 = 500
+    case PRIV_NETINET_SCOPE6 = 501
+    case PRIV_NETINET_ALIFETIME6 = 502
+    case PRIV_NETINET_IPSEC = 503
+    case PRIV_NETINET_REUSEPORT = 504
+    case PRIV_NETINET_SETHDROPTS = 505
+    case PRIV_NETINET_BINDANY = 506
+    case PRIV_NETINET_HASHKEY = 507
+    case PRIV_NETINET_KTLSKEYS = 508
+
+    case PRIV_NETNCP = 530
+
+    case PRIV_NETSMB = 540
+
+    case PRIV_VM86_INTCALL = 550
+
+    case PRIV_PIPEBUF = 560
+
+    case PRIV_MODULE0 = 600
+    case PRIV_MODULE1 = 601
+    case PRIV_MODULE2 = 602
+    case PRIV_MODULE3 = 603
+    case PRIV_MODULE4 = 604
+    case PRIV_MODULE5 = 605
+    case PRIV_MODULE6 = 606
+    case PRIV_MODULE7 = 607
+    case PRIV_MODULE8 = 608
+    case PRIV_MODULE9 = 609
+    case PRIV_MODULE10 = 610
+    case PRIV_MODULE11 = 611
+    case PRIV_MODULE12 = 612
+    case PRIV_MODULE13 = 613
+    case PRIV_MODULE14 = 614
+    case PRIV_MODULE15 = 615
+
+    case PRIV_DDB_CAPTURE = 620
+
+    case PRIV_NNPFS_DEBUG = 630
+
+    case PRIV_CPUCTL_WRMSR = 640
+    case PRIV_CPUCTL_UPDATE = 641
+
+    case PRIV_C4B_RESET_CTLR = 650
+    case PRIV_C4B_TRACE = 651
+
+    case PRIV_AFS_ADMIN = 660
+    case PRIV_AFS_DAEMON = 661
+
+    case PRIV_RCTL_GET_RACCT = 670
+    case PRIV_RCTL_GET_RULES = 671
+    case PRIV_RCTL_GET_LIMITS = 672
+    case PRIV_RCTL_ADD_RULE = 673
+    case PRIV_RCTL_REMOVE_RULE = 674
+
+    case PRIV_KMEM_READ = 680
+    case PRIV_KMEM_WRITE = 681
+    case PRIV_PROC_MEM_WRITE = 682
+
+    case PRIV_KDB_SET_BACKEND = 690
+
+    case PRIV_VERIEXEC_DIRECT = 700
+    case PRIV_VERIEXEC_NOVERIFY = 701
+    case PRIV_VERIEXEC_CONTROL = 702
+
+    case PRIV_VMM_PPTDEV = 710
+    case PRIV_VMM_CREATE = 711
+    case PRIV_VMM_DESTROY = 712
+
+    /// Another name of stock's for the same number.
+    public static var PRIV_NET_SETVLANPCP: Privilege { .PRIV_NET_SETLANPCP }
+}

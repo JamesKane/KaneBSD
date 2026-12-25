@@ -159,7 +159,7 @@ public enum Refusal: Error { case errno(Errno), lookAgain(first: Retry?) }
 - **Whatever a filesystem leaves out has stock's answer**, as a default in an extension: `EOPNOTSUPP` for most, `EINVAL` for `readLink` and `pathconf`.
 - `find` returns `.found(id, Place)` or `.absent(Place)`. A `Place` is two words that only the filesystem understands. It cannot be copied, and is consumed by the change. The layer checks, in a debug build, that it is used with the directory and under the lock it was made with: the lock counts its exclusive holds.
 - **Lookups return numbers, not vnodes.** The layer turns the number into a vnode with the directory's lock still held, so a file cannot go between the two. For a filesystem like `devfs` the number is its own entry's.
-- **Permission is the layer's**: `authorize(.search, on: directory)` and its sisters give the token that `lookup`, `create` and the others take. It is left out above to keep it readable. A filesystem supplies the owner, group and mode, or its own `access`.
+- **Permission is the layer's**: `authorize(.search(), credential, on: directory)` and its sisters give the token that `lookup`, `create` and the others take. It is left out above to keep it readable. A filesystem supplies the owner, group and mode, or its own `access`.
 - `read` and `write` move data between the file and a `DataMover`: the kernel's memory or `HeldPages`, never a program's address.
 
 ## Along a path
@@ -308,7 +308,7 @@ An address-space map comes last, but no vnode's holder ever takes one: that woul
 
 | Job | Files in `services/vfs/` | Needs |
 |---|---|---|
-| Shared, first, by one hand | `Vnode`, `VnodeLock`, `Locked`, `FileSystem`, `Place`, `Refusal`, `FileTable`, `File`, `DescriptorTable` with the type `CapabilityRights`, `Directories`, `FileCaller`; `thinned` in `foundation` | `syscall-path`'s shared 1 |
+| Shared, first, by one hand | `Vnode`, `VnodeLock`, `Locked`, `FileSystem`, `Place`, `Refusal`, `FileTable`, `File`, `DescriptorTable` (`CapabilityRights` is in `services/security`), `Directories`, `FileCaller`; `thinned` in `foundation` | `syscall-path`'s shared 1 |
 | Life and mounts | `lib/vnodes`: the states; `MountTable`, `Mount`, `WriteGate`, `Kill`, the vnode ender; the models | Shared |
 | The test filesystem | `image/`: small, in memory, behaves like UFS | Shared |
 | Walking and changing | `Walk`, `Rename`, `Changes` | Life and mounts; the test filesystem |

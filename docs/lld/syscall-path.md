@@ -137,6 +137,8 @@ public func authorize<A: ProtectedAction>(_ action: A, _ credential: borrowing C
 
 - An operation of L5 that needs permission takes the token, `consuming`. Leaving out the check does not compile. That is [10](../design/10-process-security.md)'s rule, and its **shape is fixed now**: M2 writes the base rule only (owner, group, mode, superuser, the privilege names). Jail, MAC and audit come in M4, inside `authorize`, and change no caller.
 - The token names its action's type, not the object. That it is used for the object it was made for is checked in a debug build, by the object's address.
+- The type does not say how much `access` allowed, or which privilege was used. So an operation that takes such a token looks at `token.action` first, and a wrong one is a panic.
+- *Built* in `services/security`. A credential never changes: each call that changes who a process is makes a new one by stock's rules. So does `execve` (`running`, for set-ID programs and the saved identities), and `access` for its one look (`actingAsReal`). The limits of `cap_ioctls_limit` and `cap_fcntls_limit` come with the descriptor table.
 - **Descriptors**: `caller.files` is the thread's table. `file(fd, needing: .read, …)` returns the file with the rights that were asked for. There is no lookup without rights. `EBADF` comes first, then `ENOTCAPABLE`, as in stock.
 - **Capability mode is real in M2**: `sh` and its tools call `cap_enter`, `cap_rights_limit`, `cap_ioctls_limit` and `cap_fcntls_limit`.
 

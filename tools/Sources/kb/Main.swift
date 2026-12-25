@@ -27,6 +27,7 @@ let usage = """
 
 @main struct Main {
     static func main() {
+        RunningMachines.endWithUs()
         do {
             try run()
         } catch let failure as Failure {

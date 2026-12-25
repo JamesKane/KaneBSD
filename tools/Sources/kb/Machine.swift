@@ -318,6 +318,8 @@ struct Machine {
         let ended = DispatchSemaphore(value: 0)
         process.terminationHandler = { _ in ended.signal() }
         try process.run()
+        RunningMachines.add(process.processIdentifier)
+        defer { RunningMachines.remove(process.processIdentifier) }
 
         var running = true
         defer {

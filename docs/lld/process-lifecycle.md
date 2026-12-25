@@ -1,6 +1,6 @@
 # LLD: `process-lifecycle`
 
-*Accepted by the owner on 2026-12-24, with every recommendation at its end. Not built yet.* M2. High-level design: [10 Processes and security](../design/10-process-security.md). It builds on [`threads`](threads.md). Its sisters are [`syscall-path`](syscall-path.md), [`address-spaces`](address-spaces.md) and [`vnode-layer`](vnode-layer.md).
+*Accepted by the owner on 2026-12-24, with every recommendation at its end. The shared types are built.* M2. High-level design: [10 Processes and security](../design/10-process-security.md). It builds on [`threads`](threads.md). Its sisters are [`syscall-path`](syscall-path.md), [`address-spaces`](address-spaces.md) and [`vnode-layer`](vnode-layer.md).
 
 **Purpose.** Make processes, replace what they run, end them, and let others wait for them. For each piece of a process: who owns it, who frees it, and when. With room for debuggers and process descriptors, which come in M4.
 
@@ -54,7 +54,8 @@ public struct ProgramThread: ~Copyable, Counted {
 - **One lock for the whole tree**, a spin lock of rank `processTree`. It guards the tables of ids, parents, children, groups, sessions, reapers, debuggers and zombies. Everything done under it is a few links. The walks (a signal to a group, reparenting all children) are as long as the group.
 - The first plan in [10](../design/10-process-security.md) was a lock for each subtree. A process and its debugger, its reaper, its group and its parent can be in four subtrees. Every exit would lock several, in an order that changes as the tree does. Stock lives with one `proctree_lock` that sleeps. A spin lock held for a microsecond is already better. All access goes through one type, `ProcessTree`, so it can be split later.
 - **What `TreeCell` does**: its value can be reached only with `inout ProcessTree`, which only the lock gives. So a field of a process that the tree's lock guards cannot be read without it. The wait lists too: `threads` allows one list inside a lock's value, and here there is one for each process. `wait` has a form that takes the list, `wait(on: process.children)`, and may return a value that cannot be copied. *Built*: both kinds of list are a `GuardedWaitList<Value>` of `core/exec`, which asks for the lock's value at each use. It does not see whether that is the value of the **right** process, so a `StateWaitList` is used with its own process's lock only.
-- `ProcessRef` is an address without a count. Swift does not stop one from being kept too long. A debug build does: each has the number of the process with it, and is compared at each use.
+- *Built*: `TreeCell` is `GuardedCell<Value, ProcessTree>` of `foundation`. Each lock's value has a key, and a cell knows the key of its lock. So it also does for many locks of one type: a thread's part and a signal's record are cells of `ProcessState`, and the wrong process's lock is a panic. A cell can be **passed on** to another lock by whoever holds the present one, which is how a `SIGCHLD` record follows its child to a new parent.
+- `ProcessRef` is an address without a count, and can be used only with the tree's guard. Swift does not stop one from being kept too long. It has the process's *serial*, which no other process ever gets, and that is compared at each use, in every build. *Built*: `GuardedRef` of `foundation`.
 
 | Stage | Means | In the tree | Threads | Has memory and files |
 |---|---|---|---|---|
@@ -168,7 +169,7 @@ In the way back of the thread that called `_exit` or dies of a signal, with its 
    Each process lock that this needs is taken and let go one after another, never two at once.
 9. Drop the thread's `Ref`s, and return *never again* to L1.
 
-- **`SIGCHLD` needs no memory**: its record is a part of the child, one for its whole life. So step 8 cannot fail. One rule keeps it safe: **the record is on the queue of the current `parent`, or on none.** It is taken off, under that parent's lock, whenever the parent changes, when the parent begins to exit, and in `wait` before the tree lets go of the child. If it is queued already when the child stops, goes on or exits, it is rewritten in place, as on stock.
+- **`SIGCHLD` needs no memory**: its record is made with the child, one for its whole life. It is an object of its own, and the child and a queue each have a `Ref` to it, so it cannot be freed while queued. So step 8 cannot fail. One rule keeps it safe: **the record is on the queue of the current `parent`, or on none.** It is taken off, under that parent's lock, whenever the parent changes, when the parent begins to exit, and in `wait` before the tree lets go of the child. If it is queued already when the child stops, goes on or exits, it is rewritten in place, as on stock.
 - **A reaper that exits** keeps those it reaps until it is collected itself, as on stock. Then they go to its own reaper, those that are zombies with a new `SIGCHLD`.
 - **A zombie can be collected while its last thread is still between 8 and 9.** That is safe: the thread has its own `Ref` until the end. The usage in `ended` was taken before, so a few microseconds are missing, as on stock.
 - `SIGCHLD` arrives **before** `wait` can miss the zombie: both happen under one lock.

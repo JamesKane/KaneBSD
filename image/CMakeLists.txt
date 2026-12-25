@@ -38,9 +38,9 @@ kane_swift_module(kernel-swift MODULE Kernel LAYER 7 SOURCES "${_expected_source
     ConsoleTest.swift CpuTest.swift FaultTest.swift FileTest.swift FoundationTest.swift KernelSpaceTest.swift Main.swift MemoryTest.swift
     LockTest.swift MapTest.swift ObjectTest.swift PaddingTest.swift PanicTest.swift PlatformTest.swift ProgramTest.swift SecurityTest.swift Services.swift SmpMemoryTest.swift ThreadTest.swift TimerTest.swift UseTest.swift
     UserTableTest.swift SpaceTest.swift UserModeTest.swift VnodeTest.swift TreeFs.swift WalkTest.swift
-    OpenFileTest.swift Root.swift TmpFsTest.swift
+    OpenFileTest.swift ProcessTest.swift Root.swift TmpFsTest.swift
   INCLUDES "${CMAKE_CURRENT_SOURCE_DIR}/include"
-  IMPORTS foundation-swift arch-swift machine-swift core-swift security-swift vfs-swift fs-tmpfs-swift archive-swift maps-swift abi-swift C_IMPORTS ArchC CFoundation CFreeBSD KernelLinked)
+  IMPORTS foundation-swift arch-swift machine-swift core-swift security-swift vfs-swift fs-tmpfs-swift process-swift signals-swift archive-swift maps-swift abi-swift C_IMPORTS ArchC CFoundation CFreeBSD KernelLinked)
 
 # FreeBSD's loader refuses a kernel that has no dynamic section, and lld writes one into
 # a fixed-address image only when a shared library is linked. So there is an empty one,
@@ -58,7 +58,7 @@ file(GLOB _assembly CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/arch/${KANE_ISA}/*.
 add_executable(kernel ${_assembly})
 target_include_directories(kernel PRIVATE "${PROJECT_SOURCE_DIR}/arch/include")
 target_link_libraries(kernel PRIVATE kernel-swift vfs-swift security-swift maps-swift core-swift machine-swift foundation-swift arch-swift abi-swift arch-memory --as-needed "${_empty}")
-target_link_libraries(kernel PRIVATE fs-tmpfs-swift archive-swift)
+target_link_libraries(kernel PRIVATE fs-tmpfs-swift archive-swift process-swift signals-swift)
 set(_script "${CMAKE_CURRENT_SOURCE_DIR}/kernel.ld")
 # --hash-style=sysv: the loader looks symbols up in the old hash table only.
 # --orphan-handling: every section is placed on purpose, or the link fails.

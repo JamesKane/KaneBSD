@@ -73,6 +73,7 @@ public func kernel_main(_ metadata: UInt64, _ kernelEnd: UInt64, _ imagePhysical
     testUserEntry(listed, &context)
     let rootMount = startRoot(listed, handoff, &context)
     testTmpFs(rootMount, listed, handoff, &context)
+    testProcesses(&context)
     releaseRootArchive(listed, handoff)
     testSecurity()
     testMaps()

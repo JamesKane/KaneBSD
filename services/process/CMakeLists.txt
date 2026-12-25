@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# Processes, their tree and their signals. docs/lld/process-lifecycle.md has the design.
+kane_swift_module(process-swift MODULE Processes LAYER 5
+  SOURCES Process.swift ProcessState.swift ProcessTree.swift ProgramThread.swift SignalRecord.swift SignalState.swift
+  IMPORTS foundation-swift core-swift security-swift vfs-swift signals-swift C_IMPORTS CFoundation)

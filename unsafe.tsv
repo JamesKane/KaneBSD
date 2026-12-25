@@ -59,6 +59,7 @@ foundation/Cell.swift	9
 foundation/Console.swift	10
 foundation/Context.swift	6
 foundation/Erased.swift	20
+foundation/Guarded.swift	4
 foundation/Late.swift	11
 foundation/Method.swift	4
 foundation/Panic.swift	4

@@ -654,8 +654,15 @@ private func cpu(_ preferred: Int) -> Int { isCpuUsable(preferred) ? preferred :
 private enum Preempter: ThreadBody {
     struct Nothing: Counted, ~Copyable { let references = RefCount() }
     static func run(_ object: consuming Ref<Nothing>, _ context: inout Sleepable) {
+        // In an emulator on a busy machine a wake-up may take longer than the time until the
+        // next, and then the threads below would never run. So they get a few times what
+        // the last one took.
+        let shortest = platform.value.frequency / 20_000, longest = platform.value.frequency / 50
+        var rest = shortest
         while stopPreempting.load(ordering: .relaxed) == 0 {
-            sleepThread(until: platform.value.now() &+ platform.value.frequency / 20_000, &context)
+            let due = platform.value.now() &+ rest
+            sleepThread(until: due, &context)
+            rest = min(max(shortest, 4 &* (platform.value.now() &- due)), longest)
             if isUserAccessOpen() { foundOpen.wrappingAdd(1, ordering: .relaxed) }
             preempted.wrappingAdd(1, ordering: .relaxed)
         }

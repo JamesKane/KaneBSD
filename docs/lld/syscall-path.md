@@ -12,7 +12,7 @@ Compiled on 2026-12-24 with Swift 6.4.4 and the kernel's flags, on three ISAs, a
 |---|---|
 | Can each call be a type, and one generic function run them all? | Yes. A `switch` over the generated numbers calls `enter(Close.self, …)`. At `-Osize` a simple call is inlined into it |
 | Does it count references? | None in the code of the shapes, read on amd64. `Caller` belongs to the thread, and is lent to each call |
-| Can `Caller` stay in the thread and be lent as `inout`, with no `unsafe` in L5 and L6? | Yes: `ThreadOwned<Value>` in `core/exec` checks that the thread is the owner, and that the value is not lent already |
+| Can `Caller` stay in the thread and be lent as `inout`, with no `unsafe` in L5 and L6? | Yes: `ThreadOwned<Value>` in `core/exec` checks that the thread is the owner, and that the value is not lent already. *Built*. A new thread calls `adopt` first, since another has made the value |
 | Can typed throws carry a result that is no errno? | Yes: `throws(Failure)`, an enum of our own. Swift does not turn an `Errno` into one by itself, so there is one helper, `or { … }` |
 
 ## What stock does, by its source

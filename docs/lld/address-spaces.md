@@ -214,10 +214,12 @@ A process's space can be needed by others for a moment: a debugger, `procstat`, 
 ```swift
 public protocol Used: Counted, ~Copyable {
     var uses: UseCount { borrow }
-    static var ender: Ender { get }                             // which thread ends dropped ones
     static func giveBackLast(_ object: consuming Ref<Self>, _ context: inout Sleepable)
+    static func dropLast(_ object: consuming Ref<Self>)         // by default the ender's list. A vnode has its mount's
 }
 @frozen public struct Use<T: Used & ~Copyable>: ~Copyable {
+    public init(new: consuming Ref<T>)                          // the first, which the object is made with
+    public init(adding: borrowing Ref<T>, _: inout Spinning)    // for who has found the object, under its lock
     public borrowing func share() -> Use
     public consuming func end(_ context: inout Sleepable)
     deinit                                                      // dropped: a thread, the *ender*, ends it soon
@@ -228,9 +230,9 @@ public protocol Used: Counted, ~Copyable {
 - **Dropping one is allowed.** An error path that throws does it without a word. The last use is then ended by the ender's thread (vnodes have [one of their own](vnode-layer.md#a-vnodes-life)), from a list through the object's own links, so nothing is allocated. That list has a spin lock of rank 38. So a `Use`, like a last `Ref`, is not dropped under a lock of rank 40 or more.
 - **The ender hands vnodes on** to theirs, and never waits for a vnode's lock: a filesystem that holds one may be waiting for the memory that the ender is about to free.
 - **`giveBackLast` looks at the count again** under the object's lock: somebody may have taken a new use since. Then it only gives one back.
-- `ender.finish(&context)` waits until all that was dropped before is ended. Exit and unmount call it, since others see what is still open. It does not wait for vnodes that were handed on to the vnode ender. An ender, and code inside `giveBackLast`, may not call it: a panic.
+- `finishDropped(&context)`, called *finish* elsewhere, waits until all that was dropped before is ended. Exit and unmount call it, since others see what is still open. It does not wait for vnodes that were handed on to the vnode ender. An ender, and code inside `giveBackLast`, may not call it: a panic.
 - Where the time matters to a program, the code calls `end`: a pipe's last writer, say. A counter shows how many were left to the ender.
-- *Compiled*: it holds an address and not a `Ref`, because Swift refuses `discard self` on a type with a stored `Ref`.
+- *Built* in `core/exec/Use.swift`, and tested with 6 threads on 4 CPUs that share, end and drop. It holds an address and not a `Ref`, because Swift refuses `discard self` on a type with a stored `Ref`.
 
 ## What programs ask for
 

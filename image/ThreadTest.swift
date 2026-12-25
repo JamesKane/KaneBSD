@@ -93,8 +93,8 @@ private func together<B: ThreadBody>(
 private let spawned = Atomic<UInt64>(0)
 
 /// Until the threads of the tests before these are given back too, and counts them in, so
-/// that `settle` waits for these tests' own. What is left is the swapper, the reaper and
-/// the idle threads.
+/// that `settle` waits for these tests' own. What is left is the swapper, the reaper, the
+/// ender and the idle threads.
 private func settleEarlier(_ context: inout Sleepable) {
     var others = 0
     repeat {
@@ -102,9 +102,9 @@ private func settleEarlier(_ context: inout Sleepable) {
         forEachThread(&context) { thread in
             if thread.core.basePriority.load(.relaxed) != 255 { others += 1 }
         }
-        if others > 2 { pause(milliseconds(1), &context) }
+        if others > 3 { pause(milliseconds(1), &context) }
         // One that has left the list may still be in the reaper's hands.
-    } while others > 2 || reapedThreads() < endedThreads()
+    } while others > 3 || reapedThreads() < endedThreads()
     spawned.store(reapedThreads(), ordering: .relaxed)
 }
 

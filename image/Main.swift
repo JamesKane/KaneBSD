@@ -42,6 +42,7 @@ public func kernel_main(_ metadata: UInt64, _ kernelEnd: UInt64, _ imagePhysical
     testTimers(&context)
     // Interrupts are on from here on.
     do throws(Errno) { try startThreads(&context) } catch { panic("no threads: error \(error.rawValue)") }
+    do throws(Errno) { try startEnder(&context) } catch { panic("no ender: error \(error.rawValue)") }
     if let seed = listed.number(of: "debug.kane.preempt_seed"), seed != 0 {
         log("  random preemption, seed \(seed)")
         setPreemptSeed(seed)
@@ -53,6 +54,7 @@ public func kernel_main(_ metadata: UInt64, _ kernelEnd: UInt64, _ imagePhysical
     testSmpMemory(&context)
     testThreads(listed, &context)
     testLocks(listed, &context)
+    testUsesAndOwners(&context)
     log("KaneBSD: halted")
     // The others go on, and may ask this CPU for a shoot-down, so it sleeps rather than
     // stops.

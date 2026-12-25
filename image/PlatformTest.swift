@@ -28,18 +28,23 @@ private func matchesCorpus(_ machine: borrowing Resolved) -> Bool {
     let marker: StaticString = "--- machine graph ---"
     log("\(marker)")
     machine.report { log($0) }
+    return reads(as: expected, after: marker, &messages)
+}
+
+/// Whether the messages after `marker` are `expected`. The buffer is an `inout` parameter,
+/// since a span of the global itself is one of a copy, and that is half the boot stack.
+private func reads(as expected: StaticString, after marker: StaticString, _ messages: inout InlineArray<8192, UInt8>) -> Bool {
     var buffer = messages.mutableSpan
     let count = Console.readMessages(into: &buffer)
 
     let wanted = expected.bytes
-    let text = messages.span.bytes
     func byte(_ bytes: RawSpan, _ at: Int) -> UInt8 { bytes.load(fromByteOffset: at, as: UInt8.self) }
     // Where the graph starts: after the marker's line.
     var start = -1
     let length = marker.utf8CodeUnitCount
-    for at in 0..<max(count - length, 0) where byte(text, at) == 0x2d {
-        var isMarker = byte(text, at + length) == 0x0a
-        for index in 0..<length where byte(text, at + index) != marker.bytes.load(fromByteOffset: index, as: UInt8.self) {
+    for at in 0..<max(count - length, 0) where messages[at] == 0x2d {
+        var isMarker = messages[at + length] == 0x0a
+        for index in 0..<length where messages[at + index] != marker.bytes.load(fromByteOffset: index, as: UInt8.self) {
             isMarker = false
         }
         if isMarker { start = at + length + 1 }
@@ -55,16 +60,16 @@ private func matchesCorpus(_ machine: borrowing Resolved) -> Bool {
     while at < wanted.byteCount && isSame {
         let isCpu = at + 4 <= wanted.byteCount && here + 4 <= count && byte(wanted, at) == 0x63
             && byte(wanted, at + 1) == 0x70 && byte(wanted, at + 2) == 0x75 && byte(wanted, at + 3) == 0x20
-        while at < wanted.byteCount, here < count, byte(wanted, at) == byte(text, here), byte(wanted, at) != 0x0a {
+        while at < wanted.byteCount, here < count, byte(wanted, at) == messages[here], byte(wanted, at) != 0x0a {
             at += 1
             here += 1
         }
         if isCpu {
             while at < wanted.byteCount, byte(wanted, at) != 0x0a { at += 1 }
-            while here < count, byte(text, here) != 0x0a { here += 1 }
+            while here < count, messages[here] != 0x0a { here += 1 }
         }
         // Both lines end here, or the corpus does.
-        isSame = here < count && byte(text, here) == 0x0a && (at >= wanted.byteCount || byte(wanted, at) == 0x0a)
+        isSame = here < count && messages[here] == 0x0a && (at >= wanted.byteCount || byte(wanted, at) == 0x0a)
         if isSame {
             at += 1
             here += 1

@@ -26,7 +26,9 @@ core/exec/SleepLock.swift	6
 core/exec/StartCpus.swift	12
 core/exec/Stop.swift	6
 core/exec/Thread.swift	42
+core/exec/ThreadOwned.swift	3
 core/exec/Timer.swift	14
+core/exec/Use.swift	13
 core/exec/WaitList.swift	1
 core/mem/Allocate.swift	46
 core/mem/Frames.swift	33

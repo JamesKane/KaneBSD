@@ -13,7 +13,7 @@ let package = Package(
         .target(name: "Core", dependencies: [
             .product(name: "KernelFoundation", package: "foundation"), .product(name: "Arch", package: "arch"),
         ], path: ".", sources: ["Debugger.swift", "Dump.swift", "exec/Clock.swift", "exec/Exec.swift", "exec/InterCpu.swift", "exec/Lending.swift",
-            "exec/Pinned.swift", "exec/RunQueue.swift", "exec/SharedLock.swift", "exec/SleepLock.swift", "exec/Switch.swift", "exec/ThreadCore.swift",
+            "exec/Pinned.swift", "exec/RunQueue.swift", "exec/SharedLock.swift", "exec/SleepLock.swift", "exec/ThreadOwned.swift", "exec/Use.swift", "exec/Switch.swift", "exec/ThreadCore.swift",
             "exec/Timer.swift", "exec/TimerHeap.swift", "exec/WaitList.swift", "exec/World.swift", "mem/BootMemory.swift", "mem/Buddy.swift", "mem/Frames.swift",
             "mem/Magazines.swift", "mem/MemoryRuns.swift", "mem/MemoryWorld.swift", "mem/PageTableWalker.swift", "mem/ShootDown.swift",
             "mem/Zone.swift"],

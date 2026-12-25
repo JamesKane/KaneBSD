@@ -30,7 +30,7 @@ import KernelFoundation
 /// The words of `threads` that the world does something for. The number is that of the
 /// thread, of the CPU or of the timer, in the order made.
 enum ExecRole: Equatable {
-    case onCpu(Int), queuedOn(Int), wait(Int), priority(Int), isListed(Int), blockedOn(Int)
+    case onCpu(Int), queuedOn(Int), wait(Int), attention(Int), priority(Int), isListed(Int), blockedOn(Int)
     case queueCount(Int)
     /// A word of the list of a run queue.
     case queueWord
@@ -43,6 +43,7 @@ private struct Seen {
     var onCpu: [Check.Atomic<UInt64>] = []
     var queuedOn: [Check.Atomic<UInt64>] = []
     var wait: [Check.Atomic<UInt64>] = []
+    var attention: [Check.Atomic<UInt64>] = []
     var basePriority: [Ghost] = []
     var priority: [Check.Atomic<UInt64>] = []
     var runNext: [Check.Plain<UInt64>] = []
@@ -107,6 +108,12 @@ final class ExecParts {
     var waits: [Int: Int] = [:]
     var inHandler: Set<Int> = []
     var inFire: Set<Int> = []
+    /// By thread number, of the one that runs: whom it posts to, and what a planted bug of
+    /// `post` or `wait` has looked at too early or not yet done.
+    var posting: [Int: Int] = [:]
+    var earlyOnCpu: [Int: UInt64] = [:]
+    var earlyAttention: [Int: UInt64] = [:]
+    var lateBits: [Int: UInt64] = [:]
 
     /// See `Model.atDrop`.
     func drop() {
@@ -131,6 +138,7 @@ final class ExecParts {
         (held, fenced, left, handingOver, lastQueuedOn) = ([:], [], [], [], [:])
         (blocks, waits) = ([:], [:])
         (inHandler, inFire) = ([], [])
+        (posting, earlyOnCpu, earlyAttention, lateBits) = ([:], [:], [:], [:])
     }
 
     func asked(_ cpu: Int) -> Ghost? { cpu < kinds.count ? kinds[cpu] : nil }
@@ -166,6 +174,9 @@ final class ExecParts {
         case "wait":
             seen.wait.append(word)
             return .wait(number)
+        case "attention":
+            seen.attention.append(word)
+            return .attention(number)
         case "priority":
             seen.priority.append(word)
             return .priority(number)
@@ -342,7 +353,9 @@ extension CheckedWorld {
     // MARK: Looking, without a step
 
     public func state(_ thread: ThreadRef) -> UInt64 { exec!.seen.state[exec!.index[thread.rawValue]!].value }
-    public func waitState(_ thread: ThreadRef) -> UInt64 { exec!.seen.wait[exec!.index[thread.rawValue]!].value }
+    /// The state alone, without the mask.
+    public func waitState(_ thread: ThreadRef) -> UInt64 { WaitState.state(waitWord(thread)) }
+    public func waitWord(_ thread: ThreadRef) -> UInt64 { exec!.seen.wait[exec!.index[thread.rawValue]!].value }
     public func priority(_ thread: ThreadRef) -> UInt64 { exec!.seen.priority[exec!.index[thread.rawValue]!].value }
     public func queuedPriority(_ thread: ThreadRef) -> UInt64 {
         exec!.seen.queuedPriority[exec!.index[thread.rawValue]!].value
@@ -464,6 +477,18 @@ extension CheckedWorld {
     func load(_ role: ExecRole, _ atomic: Check.Atomic<UInt64>, _ order: LoadOrder) -> UInt64 {
         var order = order
         let parts = exec!
+        if order == .sequentiallyConsistent {
+            let me = model.currentThread()
+            switch role {
+            case .onCpu(let number) where parts.posting[me] == number:
+                // The last look of `post`, and not where `makeReady` begins.
+                parts.posting[me] = nil
+                return parts.earlyOnCpu.removeValue(forKey: me) ?? atomic.load(ordering: order.checked)
+            case .attention:
+                if let early = parts.earlyAttention.removeValue(forKey: me) { return early }
+            default: break
+            }
+        }
         // `takeFromOther`: the only load of another CPU's count.
         if allAreBound, case .queueCount(let cpu) = role, cpu != model.currentCPU() { return 0 }
         switch role {
@@ -512,15 +537,51 @@ extension CheckedWorld {
         case .home where holdsTimers() && !parts.inHandler.contains(model.currentThread()):
             // Planted: `stop` does not see that `fire` runs, and so does not wait.
             if model.mutated("stop does not wait") { value &= (1 << 32) - 1 }
+        case .wait(let number):
+            // Planted: the bit is set only now.
+            if let bits = parts.lateBits.removeValue(forKey: model.currentThread()) {
+                _ = parts.seen.attention[number].bitwiseOr(bits, ordering: .sequentiallyConsistent)
+            }
         default: break
         }
         return value
     }
 
+    /// `post` begins, if the thread is another's: the only other `or` is a thread's own.
+    func orAttention(_ number: Int, _ atomic: Check.Atomic<UInt64>, _ bits: UInt64, _ order: UpdateOrder) -> UInt64 {
+        let parts = exec!, me = model.currentThread()
+        if number != me {
+            parts.posting[me] = number
+            // Planted: `post` looks where the thread runs before it sets the bit.
+            if model.mutated("on cpu looked at first") {
+                parts.earlyOnCpu[me] = parts.seen.onCpu[number].load(ordering: .sequentiallyConsistent)
+            }
+            // Planted: `post` looks at the wait before it sets the bit.
+            if model.mutated("bit set after the wait is looked at") {
+                parts.lateBits[me] = bits
+                return 0
+            }
+        }
+        return atomic.bitwiseOr(bits, ordering: order.checked).oldValue
+    }
+
     func store(_ role: ExecRole, _ atomic: Check.Atomic<UInt64>, _ value: UInt64, _ order: StoreOrder) {
         var order = order
         let parts = exec!, thread = model.currentThread()
+        var value = value
         switch role {
+        case .wait(let number) where WaitState.state(value) == WaitState.waiting.rawValue:
+            // Planted: the wait for a sleep lock is one that signals end.
+            if parts.seen.blockedOn[number].value != 0, model.mutated("sleep lock waits for signals") {
+                value = WaitState.waiting(endsFor: EndsFor.signals.bits)
+            }
+            // Planted: `wait` looks at its bits before it has said that it waits.
+            if WaitState.mask(value) != 0, model.mutated("attention looked at before the wait is stored") {
+                parts.earlyAttention[thread] = parts.seen.attention[number].load(ordering: .sequentiallyConsistent)
+            }
+        case .onCpu where value != CpuField.none:
+            // Planted: `reschedule` stores it without order.
+            if model.mutated("on cpu stored relaxed") { order = .relaxed }
         case .onCpu where value == CpuField.none:
             parts.left.insert(thread)
             // Planted: cleared without releasing.
@@ -549,9 +610,36 @@ extension CheckedWorld {
         atomic.store(value, ordering: order.checked)
     }
 
-    func compared(_ role: ExecRole, _ expected: UInt64, _ exchanged: Bool) -> Bool {
+    func compareExchange(_ role: ExecRole, _ atomic: Check.Atomic<UInt64>, _ expected: UInt64, _ value: UInt64,
+                         _ order: UpdateOrder) -> Bool {
+        var expected = expected
+        // Planted: a waker exchanges the word as it is without a mask.
+        if case .wait = role, value == WaitState.woken.rawValue, model.mutated("waker exchanges the bare waiting") {
+            expected = WaitState.waiting.rawValue
+        }
+        var result = atomic.compareExchange(expected: expected, desired: value, successOrdering: order.checked,
+                                            failureOrdering: .relaxed)
+        // Planted: the mask is in a word of its own, so the exchange of the state succeeds
+        // whatever the mask is by then.
+        if case .wait = role, value == WaitState.interrupted.rawValue, model.mutated("mask apart from the state") {
+            while !result.exchanged && WaitState.state(result.original) == WaitState.waiting.rawValue {
+                result = atomic.compareExchange(expected: result.original, desired: value, successOrdering: order.checked,
+                                                failureOrdering: .relaxed)
+            }
+        }
+        return compared(role, expected, value, result.exchanged)
+    }
+
+    private func compared(_ role: ExecRole, _ expected: UInt64, _ value: UInt64, _ exchanged: Bool) -> Bool {
+        guard case .wait(let number) = role else { return exchanged }
+        let parts = exec!
+        if exchanged && value == WaitState.interrupted.rawValue {
+            // Its owner relies on it: the precondition of `SleepLockWord.take` is next.
+            if parts.seen.blockedOn[number].value != 0 { abandon("the wait of thread \(number) for a sleep lock is interrupted") }
+            parts.posting[model.currentThread()] = nil
+        }
         // Planted: the timer and the waker both believe that they have woken the thread.
-        if case .wait = role, expected == WaitState.waiting.rawValue, model.mutated("both wake") { return true }
+        if WaitState.state(expected) == WaitState.waiting.rawValue, model.mutated("both wake") { return true }
         return exchanged
     }
 
@@ -560,14 +648,18 @@ extension CheckedWorld {
         switch role {
         case .isListed(let number):
             let waits = waitState(parts.order[number])
-            // Planted: a thread that timed out does not leave the list.
-            if waits == WaitState.timedOut.rawValue, model.mutated("stays on the list") { return 0 }
+            // Planted: a thread that timed out, or was interrupted, does not leave the list.
+            if waits == WaitState.timedOut.rawValue || waits == WaitState.interrupted.rawValue,
+               model.mutated("stays on the list") {
+                return 0
+            }
             // `append`'s precondition is next.
             if waits == WaitState.waiting.rawValue, value != 0 { abandon("thread \(number) joins a list that it is on") }
         case .isArmed(let number):
-            // Planted: a thread that was woken leaves its timer armed.
+            // Planted: a thread that was woken, or interrupted, leaves its timer armed.
             if !parts.inHandler.contains(thread), parts.nodes[number] == TimerRef(of: currentThread()),
-               waitState(currentThread()) == WaitState.woken.rawValue,
+               waitState(currentThread()) == WaitState.woken.rawValue
+                   || waitState(currentThread()) == WaitState.interrupted.rawValue,
                model.mutated("own timer stays armed") {
                 return 0
             }
@@ -678,6 +770,14 @@ extension CheckedWorld: ExecWorld {
     }
 
     public func exited(_ thread: ThreadRef, _ context: inout Masked) { exec!.onExit(thread) }
+
+    public func hasProgram() -> Bool { look != nil }
+    public func lookAtAttention(_ context: inout Sleepable) -> Look {
+        model.expect(exec!.held[model.currentThread()]?.isEmpty ?? true, "a look with a spin lock held")
+        return look!()
+    }
+    /// The models' waits for signals hold none.
+    public func holdsSleepLocks() -> Bool { false }
 
     public func fire(_ timer: TimerRef, _ context: inout InInterrupt) {
         let thread = model.currentThread(), number = exec!.nodes.firstIndex(of: timer)!

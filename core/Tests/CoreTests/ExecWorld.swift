@@ -21,6 +21,10 @@ final class ExecState {
     /// What happens while the thread that switches away is gone. It must switch back.
     var onSwitch: (() -> Void)?
     var random: UInt64?
+    /// The threads that have a program, and what the layer above says to them.
+    var programs: Set<UInt64> = []
+    var onLook: (() -> Look)?
+    var holdsLocks = false
     fileprivate var lending: UnsafeMutablePointer<Lending<HostWorld>>?
     fileprivate var threads: [UInt64: UnsafeMutablePointer<ThreadCore<HostWorld>>] = [:]
     fileprivate var timers: [UInt64: UnsafeMutablePointer<TimerNode<HostWorld>>] = [:]
@@ -164,6 +168,12 @@ struct HostWorld: ExecWorld {
     func setTimer(at: UInt64?) { state.hardwareTimer[state.cpu] = at }
     func idleWait(_ context: inout Masked) {}
     func random() -> UInt64? { state.random }
+    func hasProgram() -> Bool { state.programs.contains(currentThread().rawValue) }
+    func lookAtAttention(_ context: inout Sleepable) -> Look {
+        precondition(hasProgram() && state.held.isEmpty)
+        return state.onLook!()
+    }
+    func holdsSleepLocks() -> Bool { state.holdsLocks }
     func fire(_ timer: TimerRef, _ context: inout InInterrupt) { state.fired.append(timer) }
     var lending: Lending<HostWorld> { @_unsafeSelfDependentResult borrow { state.lending!.pointee } }
     func exited(_ thread: ThreadRef, _ context: inout Masked) { state.exited.append(thread) }

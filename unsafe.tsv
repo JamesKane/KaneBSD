@@ -61,7 +61,7 @@ image/MemoryTest.swift	13
 image/PaddingTest.swift	1
 image/PanicTest.swift	1
 image/PlatformTest.swift	1
-image/ProgramTest.swift	1
+image/ProgramTest.swift	2
 image/Services.swift	1
 image/SmpMemoryTest.swift	5
 image/ThreadTest.swift	2

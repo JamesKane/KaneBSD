@@ -21,8 +21,19 @@ public enum CpuField {
 
 public enum ThreadState: UInt64, Sendable { case ready, running, waiting, dead }
 
-/// `ThreadCore.wait`. Whoever changes it from `waiting` has woken the thread.
-public enum WaitState: UInt64, Sendable { case none, waiting, woken, timedOut }
+/// The state of a wait: the low byte of `ThreadCore.wait`. While it is `waiting`, the bits of
+/// `Attention` that may end the wait stand above it, in the same word, so that one exchange
+/// decides both. Whoever changes it from `waiting` has woken the thread. So a waker, a timer
+/// and a poster load the word, look at its state, and exchange exactly what they have read
+/// (`Exec.endWait`); what they put there has no bits.
+public enum WaitState: UInt64, Sendable {
+    case none, waiting, woken, timedOut, interrupted
+
+    public static func state(_ word: UInt64) -> UInt64 { word & 0xff }
+    public static func mask(_ word: UInt64) -> UInt64 { word >> 8 }
+    /// The word of a wait that the bits of `mask` may end.
+    public static func waiting(endsFor mask: UInt64) -> UInt64 { waiting.rawValue | mask << 8 }
+}
 
 public struct ThreadCore<W: ExecWorld>: ~Copyable {
     /// Its own timer, for a wait with a deadline. Only the thread itself puts it into a heap,
@@ -34,7 +45,7 @@ public struct ThreadCore<W: ExecWorld>: ~Copyable {
     public let onCpu: W.Word
     /// The CPU in whose run queue it is. Written only under that queue's lock.
     public let queuedOn: W.Word
-    /// A `WaitState`.
+    /// A `WaitState`, and its mask.
     public let wait: W.Word
     /// `Attention`'s bits. Anybody sets them, and only the thread itself clears them.
     public let attention: W.Word
@@ -134,6 +145,13 @@ public protocol ExecWorld: World {
     func exited(_ thread: ThreadRef, _ context: inout Masked)
     /// Calls what a timer that is no thread's is there to call. No lock is held.
     func fire(_ timer: TimerRef, _ context: inout InInterrupt)
+    /// Whether the running thread has a program. Others have no attention to pay.
+    func hasProgram() -> Bool
+    /// Asks the layer above what the early end of a wait means, for the running thread, which
+    /// has a program. No lock is held.
+    func lookAtAttention(_ context: inout Sleepable) -> Look
+    /// Whether the running thread holds a lock that sleeps, or what is ordered with them.
+    func holdsSleepLocks() -> Bool
     /// There is one in the whole kernel.
     var lending: Lending<Self> { borrow }
 }

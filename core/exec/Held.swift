@@ -74,12 +74,27 @@ public struct HeldLocks: Sendable {
 
     private var numbers = InlineArray<16, UInt64>(repeating: 0)
     private var orders = InlineArray<16, UInt8>(repeating: 0)
+    /// How many of `numbers` there are.
     public private(set) var count = 0
+    /// Locks without an order. Each is held alone, so they need no numbers.
+    private var unordered = 0
 
     public init() {}
 
+    public var isEmpty: Bool { count == 0 && unordered == 0 }
+
+    public mutating func noteUnordered() { unordered += 1 }
+    /// False when none was held.
+    public mutating func releaseUnordered() -> Bool {
+        if unordered == 0 { return false }
+        unordered -= 1
+        return true
+    }
+
     public enum Refusal: Equatable, Sendable {
         case takenTwice
+        /// A lock without an order is held.
+        case unordered
         /// Something later is held.
         case order(held: SleepOrder)
         case tooMany
@@ -88,6 +103,7 @@ public struct HeldLocks: Sendable {
     /// Before the thread waits for it. Nil when it may, and then it is noted. `number` tells
     /// it from others: the lock's address.
     public mutating func take(_ order: SleepOrder, _ number: UInt64) -> Refusal? {
+        if unordered != 0 { return .unordered }
         for index in 0..<count where orders[index] > order.rawValue
             || orders[index] == order.rawValue && numbers[index] != number && !order.allowsSeveral {
             return .order(held: SleepOrder(rawValue: orders[index])!)
@@ -163,9 +179,27 @@ public func hasReleased(_ number: UInt64) {
     if !withHeldLocks({ $0.release(number) }) { panic("lock order: what is at \(hex: number) is released, and was not held") }
 }
 
+/// The same three for a lock that may have no order.
+func willTake(_ order: SleepOrder?, _ number: UInt64) {
+    if let order { return willTake(order, number) }
+    // Before there are threads, nothing waits.
+    if KernelWorld().currentThread() != .none { withHeldLocks { $0.noteUnordered() } }
+}
+
+func hasTaken(_ order: SleepOrder?, _ number: UInt64) {
+    if let order { hasTaken(order, number) } else { willTake(order, number) }
+}
+
+func hasReleased(_ order: SleepOrder?, _ number: UInt64) {
+    if order != nil { return hasReleased(number) }
+    if KernelWorld().currentThread() == .none { return }
+    if !withHeldLocks({ $0.releaseUnordered() }) { panic("lock order: what is at \(hex: number) is released, and was not held") }
+}
+
 private func refuse(_ refusal: HeldLocks.Refusal, _ order: SleepOrder, _ number: UInt64) -> Never {
     switch refusal {
     case .takenTwice: panic("lock order: what is at \(hex: number) is taken twice by one thread")
+    case .unordered: panic("lock order: a thread waits for \(name(order)) while it holds a lock without an order")
     case .order(let held): panic("lock order: a thread waits for \(name(order)) while it holds \(name(held))")
     case .tooMany: panic("lock order: a thread holds more than \(HeldLocks.capacity) locks that sleep")
     }

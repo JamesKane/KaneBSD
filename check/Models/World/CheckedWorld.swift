@@ -21,6 +21,8 @@ public final class CheckedWorld: World {
     var magazines: Magazines?
     /// Set by `makeExec`: CheckedExec.swift.
     var exec: ExecParts?
+    /// What `lookAtAttention` does, in a model whose waiting threads have programs.
+    public var look: (() -> Look)?
     /// The lock of a CPU's timers is then no lock and no step: only that CPU may take it, with
     /// interrupts masked, so no other can tell. Another that takes it fails the execution.
     /// For the models of `threads` that stop and arm no timer from afar.
@@ -60,7 +62,7 @@ public final class CheckedWorld: World {
     private func drop() {
         exec?.drop()
         magazines?.drop()
-        (exec, magazines, tlbs) = (nil, nil, nil)
+        (exec, magazines, tlbs, look) = (nil, nil, nil, nil)
         (pins, presets, made, staleCpu) = ([:], [:], [:], [:])
         (held, deferred) = ([:], [:])
         (joining, skipsFlush, defersNext) = ([], [], [])
@@ -148,6 +150,8 @@ public final class CheckedWorld: World {
         }
         public func or(_ bits: UInt64, _ order: UpdateOrder) -> UInt64 {
             switch role {
+            case .exec(.attention(let number)):
+                return world.orAttention(number, atomic!, bits, order)
             case .pending(let cpu):
                 // Planted: the interrupt before the bit. `interrupt` then does nothing.
                 if world.model.mutated("the interrupt before the bit") { world.send(cpu) }
@@ -169,10 +173,9 @@ public final class CheckedWorld: World {
             atomic!.bitwiseAnd(bits, ordering: order.checked).oldValue
         }
         public func compareExchange(_ expected: UInt64, _ value: UInt64, _ order: UpdateOrder) -> Bool {
-            let exchanged = atomic!.compareExchange(expected: expected, desired: value, successOrdering: order.checked,
-                                                    failureOrdering: .relaxed).exchanged
-            if case .exec(let role) = role { return world.compared(role, expected, exchanged) }
-            return exchanged
+            if case .exec(let role) = role { return world.compareExchange(role, atomic!, expected, value, order) }
+            return atomic!.compareExchange(expected: expected, desired: value, successOrdering: order.checked,
+                                           failureOrdering: .relaxed).exchanged
         }
     }
 

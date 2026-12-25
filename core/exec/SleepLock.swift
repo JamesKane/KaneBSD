@@ -113,7 +113,8 @@ public struct SleepLockWord<W: ExecWorld>: ~Copyable {
         // Relaxed: the releaser reads them under the lending lock.
         world[me].reason.store(reason, .relaxed)
         world[me].state.store(ThreadState.waiting.rawValue, .relaxed)
-        world[me].wait.store(WaitState.waiting.rawValue, .relaxed)
+        // No bit: nothing ends this wait early, which the proof of lending needs.
+        world[me].wait.store(WaitState.waiting(endsFor: 0), .sequentiallyConsistent)
         return .queued
     }
 
@@ -133,7 +134,7 @@ public struct SleepLockWord<W: ExecWorld>: ~Copyable {
         // lock of the run queue that `makeReady` takes.
         word.store(next.rawValue | (hasOthers ? Self.contested : 0), .relaxed)
         // Relaxed: nobody else wakes it, and it set this under the lending lock.
-        let isWoken = world[next].wait.compareExchange(WaitState.waiting.rawValue, WaitState.woken.rawValue, .relaxed)
+        let isWoken = Exec(world).endWait(next, world[next].wait.load(.relaxed), as: .woken)
         precondition(isWoken)
         // Last: it may run at once, and finds its priority and the word as they are to be.
         Exec(world).makeReady(next, &spinning)
@@ -161,11 +162,11 @@ public struct SleepLock<Value: ~Copyable>: ~Copyable, @unchecked Sendable {
         // The address: the lock holds an atomic, so a borrow of it is not a copy, and it
         // stays while anyone borrows the lock.
         let number = withUnsafePointer(to: self) { UInt64(UInt(bitPattern: $0)) }
-        if let order { willTake(order, number) }
+        willTake(order, number)
         word.take(KernelWorld(), number, &context, report: reportWaiting)
         defer {
             word.release(KernelWorld(), number, &context)
-            if order != nil { hasReleased(number) }
+            hasReleased(order, number)
         }
         // Sound: the lock is held, so this is the only access.
         return try unsafe cell.withValue { (value) throws(E) -> R in try body(&value, &context) }

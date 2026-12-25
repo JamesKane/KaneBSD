@@ -218,6 +218,8 @@ lock.wait(&context, reason:, deadline:, endsFor: .signals) { … }     // throws
 
 The stores and loads of `wait` and `attention` are sequentially consistent, so one of the two sees the other. `threads` stores `wait` relaxed today, which changes. The poster holds the process's lock, under which a thread leaves its process, so the thread is still there. A poster that is late may end the *next* wait. That is harmless, since the thread looks why.
 
+*Built* in `core/exec`, with the models *Attention*. A deadline that has passed ends a wait without a look; an interruption is looked at first, also when the time is over.
+
 **After an interruption** the thread leaves the wait list **and takes its timer out**, and asks its condition once more. If that is still nil, it lets go of the object's lock, and `core/exec` calls `lookAtAttention`. That is an interface that `core/exec` defines and `process-lifecycle`'s *threads of a program* supply:
 
 | It finds, in this order | Then |
@@ -239,7 +241,7 @@ Then `enter` applies the call's own rule: if `C.restarts` is false, or `restart`
 
 - **What a waker gives must be in the object**, not in the choice of whom it woke: a stopped thread has left the wait list, while on stock it stays on it. `umtx` keeps its waiters in queue entries of its own, for this reason.
 - A call that has done part of its work returns that part, and not the interruption. `read`, `write` and their sisters follow it.
-- **A wait with `endsFor: .signals` holds nothing that others wait for**: no sleep lock, no range or offset of a file, no write section. Otherwise a stopped process would keep others out. It is checked, by one list in each thread of what it holds: sleep locks, vnodes, ranges, the offset, the write section. The lock order is checked with the same list.
+- **A wait with `endsFor: .signals` holds nothing that others wait for**: no sleep lock, no range or offset of a file, no write section. Otherwise a stopped process would keep others out. It is checked, by one list in each thread of what it holds: sleep locks, vnodes, ranges, the offset, the write section. The lock order is checked with the same list. Locks without an order are only counted there, which is enough for this rule and for theirs: such a lock is held alone.
 - Timers of a program (`setitimer`) post their signal from their handler, under the process's lock: `fire` runs with no lock held.
 
 ## The way back to a program

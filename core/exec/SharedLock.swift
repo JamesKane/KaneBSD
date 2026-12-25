@@ -150,11 +150,11 @@ public struct SharedLock<Value: ~Copyable>: ~Copyable, @unchecked Sendable {
         _ context: inout Sleepable, _ body: (borrowing Value, inout Sleepable) throws(E) -> R
     ) throws(E) -> R {
         let number = number()
-        if let order { willTake(order, number) }
+        willTake(order, number)
         steps.enterShared(KernelWorld(), readers, number, &context, report: reportWaiting)
         defer {
             steps.leaveShared(readers, &context)
-            if order != nil { hasReleased(number) }
+            hasReleased(order, number)
         }
         // Sound: a writer waits until no reader is counted, and nobody changes the value
         // meanwhile.
@@ -165,11 +165,11 @@ public struct SharedLock<Value: ~Copyable>: ~Copyable, @unchecked Sendable {
         _ context: inout Sleepable, _ body: (inout Value, inout Sleepable) throws(E) -> R
     ) throws(E) -> R {
         let number = number()
-        if let order { willTake(order, number) }
+        willTake(order, number)
         steps.enterExclusive(KernelWorld(), readers, number, &context, report: reportWaiting)
         defer {
             steps.leaveExclusive(KernelWorld(), number, &context)
-            if order != nil { hasReleased(number) }
+            hasReleased(order, number)
         }
         // Sound: the gate is held and no reader is counted, so this is the only access.
         return try unsafe cell.withValue { (value) throws(E) -> R in try body(&value, &context) }
@@ -182,10 +182,10 @@ public struct SharedLock<Value: ~Copyable>: ~Copyable, @unchecked Sendable {
     ) throws(E) -> R? {
         let number = number()
         if !steps.tryEnterShared(KernelWorld(), readers, number, &context) { return nil }
-        if let order { hasTaken(order, number) }
+        hasTaken(order, number)
         defer {
             steps.leaveShared(readers, &context)
-            if order != nil { hasReleased(number) }
+            hasReleased(order, number)
         }
         // Sound: as in `withShared`, this reader is counted.
         return try unsafe cell.withSharedValue { (value) throws(E) -> R in try body(value, &context) }
@@ -197,10 +197,10 @@ public struct SharedLock<Value: ~Copyable>: ~Copyable, @unchecked Sendable {
     ) throws(E) -> R? {
         let number = number()
         if !steps.tryEnterExclusive(KernelWorld(), readers, number, &context) { return nil }
-        if let order { hasTaken(order, number) }
+        hasTaken(order, number)
         defer {
             steps.leaveExclusive(KernelWorld(), number, &context)
-            if order != nil { hasReleased(number) }
+            hasReleased(order, number)
         }
         // Sound: as in `withExclusive`, the gate is held and no reader is counted.
         return try unsafe cell.withValue { (value) throws(E) -> R in try body(&value, &context) }

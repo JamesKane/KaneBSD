@@ -65,6 +65,18 @@ import Testing
         #expect(held.take(.range, 3) == .order(held: .vnode))
     }
 
+    /// One without an order is held alone, though it may be taken under any.
+    @Test func whatHasNoOrder() {
+        var held = HeldLocks()
+        #expect(held.isEmpty && held.take(.vnode, 1) == nil)
+        held.noteUnordered()
+        #expect(held.take(.spaceMap, 2) == .unordered)
+        #expect(held.note(.spaceMap, 2) == nil, "it was not waited for")
+        #expect(held.release(1) && held.release(2) && held.count == 0 && !held.isEmpty)
+        #expect(held.releaseUnordered() && held.isEmpty && !held.releaseUnordered())
+        #expect(held.take(.spaceMap, 2) == nil)
+    }
+
     @Test func thereIsRoomForSixteen() {
         var held = HeldLocks()
         for number in 1...UInt64(HeldLocks.capacity) { #expect(held.take(.vnode, number) == nil) }

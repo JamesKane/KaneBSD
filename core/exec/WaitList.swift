@@ -47,12 +47,12 @@ public struct WaitQueue<W: ExecWorld>: ~Copyable {
         return best
     }
 
-    /// Wakes `thread`, unless a timeout was first. It is off the list either way.
+    /// Wakes `thread`, unless its wait has ended: a timeout or a poster was first. It is off
+    /// the list either way.
     private func wake(_ world: W, _ thread: ThreadRef, _ context: inout Spinning) -> Bool {
         remove(world, thread)
-        // Relaxed: what the waker wrote reaches the sleeper through the run queue's lock,
-        // and, if it asks again, through the object's. Until `makeReady` it cannot run.
-        if !world[thread].wait.compareExchange(WaitState.waiting.rawValue, WaitState.woken.rawValue, .relaxed) { return false }
+        // Relaxed: the thread stored the word under the object's lock, which is held.
+        if !Exec(world).endWait(thread, world[thread].wait.load(.relaxed), as: .woken) { return false }
         Exec(world).makeReady(thread, &context)
         return true
     }
@@ -108,25 +108,58 @@ extension Exec {
         try wait(lock, list: { value, use in use(value.waiters) }, &context, reason: reason, deadline: deadline, body)
     }
 
-    /// The same with any list that `lock` guards: `list` lends it.
+    /// The same, which what `endsFor` names may end as well: then `lookAtAttention` says
+    /// whether the wait goes on, with the same deadline. No lock is held for that, so `body`
+    /// is asked again afterwards. With `.signals` the caller holds no lock that sleeps.
+    public func wait<L: WaitLock & ~Copyable, R: ~Copyable>(
+        _ lock: borrowing L, _ context: inout Sleepable, reason: UInt64, deadline: UInt64?, endsFor: EndsFor,
+        _ body: (inout L.Value, inout Spinning) -> R?
+    ) throws(WaitEnd) -> R where L.Value: Waitable, L.Value.Threads == W {
+        try wait(lock, list: { value, use in use(value.waiters) }, &context, reason: reason, deadline: deadline,
+                 endsFor: endsFor, body)
+    }
+
+    /// The first form, with any list that `lock` guards: `list` lends it.
     func wait<L: WaitLock & ~Copyable, R: ~Copyable>(
         _ lock: borrowing L, list: (borrowing L.Value, (borrowing WaitQueue<W>) -> Void) -> Void,
         _ context: inout Sleepable, reason: UInt64, deadline: UInt64?,
         _ body: (inout L.Value, inout Spinning) -> R?
     ) throws(Errno) -> R {
+        do throws(WaitEnd) {
+            return try wait(lock, list: list, &context, reason: reason, deadline: deadline, endsFor: .never, body)
+        } catch {
+            // Nothing but the time ends such a wait.
+            throw .ETIMEDOUT
+        }
+    }
+
+    /// The second form, with any list that `lock` guards.
+    func wait<L: WaitLock & ~Copyable, R: ~Copyable>(
+        _ lock: borrowing L, list: (borrowing L.Value, (borrowing WaitQueue<W>) -> Void) -> Void,
+        _ context: inout Sleepable, reason: UInt64, deadline: UInt64?, endsFor: EndsFor,
+        _ body: (inout L.Value, inout Spinning) -> R?
+    ) throws(WaitEnd) -> R {
+        // Else a stopped process would keep others out.
+        precondition(endsFor != .signals || !world.holdsSleepLocks(), "a wait for signals holds a lock that sleeps")
+        let mask = endsFor == .never || !world.hasProgram() ? 0 : endsFor.bits
         var result: R? = nil
         var isTimedOut = false
+        // It was interrupted, or did not go to sleep for its attention.
+        var mustLook = false
         while true {
             let sleeps = lock.locked(&context, next: { sleeps, masked in
                 // Also when it was woken meanwhile: it is then in this CPU's queue.
                 if copy sleeps { reschedule(.block, &masked) }
             }) { value, spinning in
                 let current = world.currentThread()
-                // A thread that timed out may still be on the list.
-                if isTimedOut && world[current].isListed.load() != 0 { list(value) { $0.remove(world, current) } }
+                // A waker takes the thread off the list; a timer and a poster do not.
+                if (isTimedOut || mustLook) && world[current].isListed.load() != 0 {
+                    list(value) { $0.remove(world, current) }
+                }
+                // Relaxed: nobody ends a wait that is not *waiting*.
                 world[current].wait.store(WaitState.none.rawValue, .relaxed)
                 result = body(&value, &spinning)
-                if result != nil { return false }
+                if result != nil || mustLook { return false }
                 if let deadline, isTimedOut || world.now() >= deadline {
                     isTimedOut = true
                     return false
@@ -135,21 +168,40 @@ extension Exec {
                 precondition(current.rawValue != world[cpu: world.cpu(&spinning)].idleThread.load(.relaxed),
                              "the idle thread cannot sleep")
                 world[current].reason.store(reason, .relaxed)
-                world[current].wait.store(WaitState.waiting.rawValue, .relaxed)
+                // Before the word: a poster may make the thread ready as soon as it sees it.
                 world[current].state.store(ThreadState.waiting.rawValue, .relaxed)
+                let word = WaitState.waiting(endsFor: mask)
+                // This store and load, and those of `post`, are sequentially consistent:
+                // either the poster sees the wait, or this sees the bit.
+                world[current].wait.store(word, .sequentiallyConsistent)
+                if mask != 0 && world[current].attention.load(.sequentiallyConsistent) & mask != 0
+                    // Relaxed: it only decides who has ended the wait. If a poster has, the
+                    // thread goes to sleep like any other, and is made ready.
+                    && world[current].wait.compareExchange(word, WaitState.none.rawValue, .relaxed) {
+                    world[current].state.store(ThreadState.running.rawValue, .relaxed)
+                    mustLook = true
+                    return false
+                }
                 list(value) { $0.append(world, current) }
                 if let deadline { armOwnTimer(at: deadline, &spinning) }
                 return true
             }
-            if !sleeps { break }
-            // Once a wait has ended, no heap has the thread, and a list only if it timed out.
-            if deadline != nil {
+            if sleeps {
+                // Relaxed: who ended the wait wrote this before the run queue's lock.
                 let state = world[world.currentThread()].wait.load(.relaxed)
                 isTimedOut = state == WaitState.timedOut.rawValue
-                if !isTimedOut { removeOwnTimer(&context) }
+                mustLook = state == WaitState.interrupted.rawValue
+                // Once a wait has ended, no heap has the thread.
+                if deadline != nil && !isTimedOut { removeOwnTimer(&context) }
+                continue
+            }
+            if result != nil || !mustLook { break }
+            mustLook = false
+            if case .interrupted(let restart) = world.lookAtAttention(&context) {
+                throw .interrupted(restart: restart)
             }
         }
-        guard let result = result.take() else { throw .ETIMEDOUT }
+        guard let result = result.take() else { throw .timedOut }
         return result
     }
 }
@@ -175,6 +227,16 @@ extension SpinLock where Value: Waitable & ~Copyable, Value.Threads == KernelWor
     ) throws(Errno) -> R {
         try Exec(KernelWorld()).wait(self, &context, reason: waitReason(reason), deadline: deadline, body)
     }
+
+    /// The same, which what `endsFor` names may end as well. A thread without a program has
+    /// no attention, and waits as with `.never`.
+    public borrowing func wait<R: ~Copyable>(
+        _ context: inout Sleepable, reason: StaticString, deadline: UInt64?, endsFor: EndsFor,
+        _ body: (inout Value, inout Spinning) -> R?
+    ) throws(WaitEnd) -> R {
+        try Exec(KernelWorld()).wait(
+            self, &context, reason: waitReason(reason), deadline: deadline, endsFor: endsFor, body)
+    }
 }
 
 extension SpinLock where Value: ~Copyable {
@@ -186,6 +248,15 @@ extension SpinLock where Value: ~Copyable {
     ) throws(Errno) -> R {
         try Exec(KernelWorld()).wait(
             self, list: { _, use in use(list.threads) }, &context, reason: waitReason(reason), deadline: deadline, body)
+    }
+
+    public borrowing func wait<R: ~Copyable>(
+        on list: borrowing GuardedWaitList<Value>, _ context: inout Sleepable, reason: StaticString, deadline: UInt64?,
+        endsFor: EndsFor, _ body: (inout Value, inout Spinning) -> R?
+    ) throws(WaitEnd) -> R {
+        try Exec(KernelWorld()).wait(
+            self, list: { _, use in use(list.threads) }, &context, reason: waitReason(reason), deadline: deadline,
+            endsFor: endsFor, body)
     }
 }
 

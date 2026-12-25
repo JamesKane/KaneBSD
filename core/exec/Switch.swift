@@ -38,7 +38,9 @@ extension Exec {
             // stack pointer is saved.
             let on = world[next].onCpu.load(.acquiring)
             precondition(on == CpuField.none || on == CpuField.of(cpu), "a thread that runs elsewhere")
-            world[next].onCpu.store(CpuField.of(cpu), .relaxed)
+            // Sequentially consistent, with the thread's load of `attention` on its way out,
+            // and a poster's store of that and load of this: see `post`.
+            world[next].onCpu.store(CpuField.of(cpu), .sequentiallyConsistent)
             world[next].lastCpu.store(CpuField.of(cpu), .relaxed)
             world[next].state.store(ThreadState.running.rawValue, .relaxed)
             // Sequentially consistent, after `queuedOn`: see `setPriority`.
@@ -130,12 +132,19 @@ extension Exec {
         }
     }
 
+    /// Ends the wait of which `word` was read from `thread`'s `wait`, unless it has ended.
+    /// True when the caller has woken the thread, which it then makes ready.
+    func endWait(_ thread: ThreadRef, _ word: UInt64, as state: WaitState) -> Bool {
+        // Relaxed: what matters reaches the sleeper through the run queue's lock, and, if it
+        // asks again, through the object's. Until `makeReady` it cannot run.
+        WaitState.state(word) == WaitState.waiting.rawValue
+            && world[thread].wait.compareExchange(word, state.rawValue, .relaxed)
+    }
+
     /// A thread's own timer went off. Under the lock of that CPU's timers.
     public func timeOut(_ thread: ThreadRef, _ context: inout Spinning) {
-        // Relaxed: what matters reaches the sleeper through the run queue's lock.
-        if world[thread].wait.compareExchange(WaitState.waiting.rawValue, WaitState.timedOut.rawValue, .relaxed) {
-            makeReady(thread, &context)
-        }
+        // Relaxed: the thread armed the timer on this CPU after it stored the word.
+        if endWait(thread, world[thread].wait.load(.relaxed), as: .timedOut) { makeReady(thread, &context) }
     }
 
     public func endSlice(now: UInt64, _ context: inout InInterrupt) {

@@ -478,4 +478,7 @@ extension KernelWorld: ExecWorld {
     public func fire(_ timer: TimerRef, _ context: inout InInterrupt) { fireKernelTimer(timer, &context) }
     public var lending: Lending<KernelWorld> { @_unsafeSelfDependentResult borrow { theLending.value } }
     public func exited(_ thread: ThreadRef, _ context: inout Masked) { bury(thread, &context) }
+    public func hasProgram() -> Bool { Core.hasProgram() }
+    public func lookAtAttention(_ context: inout Sleepable) -> Look { Core.lookAtAttention(&context) }
+    public func holdsSleepLocks() -> Bool { !heldLocks().isEmpty }
 }

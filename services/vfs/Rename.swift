@@ -31,6 +31,12 @@ private func lookAtSource(
     return isDirectory
 }
 
+@inline(never) private func settle(
+    _ tree: borrowing VnodeTree, _ directory: borrowing Use<Vnode>, _ context: inout Sleepable
+) throws(Refusal) {
+    try tree.withExclusive(directory, &context) { (locked, context) throws(Refusal) in tree.settle(&locked, &context) }
+}
+
 /// Both paths are walked: the write section, and the steps.
 @inline(never) private func renameIn(
     _ tree: borrowing VnodeTree, _ from: borrowing Use<Vnode>, _ to: borrowing Use<Vnode>,
@@ -50,12 +56,8 @@ private func lookAtSource(
             }
             if outcome == .again { return }
             // Each with only itself locked.
-            try tree.withExclusive(to, &context) { (locked, context) throws(Refusal) in tree.settle(&locked, &context) }
-            if !isOneDirectory {
-                try tree.withExclusive(from, &context) { (locked, context) throws(Refusal) in
-                    tree.settle(&locked, &context)
-                }
-            }
+            try settle(tree, to, &context)
+            if !isOneDirectory { try settle(tree, from, &context) }
         }
     } catch {
         failure = error

@@ -182,7 +182,7 @@ public enum Refusal: Error { case errno(Errno), lookAgain(first: Retry?) }
 - **`EROFS` comes late**, behind `ENOENT` and `EEXIST`, as stock reports them. So a change enters the write section without a look at read-only, and looks with the directory locked. The mount cannot become read-only in between.
 - **Work before another try belongs to the mount that asked.** A walk goes through several, so it notes which one it asked last, also when `..` leaves a mount and when `open` follows a link.
 - `openOrCreate` says whether it made the file. The checks for opening one that was there (permission, truncation, `ETXTBSY`) are the caller's.
-- *Left for later*: the kernel's stack is 16 KiB, and a rename takes 7.4 KiB of it on amd64 down to the test filesystem. UFS lies deeper: measure it there again.
+- **Stack**: the kernel's is 16 KiB, and a rename holds four vnodes, one call within the other. So taking and giving back a lock are functions of their own, not inlined, and so are the steps before the files are locked. The boot test fails if more than 8 KiB are in use when a rename reaches the test filesystem; it is 6.2 to 6.7 KiB, the test's own 1.3 KiB included. *Left for later*: UFS lies deeper, measure it there again.
 - There is **no name cache** in M2. `tmpfs` and `devfs` find a name in memory. The cache comes with M3's `reclamation`, as its first user, in front of `lookup`.
 
 **Rename** needs two directories, and up to two files:

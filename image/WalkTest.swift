@@ -1006,6 +1006,8 @@ private struct Load: Counted, ~Copyable {
 }
 
 private var workerCount: Int { 7 }
+/// Half a stack, for all from a thread's start down to a filesystem's `rename`.
+private var deepestRename: Int { 8 << 10 }
 
 /// One to three of the few names, under "l".
 private func addPath(_ text: inout Text, _ random: inout UInt64) {
@@ -1253,6 +1255,9 @@ private func spawnAll(_ load: borrowing Ref<Load>, _ count: Int, _ context: inou
     finishDropped(&context)
     log("    under load: \(value(counts.done)) calls done, \(value(counts.refused)) refused, \(value(counts.renames)) renames, \(value(counts.mounts)) mounts, \(value(counts.kills)) killed")
     log("    \(value(treeCounts.retries)) retries, \(value(treeCounts.lastUses)) last uses, \(value(treeCounts.freed)) files freed, \(value(treeCounts.settles)) settles")
+    // With four vnodes locked. A filesystem on a disk goes deeper, and so may an interrupt.
+    log("    a rename had \(value(treeCounts.deepest)) bytes of the stack in use")
+    let isShallow = value(treeCounts.deepest) <= deepestRename
     var tries = 0
     while (value(treeCounts.volumes) != value(treeCounts.endedVolumes)
         || value(treeCounts.nodes) != value(treeCounts.endedNodes)) && tries < 1000 {
@@ -1264,5 +1269,5 @@ private func spawnAll(_ load: borrowing Ref<Load>, _ count: Int, _ context: inou
     if !isAllGone {
         log("    \(value(treeCounts.nodes)) nodes, \(value(treeCounts.endedNodes)) ended; \(value(treeCounts.volumes)) volumes, \(value(treeCounts.endedVolumes)) ended")
     }
-    report("the tree under load", isDone && isAllGone && value(treeCounts.failures) == 0 && value(counts.failures) == 0)
+    report("the tree under load", isDone && isAllGone && isShallow && value(treeCounts.failures) == 0 && value(counts.failures) == 0)
 }

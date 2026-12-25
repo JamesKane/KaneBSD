@@ -146,16 +146,53 @@ public struct SharedLock<Value: ~Copyable>: ~Copyable, @unchecked Sendable {
         withUnsafePointer(to: self) { UInt64(UInt(bitPattern: $0)) }
     }
 
-    public borrowing func withShared<R: ~Copyable, E: Error>(
-        _ context: inout Sleepable, _ body: (borrowing Value, inout Sleepable) throws(E) -> R
-    ) throws(E) -> R {
+    // Taking and giving back are functions of their own, not inlined: who holds several locks
+    // is nested in as many calls, and a kernel stack has 16 KiB.
+
+    /// For `GroupLocked` too, which cannot nest one closure in another for that reason. Each
+    /// `enter`, and each `tryEnter` that says true, has its `leave`.
+    @inline(never) borrowing func enterShared(_ context: inout Sleepable) {
         let number = number()
         willTake(order, number)
         steps.enterShared(KernelWorld(), readers, number, &context, report: reportWaiting)
-        defer {
-            steps.leaveShared(readers, &context)
-            hasReleased(order, number)
-        }
+    }
+    @inline(never) borrowing func leaveShared(_ context: inout Sleepable) {
+        steps.leaveShared(readers, &context)
+        hasReleased(order, number())
+    }
+    @inline(never) borrowing func enterExclusive(_ context: inout Sleepable) {
+        let number = number()
+        willTake(order, number)
+        steps.enterExclusive(KernelWorld(), readers, number, &context, report: reportWaiting)
+    }
+    @inline(never) borrowing func leaveExclusive(_ context: inout Sleepable) {
+        let number = number()
+        steps.leaveExclusive(KernelWorld(), number, &context)
+        hasReleased(order, number)
+    }
+    @inline(never) borrowing func tryEnterShared(_ context: inout Sleepable) -> Bool {
+        let number = number()
+        if !steps.tryEnterShared(KernelWorld(), readers, number, &context) { return false }
+        hasTaken(order, number)
+        return true
+    }
+    @inline(never) borrowing func tryEnterExclusive(_ context: inout Sleepable) -> Bool {
+        let number = number()
+        if !steps.tryEnterExclusive(KernelWorld(), readers, number, &context) { return false }
+        hasTaken(order, number)
+        return true
+    }
+    /// The value, for who has entered exclusively and not left, once at a time.
+    @unsafe borrowing func withEntered<R>(_ body: (inout Value) -> R) -> R {
+        // Sound: the caller promises that this is the only access.
+        unsafe cell.withValue(body)
+    }
+
+    public borrowing func withShared<R: ~Copyable, E: Error>(
+        _ context: inout Sleepable, _ body: (borrowing Value, inout Sleepable) throws(E) -> R
+    ) throws(E) -> R {
+        enterShared(&context)
+        defer { leaveShared(&context) }
         // Sound: a writer waits until no reader is counted, and nobody changes the value
         // meanwhile.
         return try unsafe cell.withSharedValue { (value) throws(E) -> R in try body(value, &context) }
@@ -164,13 +201,8 @@ public struct SharedLock<Value: ~Copyable>: ~Copyable, @unchecked Sendable {
     public borrowing func withExclusive<R: ~Copyable, E: Error>(
         _ context: inout Sleepable, _ body: (inout Value, inout Sleepable) throws(E) -> R
     ) throws(E) -> R {
-        let number = number()
-        willTake(order, number)
-        steps.enterExclusive(KernelWorld(), readers, number, &context, report: reportWaiting)
-        defer {
-            steps.leaveExclusive(KernelWorld(), number, &context)
-            hasReleased(order, number)
-        }
+        enterExclusive(&context)
+        defer { leaveExclusive(&context) }
         // Sound: the gate is held and no reader is counted, so this is the only access.
         return try unsafe cell.withValue { (value) throws(E) -> R in try body(&value, &context) }
     }
@@ -180,13 +212,8 @@ public struct SharedLock<Value: ~Copyable>: ~Copyable, @unchecked Sendable {
     public borrowing func tryShared<R: ~Copyable, E: Error>(
         _ context: inout Sleepable, _ body: (borrowing Value, inout Sleepable) throws(E) -> R
     ) throws(E) -> R? {
-        let number = number()
-        if !steps.tryEnterShared(KernelWorld(), readers, number, &context) { return nil }
-        hasTaken(order, number)
-        defer {
-            steps.leaveShared(readers, &context)
-            hasReleased(order, number)
-        }
+        if !tryEnterShared(&context) { return nil }
+        defer { leaveShared(&context) }
         // Sound: as in `withShared`, this reader is counted.
         return try unsafe cell.withSharedValue { (value) throws(E) -> R in try body(value, &context) }
     }
@@ -195,13 +222,8 @@ public struct SharedLock<Value: ~Copyable>: ~Copyable, @unchecked Sendable {
     public borrowing func tryExclusive<R: ~Copyable, E: Error>(
         _ context: inout Sleepable, _ body: (inout Value, inout Sleepable) throws(E) -> R
     ) throws(E) -> R? {
-        let number = number()
-        if !steps.tryEnterExclusive(KernelWorld(), readers, number, &context) { return nil }
-        hasTaken(order, number)
-        defer {
-            steps.leaveExclusive(KernelWorld(), number, &context)
-            hasReleased(order, number)
-        }
+        if !tryEnterExclusive(&context) { return nil }
+        defer { leaveExclusive(&context) }
         // Sound: as in `withExclusive`, the gate is held and no reader is counted.
         return try unsafe cell.withValue { (value) throws(E) -> R in try body(&value, &context) }
     }

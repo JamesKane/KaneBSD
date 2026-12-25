@@ -169,7 +169,7 @@ extension RenameWorld where Self: ~Copyable {
         return isLower
     }
 
-    borrowing func kernelIsFromFirst(
+    @inline(never) borrowing func kernelIsFromFirst(
         _ from: borrowing Node, _ to: borrowing Node, source: UInt64, target: UInt64?, isSourceDirectory: Bool,
         _ context: inout Sleepable
     ) throws(Refusal) -> Bool {
@@ -185,8 +185,11 @@ extension RenameWorld where Self: ~Copyable {
 
     // MARK: The whole of it
 
+    // The branches are functions of their own, not inlined: each has files locked in its
+    // frame, and a frame with all of them in it is too much of a kernel's stack.
+
     /// Both names are in one directory: no parent changes, so no rename lock and no walk up.
-    borrowing func renameWithin(
+    @inline(never) borrowing func renameWithin(
         _ directory: borrowing Node, _ places: inout Places, _ kept: inout RenameUses<Node>,
         _ context: inout Sleepable
     ) throws(Refusal) {
@@ -202,31 +205,70 @@ extension RenameWorld where Self: ~Copyable {
                 switch kept.target {
                 case .some(let replaced):
                     if target == source {
-                        // Two names of one file: nothing happens, if it could have.
-                        try withExclusive(file, &context) { (file, context) throws(Refusal) in
-                            try checkSource(locked, file, moves: false, &context)
-                        }
+                        try checkOnly(locked, file, &context)
                     } else {
-                        try withBoth(file, replaced, &context) { (file, replaced, context) throws(Refusal) in
-                            try checkSource(locked, file, moves: false, &context)
-                            try checkTarget(locked, replaced, &context)
-                            try rename(&locked, &file, replacing: &replaced, &places, &context)
-                        }
+                        try replace(&locked, file, replaced, &places, &context)
                     }
-                case .none:
-                    try withExclusive(file, &context) { (file, context) throws(Refusal) in
-                        try checkSource(locked, file, moves: false, &context)
-                        try rename(&locked, &file, &places, &context)
-                    }
+                case .none: try move(&locked, file, &places, &context)
                 }
             case .none: break
             }
         }
     }
 
+    /// Two names of one file: nothing happens, if it could have.
+    @inline(never) private borrowing func checkOnly(
+        _ directory: borrowing Locked, _ file: borrowing Node, _ context: inout Sleepable
+    ) throws(Refusal) {
+        try withExclusive(file, &context) { (file, context) throws(Refusal) in
+            try checkSource(directory, file, moves: false, &context)
+        }
+    }
+
+    @inline(never) private borrowing func replace(
+        _ directory: inout Locked, _ file: borrowing Node, _ replaced: borrowing Node, _ places: inout Places,
+        _ context: inout Sleepable
+    ) throws(Refusal) {
+        try withBoth(file, replaced, &context) { (file, replaced, context) throws(Refusal) in
+            try checkSource(directory, file, moves: false, &context)
+            try checkTarget(directory, replaced, &context)
+            try rename(&directory, &file, replacing: &replaced, &places, &context)
+        }
+    }
+
+    @inline(never) private borrowing func move(
+        _ directory: inout Locked, _ file: borrowing Node, _ places: inout Places, _ context: inout Sleepable
+    ) throws(Refusal) {
+        try withExclusive(file, &context) { (file, context) throws(Refusal) in
+            try checkSource(directory, file, moves: false, &context)
+            try rename(&directory, &file, &places, &context)
+        }
+    }
+
+    @inline(never) private borrowing func replace(
+        from: inout Locked, to: inout Locked, _ file: borrowing Node, _ replaced: borrowing Node,
+        _ places: inout Places, _ context: inout Sleepable
+    ) throws(Refusal) {
+        try withBoth(file, replaced, &context) { (file, replaced, context) throws(Refusal) in
+            try checkSource(from, file, moves: true, &context)
+            try checkTarget(to, replaced, &context)
+            try rename(from: &from, to: &to, &file, replacing: &replaced, &places, &context)
+        }
+    }
+
+    @inline(never) private borrowing func move(
+        from: inout Locked, to: inout Locked, _ file: borrowing Node, _ places: inout Places,
+        _ context: inout Sleepable
+    ) throws(Refusal) {
+        try withExclusive(file, &context) { (file, context) throws(Refusal) in
+            try checkSource(from, file, moves: true, &context)
+            try rename(from: &from, to: &to, &file, &places, &context)
+        }
+    }
+
     /// The vnodes of the two files, which are under what is locked, and the checks of their
     /// kinds, before either is locked. For two names of one file, `target` is another use.
-    private borrowing func takeFiles(
+    @inline(never) private borrowing func takeFiles(
         _ directory: borrowing Node, source: UInt64, target: UInt64?, _ kept: inout RenameUses<Node>,
         _ context: inout Sleepable
     ) throws(Refusal) {
@@ -247,7 +289,7 @@ extension RenameWorld where Self: ~Copyable {
 
     /// Two files in the order of their kind: directories, which are siblings or lie in two
     /// directories that are locked in the tree's order, by number; others as all lock them.
-    private borrowing func withBoth(
+    @inline(never) private borrowing func withBoth(
         _ first: borrowing Node, _ second: borrowing Node, _ context: inout Sleepable,
         _ body: (inout Locked, inout Locked, inout Sleepable) throws(Refusal) -> Void
     ) throws(Refusal) {
@@ -267,33 +309,49 @@ extension RenameWorld where Self: ~Copyable {
         }
     }
 
+    /// The source's number. The file itself goes into `kept.seen`.
+    @inline(never) private borrowing func lookAtSource(
+        _ from: borrowing Node, _ kept: inout RenameUses<Node>, _ context: inout Sleepable
+    ) throws(Refusal) -> UInt64 {
+        var source: UInt64 = 0
+        try withShared(from, &context) { (locked, context) throws(Refusal) in
+            source = try lookup(.first, in: locked, isOurs: false, &context)
+            try mayChange(locked, &context)
+            kept.seen = try vnode(source, near: from, &context)
+        }
+        return source
+    }
+
+    /// The target's number, or nil if the name is free.
+    @inline(never) private borrowing func lookAtTarget(
+        _ to: borrowing Node, _ context: inout Sleepable
+    ) throws(Refusal) -> UInt64? {
+        var target: UInt64? = nil
+        try withShared(to, &context) { (locked, context) throws(Refusal) in
+            do throws(Refusal) {
+                target = try lookup(.second, in: locked, isOurs: false, &context)
+            } catch {
+                if error != .errno(.ENOENT) { throw error }
+            }
+            try mayChange(locked, &context)
+        }
+        return target
+    }
+
     /// Two different directories of one mount.
-    borrowing func renameBetween(
+    @inline(never) borrowing func renameBetween(
         _ from: borrowing Node, _ to: borrowing Node, _ places: inout Places, _ kept: inout RenameUses<Node>,
         _ context: inout Sleepable
     ) throws(Refusal) -> RenameOutcome {
         try withRenames(of: from, &context) { (context) throws(Refusal) -> RenameOutcome in
             // What the names are now, under one shared lock at a time.
-            var source: UInt64 = 0
-            try withShared(from, &context) { (locked, context) throws(Refusal) in
-                source = try lookup(.first, in: locked, isOurs: false, &context)
-                try mayChange(locked, &context)
-                kept.seen = try vnode(source, near: from, &context)
-            }
+            let source = try lookAtSource(from, &kept, &context)
             var isSourceDirectory = false
             switch kept.seen {
             case .some(let node): isSourceDirectory = isDirectory(node)
             case .none: break
             }
-            var target: UInt64? = nil
-            try withShared(to, &context) { (locked, context) throws(Refusal) in
-                do throws(Refusal) {
-                    target = try lookup(.second, in: locked, isOurs: false, &context)
-                } catch {
-                    if error != .errno(.ENOENT) { throw error }
-                }
-                try mayChange(locked, &context)
-            }
+            let target = try lookAtTarget(to, &context)
             if try isFromFirst(from, to, source: source, target: target, isSourceDirectory: isSourceDirectory, &context) {
                 return try withExclusive(from, &context) { (one, context) throws(Refusal) -> RenameOutcome in
                     try withExclusive(to, &context) { (two, context) throws(Refusal) -> RenameOutcome in
@@ -309,37 +367,36 @@ extension RenameWorld where Self: ~Copyable {
         }
     }
 
+    /// Whether the names are still those of `source` and `target`. Finds their places.
+    @inline(never) private borrowing func areAsSeen(
+        _ from: inout Locked, _ to: inout Locked, source: UInt64, target: UInt64?,
+        _ places: inout Places, _ context: inout Sleepable
+    ) throws(Refusal) -> Bool {
+        let now = try find(.first, for: .renameFrom, in: &from, &places, &context)
+        let there = try find(.second, for: .renameTo, in: &to, &places, &context)
+        if now != source || there != target { return false }
+        try mayChange(from, &context)
+        try mayChange(to, &context)
+        return true
+    }
+
     /// With both directories locked: the names must be what they were, and then the files.
-    private borrowing func renameLocked(
+    @inline(never) private borrowing func renameLocked(
         _ near: borrowing Node, _ from: inout Locked, _ to: inout Locked, source: UInt64, target: UInt64?,
         _ places: inout Places, _ kept: inout RenameUses<Node>, _ context: inout Sleepable
     ) throws(Refusal) -> RenameOutcome {
-        let now = try find(.first, for: .renameFrom, in: &from, &places, &context)
-        let there = try find(.second, for: .renameTo, in: &to, &places, &context)
-        if now != source || there != target { return .again }
-        try mayChange(from, &context)
-        try mayChange(to, &context)
+        if try !areAsSeen(&from, &to, source: source, target: target, &places, &context) { return .again }
         try takeFiles(near, source: source, target: target, &kept, &context)
         switch kept.source {
         case .some(let file):
             switch kept.target {
             case .some(let replaced):
                 if target == source {
-                    try withExclusive(file, &context) { (file, context) throws(Refusal) in
-                        try checkSource(from, file, moves: false, &context)
-                    }
+                    try checkOnly(from, file, &context)
                 } else {
-                    try withBoth(file, replaced, &context) { (file, replaced, context) throws(Refusal) in
-                        try checkSource(from, file, moves: true, &context)
-                        try checkTarget(to, replaced, &context)
-                        try rename(from: &from, to: &to, &file, replacing: &replaced, &places, &context)
-                    }
+                    try replace(from: &from, to: &to, file, replaced, &places, &context)
                 }
-            case .none:
-                try withExclusive(file, &context) { (file, context) throws(Refusal) in
-                    try checkSource(from, file, moves: true, &context)
-                    try rename(from: &from, to: &to, &file, &places, &context)
-                }
+            case .none: try move(from: &from, to: &to, file, &places, &context)
             }
         case .none: break
         }

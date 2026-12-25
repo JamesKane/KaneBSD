@@ -22,13 +22,13 @@ core/Debugger.swift	11
 core/Dump.swift	32
 core/exec/Body.swift	3
 core/exec/Exit.swift	5
-core/exec/GroupLock.swift	19
+core/exec/GroupLock.swift	21
 core/exec/Held.swift	1
 core/exec/KernelWorld.swift	3
 core/exec/Pinned.swift	1
 core/exec/Platform.swift	3
 core/exec/Program.swift	27
-core/exec/SharedLock.swift	5
+core/exec/SharedLock.swift	7
 core/exec/SleepLock.swift	6
 core/exec/StartCpus.swift	12
 core/exec/Stop.swift	6

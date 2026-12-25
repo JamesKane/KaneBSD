@@ -241,78 +241,109 @@ extension Held where Kind == UnknownContent, Object: ~Copyable {
     }
 }
 
-/// What a try with one lock came to.
-private enum Attempt<R: ~Copyable>: ~Copyable {
-    case done(R)
-    /// The object has another lock by now.
-    case moved
+/// A lock that was taken for an object, and is still the object's, with the number of the
+/// hold: 0 when it is held shared.
+private struct Taken: ~Copyable {
+    let lock: Ref<GroupLock>
+    let hold: UInt64
 }
 
+// Taking and giving back are functions of their own, not inlined, and a hold is one call deep
+// and not three: a rename has four vnodes locked, one call within the other, and a kernel
+// stack has 16 KiB.
 extension GroupLocked where Self: ~Copyable {
     /// It has a `RefCount`, so it stays where it is while it is borrowed.
     private borrowing func place() -> UInt { withUnsafePointer(to: self) { UInt(bitPattern: $0) } }
+
+    // Everybody who has taken a lock looks whether it is still the object's, and otherwise
+    // lets go and begins again.
+
+    @inline(never) private borrowing func takeShared(_ context: inout Sleepable) -> Taken {
+        while true {
+            let lock = guarded.current(&context)
+            lock.object.lock.enterShared(&context)
+            if guarded.isCurrent(lock, &context) { return Taken(lock: lock, hold: 0) }
+            lock.object.lock.leaveShared(&context)
+        }
+    }
+
+    @inline(never) private borrowing func takeExclusive(_ context: inout Sleepable) -> Taken {
+        while true {
+            let lock = guarded.current(&context)
+            lock.object.lock.enterExclusive(&context)
+            if guarded.isCurrent(lock, &context) { return Self.counted(lock) }
+            lock.object.lock.leaveExclusive(&context)
+        }
+    }
+
+    /// Nil when the lock is not to be had at once.
+    @inline(never) private borrowing func tryTakeExclusive(_ context: inout Sleepable) -> Taken? {
+        while true {
+            let lock = guarded.current(&context)
+            if !lock.object.lock.tryEnterExclusive(&context) { return nil }
+            if guarded.isCurrent(lock, &context) { return Self.counted(lock) }
+            lock.object.lock.leaveExclusive(&context)
+        }
+    }
+
+    /// Another exclusive hold of a lock that was just entered.
+    private static func counted(_ lock: consuming Ref<GroupLock>) -> Taken {
+        // Sound: it is held exclusively, and nothing else has the value here.
+        let hold = unsafe lock.object.lock.withEntered { holds -> UInt64 in
+            holds.exclusive += 1
+            return holds.exclusive
+        }
+        return Taken(lock: lock, hold: hold)
+    }
+
+    /// The end of an exclusive hold, but for the lock itself. What was put off until now
+    /// happens here: the object may have another lock after it.
+    @inline(never) private borrowing func finish(hold: UInt64, _ context: inout Sleepable) {
+        // Sound: this object, whose lock is still held.
+        Self.willUnlock(unsafe Held<Self, UnknownContent>(place(), hold: hold))
+        guarded.finishChange(&context)
+    }
 
     /// Lends the object while its lock is held shared. It is not recursive: a second time is a
     /// panic.
     public borrowing func withShared<R: ~Copyable, E: Error>(
         _ context: inout Sleepable, _ body: (borrowing Held<Self, UnknownContent>, inout Sleepable) throws(E) -> R
     ) throws(E) -> R {
-        let address = place()
-        while true {
-            let lock = guarded.current(&context)
-            let attempt = try lock.object.lock.withShared(&context) { (_, context) throws(E) -> Attempt<R> in
-                if !guarded.isCurrent(lock, &context) { return .moved }
-                // Sound: this object, whose lock is held until the closure returns.
-                let held = unsafe Held<Self, UnknownContent>(address, hold: 0)
-                defer { Self.willUnlock(held) }
-                return .done(try body(held, &context))
-            }
-            if case .done(let result) = consume attempt { return result }
+        let taken = takeShared(&context)
+        // Sound: this object, whose lock is held until this returns.
+        let held = unsafe Held<Self, UnknownContent>(place(), hold: 0)
+        defer {
+            Self.willUnlock(held)
+            taken.lock.object.lock.leaveShared(&context)
         }
+        return try body(held, &context)
     }
 
     public borrowing func withExclusive<R: ~Copyable, E: Error>(
         _ context: inout Sleepable, _ body: (inout Held<Self, UnknownContent>, inout Sleepable) throws(E) -> R
     ) throws(E) -> R {
-        let address = place()
-        while true {
-            let lock = guarded.current(&context)
-            let attempt = try lock.object.lock.withExclusive(&context) { (holds, context) throws(E) -> Attempt<R> in
-                if !guarded.isCurrent(lock, &context) { return .moved }
-                holds.exclusive += 1
-                // Sound: the same.
-                var held = unsafe Held<Self, UnknownContent>(address, hold: holds.exclusive)
-                defer {
-                    Self.willUnlock(held)
-                    guarded.finishChange(&context)
-                }
-                return .done(try body(&held, &context))
-            }
-            if case .done(let result) = consume attempt { return result }
+        let taken = takeExclusive(&context)
+        // Sound: the same.
+        var held = unsafe Held<Self, UnknownContent>(place(), hold: taken.hold)
+        defer {
+            finish(hold: taken.hold, &context)
+            taken.lock.object.lock.leaveExclusive(&context)
         }
+        return try body(&held, &context)
     }
 
     /// Without waiting, and so in any order: nil when the lock is not to be had at once.
     public borrowing func tryExclusive<R: ~Copyable, E: Error>(
         _ context: inout Sleepable, _ body: (inout Held<Self, UnknownContent>, inout Sleepable) throws(E) -> R
     ) throws(E) -> R? {
-        let address = place()
-        while true {
-            let lock = guarded.current(&context)
-            let attempt = try lock.object.lock.tryExclusive(&context) { (holds, context) throws(E) -> Attempt<R> in
-                if !guarded.isCurrent(lock, &context) { return .moved }
-                holds.exclusive += 1
-                // Sound: the same.
-                var held = unsafe Held<Self, UnknownContent>(address, hold: holds.exclusive)
-                defer {
-                    Self.willUnlock(held)
-                    guarded.finishChange(&context)
-                }
-                return .done(try body(&held, &context))
-            }
-            guard let tried = consume attempt else { return nil }
-            if case .done(let result) = consume tried { return result }
+        guard let taken = tryTakeExclusive(&context) else { return nil }
+        // Sound: the same.
+        var held = unsafe Held<Self, UnknownContent>(place(), hold: taken.hold)
+        defer {
+            finish(hold: taken.hold, &context)
+            taken.lock.object.lock.leaveExclusive(&context)
         }
+        return try body(&held, &context)
     }
 
     /// This object and `other`, both exclusively: the lock with the lower address first, and
@@ -323,60 +354,48 @@ extension GroupLocked where Self: ~Copyable {
         _ body: (inout Held<Self, UnknownContent>, inout Held<Self, UnknownContent>, inout Sleepable) throws(E) -> R
     ) throws(E) -> R {
         precondition(place() != other.place(), "one object is locked twice")
-        while true {
-            let mine = guarded.current(&context)
-            let theirs = other.guarded.current(&context)
-            let attempt: Attempt<R>
-            if mine.address <= theirs.address {
-                attempt = try attemptBoth(other, mine, theirs, isMineFirst: true, &context, body)
-            } else {
-                attempt = try attemptBoth(other, theirs, mine, isMineFirst: false, &context, body)
-            }
-            if case .done(let result) = consume attempt { return result }
-        }
-    }
-
-    private borrowing func attemptBoth<R: ~Copyable, E: Error>(
-        _ other: borrowing Self, _ lead: borrowing Ref<GroupLock>, _ tail: borrowing Ref<GroupLock>, isMineFirst: Bool,
-        _ context: inout Sleepable,
-        _ body: (inout Held<Self, UnknownContent>, inout Held<Self, UnknownContent>, inout Sleepable) throws(E) -> R
-    ) throws(E) -> Attempt<R> {
-        try lead.object.lock.withExclusive(&context) { (first, context) throws(E) -> Attempt<R> in
-            if lead.address == tail.address {
-                if !guarded.isCurrent(lead, &context) || !other.guarded.isCurrent(lead, &context) { return .moved }
-                first.exclusive += 1
-                return .done(try holding(other, first.exclusive, first.exclusive, &context, body))
-            }
-            return try tail.object.lock.withExclusive(&context) { (second, context) throws(E) -> Attempt<R> in
-                // Each still has the lock that it was found with, or the order is not kept.
-                let isKept = isMineFirst
-                    ? guarded.isCurrent(lead, &context) && other.guarded.isCurrent(tail, &context)
-                    : guarded.isCurrent(tail, &context) && other.guarded.isCurrent(lead, &context)
-                if !isKept { return .moved }
-                first.exclusive += 1
-                second.exclusive += 1
-                let mine = isMineFirst ? first.exclusive : second.exclusive
-                let theirs = isMineFirst ? second.exclusive : first.exclusive
-                return .done(try holding(other, mine, theirs, &context, body))
-            }
-        }
-    }
-
-    private borrowing func holding<R: ~Copyable, E: Error>(
-        _ other: borrowing Self, _ mine: UInt64, _ theirs: UInt64, _ context: inout Sleepable,
-        _ body: (inout Held<Self, UnknownContent>, inout Held<Self, UnknownContent>, inout Sleepable) throws(E) -> R
-    ) throws(E) -> R {
-        // Sound: this object, whose lock the caller holds until this returns.
-        var one = unsafe Held<Self, UnknownContent>(place(), hold: mine)
+        let taken = takeBoth(other, &context)
+        // Sound: this object, whose lock is held until this returns.
+        var one = unsafe Held<Self, UnknownContent>(place(), hold: taken.mine.hold)
         // Sound: the same for the other, which is another object.
-        var two = unsafe Held<Self, UnknownContent>(other.place(), hold: theirs)
+        var two = unsafe Held<Self, UnknownContent>(other.place(), hold: taken.theirs.hold)
         defer {
-            Self.willUnlock(one)
-            guarded.finishChange(&context)
-            Self.willUnlock(two)
-            other.guarded.finishChange(&context)
+            finish(hold: taken.mine.hold, &context)
+            other.finish(hold: taken.theirs.hold, &context)
+            if taken.mine.lock.address != taken.theirs.lock.address {
+                taken.theirs.lock.object.lock.leaveExclusive(&context)
+            }
+            taken.mine.lock.object.lock.leaveExclusive(&context)
         }
         return try body(&one, &two, &context)
     }
+
+    @inline(never) private borrowing func takeBoth(_ other: borrowing Self, _ context: inout Sleepable) -> TakenPair {
+        while true {
+            let mine = guarded.current(&context), theirs = other.guarded.current(&context)
+            let isOne = mine.address == theirs.address
+            if mine.address <= theirs.address {
+                mine.object.lock.enterExclusive(&context)
+                if !isOne { theirs.object.lock.enterExclusive(&context) }
+            } else {
+                theirs.object.lock.enterExclusive(&context)
+                mine.object.lock.enterExclusive(&context)
+            }
+            // Each still has the lock that it was found with, or the order is not kept.
+            if guarded.isCurrent(mine, &context) && other.guarded.isCurrent(theirs, &context) {
+                let first = Self.counted(mine)
+                // One lock for both is one hold.
+                if isOne { return TakenPair(theirs: Taken(lock: theirs, hold: first.hold), mine: first) }
+                return TakenPair(theirs: Self.counted(theirs), mine: first)
+            }
+            if !isOne { theirs.object.lock.leaveExclusive(&context) }
+            mine.object.lock.leaveExclusive(&context)
+        }
+    }
+}
+
+private struct TakenPair: ~Copyable {
+    let theirs: Taken
+    let mine: Taken
 }
 #endif

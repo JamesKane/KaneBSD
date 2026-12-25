@@ -165,7 +165,7 @@ extension ProcessTree: SignalFamily {
             case .exiting, .zombie, .gone: condition = condition | .exiting
             }
             if let group = process.links.withValue(&tree, { $0.group?.share() }),
-               group.object.links.withValue(&tree, { $0.parentsOutside == 0 }) {
+               group.object.links.withValue(&tree, { $0.isOrphaned }) {
                 condition = condition | .orphaned
             }
             return condition
@@ -226,9 +226,6 @@ extension ProcessTree: SignalFamily {
         _ info: SignalInfo, to member: ProcessRef, thread: Int32? = nil, current: UInt64 = 0,
         toGroup: Bool = false, mustQueue: Bool = false, _ spinning: inout Spinning
     ) throws(Errno) {
-        if toGroup {
-            withSignals(of: member, &spinning) { _, state, _ in state.groupSignals &+= 1 }
-        }
         var refusal: Errno? = nil
         let result = deliverPost(info.signal, to: member, thread: thread, current: current, &spinning) { state, name in
             do throws(Errno) {
@@ -238,6 +235,8 @@ extension ProcessTree: SignalFamily {
             }
         }
         if result.isThreadMissing { throw .ESRCH }
+        // After it is pending: fork notes the count and then looks for signals.
+        if toGroup { countGroupSignal(member, &spinning) }
         if let refusal { throw refusal }
     }
 }

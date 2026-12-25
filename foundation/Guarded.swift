@@ -53,7 +53,8 @@ public protocol Numbered: Counted, ~Copyable {
 /// An object, named without a count. Whoever ends the object sees to it, with the guard, that
 /// nobody names it any more. So with the guard it is still there. The number is compared at
 /// each use, which finds most names that were kept too long.
-@safe public struct GuardedRef<Object: Numbered & ~Copyable, Guard: CellGuard & ~Copyable>: Equatable, Sendable {
+@safe public struct GuardedRef<Object: Numbered & ~Copyable, Guard: CellGuard & ~Copyable>: Equatable, BitwiseCopyable,
+    Sendable {
     private let address: UInt
     public let serial: UInt64
 

@@ -27,6 +27,8 @@ public struct Stop: BitwiseCopyable, Sendable {
     public let signal: Signal
     /// Each stop is told once, when all its threads count as stopped.
     public var isParentTold = false
+    /// `wait` has reported it: stock's `P_WAITED`.
+    public var isWaited = false
     public init(_ signal: Signal) { self.signal = signal }
 }
 
@@ -64,6 +66,10 @@ public struct ProcessState: CellGuard, ~Copyable {
     /// The memory is its parent's, who waits for it on `released`: `vfork`.
     public var isBorrowing = false
     public var credential: Ref<Credential>
+    /// Its identities have changed since `execve`: stock's `P_SUGID`.
+    public var hasChangedIdentity = false
+    /// It has called `execve`, so its parent cannot move it to another group: stock's `P_EXEC`.
+    public var hasExecuted = false
     public var signals: SignalState
     /// How many signals to its group it has been sent. Fork compares it.
     public var groupSignals: UInt64 = 0

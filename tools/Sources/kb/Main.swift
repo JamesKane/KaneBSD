@@ -119,6 +119,8 @@ let usage = """
             try execute("swift", ["test", "--quiet", "--package-path", "foundation", "--scratch-path", "build/foundation"])
             try execute("swift", ["test", "--quiet", "--package-path", "machine", "--scratch-path", "build/machine"])
             try execute("swift", ["test", "--quiet", "--package-path", "lib/maps", "--scratch-path", "build/maps"])
+            try execute("swift", ["test", "--quiet", "--package-path", "lib/archive", "--scratch-path", "build/archive"])
+            try execute("swift", ["test", "--quiet", "--package-path", "services/fs-tmpfs", "--scratch-path", "build/fs-tmpfs"])
             try execute("swift", ["test", "--quiet", "--package-path", "arch", "--scratch-path", "build/arch"])
             try execute("swift", ["test", "--quiet", "--package-path", "check", "--scratch-path", "build/check"])
             try execute("swift", ["test", "--quiet", "--package-path", "core", "--scratch-path", "build/core"])
@@ -170,6 +172,8 @@ let usage = """
     }
 
     private static func boot(_ machine: Machine, _ name: String, settings: String = "") throws {
+        var machine = machine
+        machine.preloadsRoot = true
         let kernel = "build/\(machine.isa)/image/kernel"
         // Memory for a dump, so that a panic can be looked at.
         switch try machine.boot(

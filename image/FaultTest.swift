@@ -364,11 +364,9 @@ private func testHeld(_ context: inout Sleepable) -> Bool {
         do {
             let held = space.object.hold(range, .write, &context)
             passed = held.count == 16 && held.pages == 2
-            var bytes = InlineArray<16, UInt8> { UInt8(truncatingIfNeeded: $0 + 1) }
-            var elements = bytes.mutableSpan
-            var raw = elements.mutableBytes
+            let bytes = InlineArray<16, UInt8> { UInt8(truncatingIfNeeded: $0 + 1) }
             var data = held.mover()
-            passed = data.take(raw.bytes) == 16 && data.remaining == 0 && passed
+            passed = data.take(bytes.span.bytes) == 16 && data.remaining == 0 && passed
         }
         passed = load(space.object, at, &context) == 0x0807_0605_0403_0201 && passed
         passed = load(space.object, at + 8, &context) == 0x100f_0e0d_0c0b_0a09 && passed

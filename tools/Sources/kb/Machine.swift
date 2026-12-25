@@ -15,6 +15,8 @@ struct Machine {
     /// RAM, in QEMU's words. Nil is 2 GiB. Any other is a sparse file, so that it may be
     /// more than this machine has.
     var memory: String?
+    /// Whether the loader preloads an archive for the root filesystem.
+    var preloadsRoot = false
 
     /// Apart from the build's own directories, since it is emptied for each boot.
     var directory: String { "build/\(isa)/qemu/\(name)" }
@@ -127,8 +129,32 @@ struct Machine {
         try files.copyItem(atPath: "\(loader.loaderDirectory)/boot", toPath: "\(esp)/boot")
         try files.createDirectory(atPath: "\(esp)/boot/kernel", withIntermediateDirectories: true)
         try files.copyItem(atPath: kernel, toPath: "\(esp)/boot/kernel/kernel")
-        try (Self.loaderSettings + settings).write(toFile: "\(esp)/boot/loader.conf", atomically: true, encoding: .utf8)
+        let root = preloadsRoot ? try placeRootArchive(in: esp) : ""
+        try (Self.loaderSettings + root + settings).write(toFile: "\(esp)/boot/loader.conf", atomically: true, encoding: .utf8)
         return "read-only=on,file=fat:\(esp)"
+    }
+
+    /// Puts the root's archive by the kernel, and returns the lines of loader.conf that have
+    /// it preloaded. `KANE_ROOT_ARCHIVE` names another archive than the test's, or with
+    /// `none` preloads nothing.
+    private func placeRootArchive(in esp: String) throws -> String {
+        let other = ProcessInfo.processInfo.environment["KANE_ROOT_ARCHIVE"]
+        if other == "none" { return "" }
+        let path = "\(esp)/boot/root.tar"
+        if let other {
+            try FileManager.default.copyItem(atPath: other, toPath: path)
+        } else {
+            try Data(TestArchive.bytes()).write(to: URL(fileURLWithPath: path))
+        }
+        // The kernel checks the test's archive for what it knows is in it.
+        return """
+            root_archive_load="YES"
+            root_archive_name="/boot/root.tar"
+            root_archive_type="root_archive"
+            vfs.root.mountfrom="tmpfs:tmpfs"
+            debug.kane.root_test="\(other == nil ? 1 : 0)"
+
+            """
     }
 
     /// Boots the stock installation from a disk, with `kernel` in place of its own if one is

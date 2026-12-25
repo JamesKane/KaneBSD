@@ -236,7 +236,7 @@ public struct Mount: ~Copyable, Counted {
 
 A vnode offers a [`MemoryObject`](address-spaces.md#the-parts), for `mmap` and `execve`:
 
-- **`tmpfs` keeps its data in an object of the kind `file`, which its node owns.** It is never treated like a program's anonymous memory, or a private mapping could write to it. `read`, `write` and mappings use the same pages, so they agree. The node has a `Ref` to it. The object has a `Use` of the vnode as long as any entry **or shadow** uses it ([`address-spaces`](address-spaces.md#what-programs-ask-for)).
+- **`tmpfs` keeps its data in an object of the kind `file`, which its node owns.** It is never treated like a program's anonymous memory, or a private mapping could write to it. `read`, `write` and mappings use the same pages, so they agree. The node has a `Ref` to it, and it is born with no uses (`MemoryObject.makeFile`). The object has a `Use` of the vnode as long as any entry **or shadow** uses it ([`address-spaces`](address-spaces.md#what-programs-ask-for)).
 - UFS will have an object whose pages come from `map` and the disk (M3).
 - **Truncating** takes the whole file as its [range](#open-files), so it is never inside somebody's `write`. Under the vnode's exclusive lock it takes the pages out of the object and all page tables ([how](address-spaces.md#the-parts)). So the order is vnode, then objects. A fault never takes a vnode's lock while it holds a claim, or the map.
 - Who writes to a program that runs, or runs a file that is open for writing, gets `ETXTBSY`: two counts in `life`.
@@ -276,6 +276,28 @@ struct Slot { var file: Use<File>; var closeOnExec, closeOnFork: Bool; var right
 
 - **`devfs`**: a tree in memory, one for each mount, rendered from one list of published nodes. M2 publishes `console`, `null`, `zero`, `full`, `random`, `tty`, `fd/`, `ttyv0` or `ttyu0`, by name, owner and mode as stock. Opening returns a file, or *the same as descriptor 3*, which the layer then copies: that is `/dev/fd/3`. `/dev/tty` stands for the terminal of the process's session, which the terminal's code looks up. A terminal can also be closed by a thread that belongs to no program, such as an ender: then there is no session to look at. Opening a device goes to its own table, through a **gate** ([07](../design/07-lifetimes.md)) in M3.
 - **`tmpfs`**: written new, by stock's behaviour, instead of the port that [11](../design/11-storage.md) plans. Its directory is a tree by hash of the name, with a cookie for `getdirentries` that stays good while others remove. Its limits, `statfs` and time stamps are stock's.
+
+### `tmpfs` as built
+
+- **A directory** is an `EntryMap` whose key is the name's hash (stock's `fnv_32`) in the high half and a number that only grows in the low one. The key is the cookie, so a reader goes on at the next larger key, whatever was removed. Stock answers `EINVAL` to a cookie whose entry is gone; we go on. `.` and `..` have the cookies 0 and 1. The map takes an entry out without memory (`remove(at:into:)`) and puts the same node back under another key (`insert(_:at:joined:_:)`), so `remove` and `rename` never fail for memory, and a rename has no copy of the 255 bytes of a name on the stack.
+- **A node** is found by its number in a map of the mount. It owns its object of the kind `file`, made with **no uses** (`MemoryObject.makeFile`): the use that an object is born with would say that somebody maps it. Its pages are freed only with the last `Ref`, so `reclaim` takes them out (`resize(to: 0)`) before it drops its `Ref`. `tmpfs` counts the pages that have something in them itself, against the mount's limit.
+- **No memory**: for a node or a name it is `ENOSPC`, as stock. For a page of a `write` it is a refusal that asks for memory, unless bytes have moved, which are then reported. A `write` that fails leaves the file as long as it was. The last 4 MiB of free memory are not taken (`ENOSPC`).
+- *Left for later*: a page that a **fault** puts into a hole of a mapped file is not in that count, and is not held against the limit. Truncating would then take off more than was counted, which traps. *Calls* of `address-spaces`, which first maps a file, has to ask the filesystem for such a page.
+- *Left for later*: a directory renamed below itself onto a file is `EINVAL` from the layer, and `ENOTDIR` on stock.
+- **Departures from stock**: numbers are not used again (stock's `unrhdr64` too); a directory that a rename replaces is freed (stock leaks it); times are since boot, since the kernel has no clock of the day yet.
+- **What the layer has to do**, since `write` gets no credential: clear set-user-ID and set-group-ID on a write, and refuse to open an append-only file for writing without `O_APPEND`. The `securelevel` and the privilege that the `SF_` flags need are the layer's too: `tmpfs` only obeys them.
+
+## The root
+
+At boot, when the loader has preloaded a file of the type `root_archive`:
+
+```
+root_archive_load="YES"
+root_archive_name="/boot/root.tar"
+root_archive_type="root_archive"
+```
+
+`vfs.root.mountfrom` and `vfs.root.mountfrom.options` choose the filesystem (only `tmpfs`) and its options. The image unpacks the archive (`lib/archive`: `ustar`, with the `pax` headers that FreeBSD's `tar` writes) through the layer's public calls, so that the root is made as a program would make it. A missing directory is made (mode 0755), a later entry replaces an earlier one, and block devices are skipped, which stock has none of. Then the pages of the archive are given back. Without an archive there is no root. `./kb boot` preloads a test archive; `KANE_ROOT_ARCHIVE` names another, or `none`.
 
 ## Lock order
 

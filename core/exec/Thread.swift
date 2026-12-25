@@ -243,6 +243,15 @@ private func makeThread(_ name: ThreadName, priority: UInt8, boundTo cpu: Int?, 
     return thread
 }
 
+/// How much of the running thread's stack is in use, down to the caller: for a test of how
+/// deep a path goes.
+@inline(never) public func stackBytesInUse() -> Int {
+    var here: UInt64 = 0
+    let address = withUnsafePointer(to: &here) { UInt64(UInt(bitPattern: $0)) }
+    // A stack ends where its slot does.
+    return Int(StackSlot.size - address % StackSlot.size)
+}
+
 /// Starts a thread that runs `B.run(object, context)`. `ENOMEM` when there is no memory for
 /// it, and then `object` is dropped. `EINVAL` for a CPU that is not there, or is off.
 public func spawn<B: ThreadBody>(

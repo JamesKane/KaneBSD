@@ -4,7 +4,7 @@ arch/BootSupport.swift	3
 arch/CpuTable.swift	2
 arch/CpuWords.swift	1
 arch/EarlyConsole.swift	1
-arch/LoaderMetadata.swift	31
+arch/LoaderMetadata.swift	35
 arch/PerCpu.swift	2
 arch/Stack.swift	7
 arch/StartCpu+AMD64.swift	7

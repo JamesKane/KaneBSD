@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: BSD-2-Clause
-import Arch
 import CFoundation
 import Core
 import KernelFoundation
@@ -120,14 +119,6 @@ private func expect(_ isRight: Bool, _ what: StaticString) {
         add(treeCounts.failures)
         log("    walkfs: \(what)")
     }
-}
-
-/// How much of the running thread's stack is in use, down to the caller.
-@inline(never) private func stackInUse() -> Int {
-    var here: UInt64 = 0
-    let address = withUnsafePointer(to: &here) { UInt64(UInt(bitPattern: $0)) }
-    // A stack ends where its slot does.
-    return Int(StackSlot.size - address % StackSlot.size)
 }
 
 enum TreeFs: FileSystem {
@@ -477,7 +468,7 @@ enum TreeFs: FileSystem {
                        at target: consuming Place, _ context: inout Sleepable) throws(Refusal) {
         let hasTarget = nodes.hasTarget
         let isRough = nodes.with(TreeFs.self, .fromDirectory) { $0.volume.isRough.load(ordering: .relaxed) }
-        if isRough { _ = treeCounts.deepest.max(stackInUse(), ordering: .relaxed) }
+        if isRough { _ = treeCounts.deepest.max(stackBytesInUse(), ordering: .relaxed) }
         let fromId = nodes.with(TreeFs.self, .fromDirectory) { $0.node.id }
         try nodes.with(TreeFs.self, .fromDirectory) { (directory) throws(Refusal) in
             try directory.volume.ask(.rename, fromId, &context)

@@ -257,6 +257,39 @@ private func run(seed: UInt64, base: UInt64, size: Int, steps: Int) throws {
         #expect(tally.live == 0 && Heap.live == before)
     }
 
+    /// Entries of one page that are removed and put elsewhere, with no memory to be had.
+    @Test func removesAndPutsBackWithoutMemory() throws {
+        let tally = Tally()
+        do {
+            var map = EntryMap<Piece>(first: 0, end: 1000)
+            var joined = JoinedEntries<Piece>()
+            for page in 0..<100 as Range<UInt64> {
+                var spares = try SpareNodes<Piece>(1)
+                map.insert(Piece(kind: Piece.alone, offset: page, tally), at: span(2 * page, 2 * page + 1), &spares,
+                           joined: &joined)
+            }
+            Heap.left = 0
+            defer { Heap.left = -1 }
+            var removed = RemovedEntries<Piece>()
+            let isGap = map.remove(at: 1, into: &removed)
+            #expect(!isGap)
+            for page in 0..<100 as Range<UInt64> {
+                let isThere = map.remove(at: 2 * page, into: &removed)
+                #expect(isThere)
+                var seen: UInt64 = 1000
+                let isBack = map.insert(&removed, at: span(999 - page, 1000 - page), joined: &joined) { seen = $0.offset }
+                #expect(isBack && seen == page)
+                let isSound = map.isSound()
+                #expect(isSound)
+            }
+            let count = map.count, isEmpty = removed.isEmpty
+            #expect(count == 100 && isEmpty)
+            let isNone = map.insert(&removed, at: span(1, 2), joined: &joined) { _ in }
+            #expect(!isNone)
+        }
+        #expect(tally.live == 0)
+    }
+
     @Test func eachSpareInTurn() {
         let before = Heap.live
         for number in 0..<3 {

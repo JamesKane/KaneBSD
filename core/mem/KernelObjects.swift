@@ -41,10 +41,11 @@ public struct KernelPageNodes: PageNodes {
 /// node has a `Ref`.
 public struct MemoryObject: ~Copyable, Used {
     public let references = RefCount()
-    public let uses = UseCount()
+    public let uses: UseCount
     let core: ObjectCore<KernelWorld>
 
-    private init(_ kind: ObjectKind, pages: UInt64) {
+    private init(_ kind: ObjectKind, pages: UInt64, uses: consuming UseCount) {
+        self.uses = uses
         core = ObjectCore(KernelWorld(), kind, pages: pages)
     }
 
@@ -56,8 +57,17 @@ public struct MemoryObject: ~Copyable, Used {
     /// A new object of this kind, with its first use. `ENOMEM`.
     public static func make(_ kind: ObjectKind, pages: UInt64) throws(Errno) -> Use<MemoryObject> {
         precondition(pages <= PageNode.pageLimit, "an object larger than every program")
-        guard let object = Ref(MemoryObject(kind, pages: pages)) else { throw .ENOMEM }
+        guard let object = Ref(MemoryObject(kind, pages: pages, uses: UseCount())) else { throw .ENOMEM }
         return Use(new: object)
+    }
+
+    /// A file's object with no use yet: its owner has a `Ref`, and each entry or shadow that
+    /// will show it adds a use (docs/lld/vnode-layer.md, A file's memory). The owner takes
+    /// its pages out, with `resize`, before it drops the last reference. `ENOMEM`.
+    public static func makeFile(pages: UInt64) throws(Errno) -> Ref<MemoryObject> {
+        precondition(pages <= PageNode.pageLimit, "an object larger than every program")
+        guard let object = Ref(MemoryObject(.file, pages: pages, uses: UseCount(startingAt: 0))) else { throw .ENOMEM }
+        return object
     }
 
     /// The object's state, under its lock.
@@ -90,23 +100,31 @@ public func withBytes<R>(ofFrame frame: UInt32, _ body: (inout MutableRawSpan) -
     return body(&bytes)
 }
 
+/// `ObjectWorld.withPage` with the frame's bytes.
+private func withPage<R>(
+    of object: ObjectRef, _ page: UInt64, _ wanted: PageFault.Wanted, _ context: inout Sleepable,
+    _ body: (inout MutableRawSpan) -> R
+) throws(Errno) -> R {
+    var written: UInt32? = nil
+    let result = try KernelWorld().withPage(
+        object, page, isWrite: wanted == .write, zeros: shared.value.zeros, &context
+    ) { frame in
+        if wanted == .write { written = frame }
+        return withBytes(ofFrame: frame, body)
+    }
+    // A program may run what this object has in it. The frame may be another's by now,
+    // which then only has its instructions made to agree once more.
+    if let written { KernelWorld().wrote(written, &context) }
+    return result
+}
+
 extension Use where Object == MemoryObject {
     /// Lends `body` the page's bytes, as `ObjectWorld.withPage` says. The page is made if it
     /// is missing and `wanted` is `.write`.
     public borrowing func withPage<R>(
         _ page: UInt64, _ wanted: PageFault.Wanted, _ context: inout Sleepable, _ body: (inout MutableRawSpan) -> R
     ) throws(Errno) -> R {
-        var written: UInt32? = nil
-        let result = try KernelWorld().withPage(
-            ref, page, isWrite: wanted == .write, zeros: shared.value.zeros, &context
-        ) { frame in
-            if wanted == .write { written = frame }
-            return withBytes(ofFrame: frame, body)
-        }
-        // A program may run what this object has in it. The frame may be another's by now,
-        // which then only has its instructions made to agree once more.
-        if let written { KernelWorld().wrote(written, &context) }
-        return result
+        try Core.withPage(of: ref, page, wanted, &context, body)
     }
 
     /// `ObjectWorld.resize`.
@@ -117,6 +135,21 @@ extension Use where Object == MemoryObject {
     /// `ObjectWorld.takeOut`.
     public borrowing func takeOut(_ pages: Range<UInt64>, _ context: inout Sleepable) {
         KernelWorld().takeOut(ref, pages, &context)
+    }
+}
+
+/// The same for who has a reference and no use: a file's node.
+extension Ref where Object == MemoryObject {
+    private var named: ObjectRef { ObjectRef(UInt64(address)) }
+
+    public borrowing func withPage<R>(
+        _ page: UInt64, _ wanted: PageFault.Wanted, _ context: inout Sleepable, _ body: (inout MutableRawSpan) -> R
+    ) throws(Errno) -> R {
+        try Core.withPage(of: named, page, wanted, &context, body)
+    }
+
+    public borrowing func resize(to pages: UInt64, _ context: inout Sleepable) {
+        KernelWorld().resize(named, to: pages, &context)
     }
 }
 

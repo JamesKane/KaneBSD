@@ -245,6 +245,53 @@ import KernelFoundation
     }
     #endif
 
+    /// The first file of `type` that `loader.conf` had preloaded, such as with
+    /// `x_load="YES"`, `x_type="..."`. Empty when there is none, or when what the list says of
+    /// it is not within what the loader put after the image. For `init(of:imageAt:)`'s list,
+    /// whose bytes are read through the direct map.
+    @_lifetime(borrow self)
+    public borrowing func preloaded(_ type: StaticString, _ handoff: Handoff) -> PreloadedFile {
+        // Sound: only compared.
+        guard unsafe start != nil else { return PreloadedFile(RawSpan(), Address(0)) }
+        let (address, size) = preloadedRecords(type)
+        guard let address, size > 0, let end = end(handoff) else { return PreloadedFile(RawSpan(), Address(0)) }
+        // The list's address, as a linked one.
+        #if arch(x86_64)
+        let linked = address &+ 0xffff_ffff_8000_0000
+        #else
+        let linked = address
+        #endif
+        let image = kernel_image_start()
+        guard linked >= image, linked < end, size <= end - linked, let bytes = unsafe bytes(at: address) else {
+            return PreloadedFile(RawSpan(), Address(0))
+        }
+        // Sound: the loader put that many bytes there, within what it loaded.
+        let span = unsafe RawSpan(_unsafeStart: bytes, byteCount: Int(size))
+        // Sound: it stays until whoever releases the file's pages, who has it from here.
+        let held = unsafe _overrideLifetime(span, borrowing: self)
+        return PreloadedFile(held, Address(handoff.imagePhysical.rawValue &+ (linked &- image)))
+    }
+
+    /// The address and size that the list has for the first file of `type`.
+    private func preloadedRecords(_ type: StaticString) -> (UInt64?, UInt64) {
+        var isWanted = false, isFound = false
+        var address: UInt64?
+        var size: UInt64 = 0
+        _ = forEach { record in
+            switch record.type {
+            // Each file's records begin with its name.
+            case LoaderRecord.MODINFO_NAME:
+                if address != nil { isFound = true }
+                isWanted = false
+            case LoaderRecord.MODINFO_TYPE: isWanted = !isFound && isText(type, record)
+            case LoaderRecord.MODINFO_ADDR where isWanted && record.size == 8: address = load(UInt64.self, at: record.offset)
+            case LoaderRecord.MODINFO_SIZE where isWanted && record.size == 8: size = load(UInt64.self, at: record.offset)
+            default: break
+            }
+        }
+        return (address, size)
+    }
+
     /// The random bytes that the loader got from the firmware (`entropy_efi_seed`), folded
     /// into one word. Nil when there are none.
     public func entropy() -> UInt64? {
@@ -307,5 +354,18 @@ import KernelFoundation
         }
         if let howto { log("  boot howto \(hex: howto)") }
         if let kernelEnd { log("  loaded end \(hex: kernelEnd)") }
+    }
+}
+
+/// A file that the loader put in memory after the kernel.
+public struct PreloadedFile: ~Escapable {
+    public let bytes: RawSpan
+    /// Where its first byte is.
+    public let physical: Address<Physical>
+
+    @_lifetime(copy bytes)
+    init(_ bytes: RawSpan, _ physical: Address<Physical>) {
+        self.bytes = bytes
+        self.physical = physical
     }
 }

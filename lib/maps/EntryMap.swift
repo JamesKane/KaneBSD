@@ -110,6 +110,31 @@ public struct EntryMap<Entry: MapEntry & ~Copyable>: ~Copyable {
         join(range, into: &joined)
     }
 
+    /// Puts the first of `removed` back, at `range`, with its entry as `change` leaves it.
+    /// The entry stays in its node: nothing is allocated, and a large one is not copied to
+    /// the stack. False when `removed` is empty.
+    @discardableResult
+    public mutating func insert(
+        _ removed: inout RemovedEntries<Entry>, at range: PageSpan, joined: inout JoinedEntries<Entry>,
+        _ change: (inout Entry) -> Void
+    ) -> Bool {
+        requireInside(range)
+        let next = find(atOrAfter: range.first)
+        if next.exists, next.node.first < range.end {
+            panic("""
+                entry map: \(hex: range.first)..<\(hex: range.end) overlaps \
+                \(hex: next.node.first)..<\(hex: next.node.end)
+                """)
+        }
+        guard let link = removed.list.popFirst() else { return false }
+        link.node.first = range.first
+        link.node.end = range.end
+        change(&link.node.entry!)
+        attach(link)
+        join(range, into: &joined)
+        return true
+    }
+
     /// Splits the entry that holds `page` and the page before it, so that an entry begins at
     /// `page`. Does nothing when none does. Needs one spare.
     public mutating func split(at page: UInt64, _ spares: inout SpareNodes<Entry>) {
@@ -133,6 +158,18 @@ public struct EntryMap<Entry: MapEntry & ~Copyable>: ~Copyable {
             removed.list.append(link)
             link = next
         }
+    }
+
+    /// Takes the whole entry that holds `page` out, to `removed`. It splits nothing, so it
+    /// needs no spare, and cannot fail: for whoever must not need memory to remove. False
+    /// when no entry holds the page.
+    @discardableResult
+    public mutating func remove(at page: UInt64, into removed: inout RemovedEntries<Entry>) -> Bool {
+        let link = find(atOrAfter: page)
+        if !link.exists || link.node.first > page { return false }
+        unlink(link)
+        removed.list.append(link)
+        return true
     }
 
     /// Lends each entry's part within `range` to `body`, by address. Entries that reach

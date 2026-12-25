@@ -24,6 +24,12 @@ struct PanicTest {
         PanicTest(name: "locked", expected: [
             "panic: test: a panic with the console lock held\n", "panicForTest", "kernel_main", PanicReport.end,
         ]),
+        PanicTest(name: "rank", expected: [
+            "panic: lock order: a lock of rank 24 is taken while one of rank 26 is held\n", "breakRanks", PanicReport.end,
+        ]),
+        PanicTest(name: "order", expected: [
+            "panic: lock order: a thread waits for a vnode while it holds an address space's map\n", "breakOrder", PanicReport.end,
+        ]),
         PanicTest(name: "nested", expected: [PanicReport.nested]),
         PanicTest(name: "trap", expected: ["or a check of the compiler's\n", "breakSwiftRule", "kernel_main", PanicReport.end]),
         // Its dump is written on the emergency stack.

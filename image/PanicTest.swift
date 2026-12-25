@@ -50,6 +50,22 @@ private let deepest = Atomic<Int>(.max)
     return Int(buffer[depth & 63]) + below
 }
 
+/// Two spin locks in the wrong order.
+@inline(never) private func breakRanks(_ context: inout Sleepable) {
+    let process = SpinLock(0, rank: .process), tree = SpinLock(0, rank: .processTree)
+    process.withLock(&context) { _, spinning in
+        tree.withLock(&spinning) { _, _ in log("  took the tree's lock under a process's") }
+    }
+}
+
+/// Two locks that sleep in the wrong order, though nobody else wants them.
+@inline(never) private func breakOrder(_ context: inout Sleepable) {
+    let map = SharedLock(0, reason: "map", order: .spaceMap), vnode = SharedLock(0, reason: "vnode", order: .vnode)
+    map.withShared(&context) { _, context in
+        vnode.withShared(&context) { _, _ in log("  waited for a vnode with a map held") }
+    }
+}
+
 /// The debugger is entered without a panic, and left with `c`.
 @inline(never) private func breakIntoDebugger() {
     debugBreak()
@@ -108,7 +124,7 @@ private func nap(_ context: inout Sleepable) {
 }
 
 private enum Way {
-    case two, panic, stack, trap, overflow, locked, `break`, nested
+    case two, panic, stack, trap, overflow, locked, `break`, nested, rank, order
 }
 
 private func way(_ loader: borrowing LoaderMetadata) -> Way? {
@@ -120,6 +136,8 @@ private func way(_ loader: borrowing LoaderMetadata) -> Way? {
     if loader.isSet("kane.test", to: "locked") { return .locked }
     if loader.isSet("kane.test", to: "break") { return .break }
     if loader.isSet("kane.test", to: "nested") { return .nested }
+    if loader.isSet("kane.test", to: "rank") { return .rank }
+    if loader.isSet("kane.test", to: "order") { return .order }
     return nil
 }
 
@@ -165,6 +183,8 @@ private func endKernel(_ way: Way, _ busy: borrowing Ref<Busy>, _ context: inout
     case .overflow: overflowOnThread(&context)
     case .locked: Console.whileHeld { panic("test: a panic with the console lock held") }
     case .break: breakIntoDebugger()
+    case .rank: breakRanks(&context)
+    case .order: breakOrder(&context)
     case .nested:
         _ = panic_begins()
         panic("test: not shown")

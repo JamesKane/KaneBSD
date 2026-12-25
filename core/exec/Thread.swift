@@ -61,6 +61,8 @@ public struct Thread: ~Copyable, Counted {
     /// The reference that `entry` takes over. Written before the thread can run.
     let object = Atomic<UInt64>(0)
     let joining = SpinLock(Joining())
+    /// The locks that sleep which it holds. Only the thread itself uses it.
+    let held = Cell(HeldLocks())
     /// Of the program that it runs, if any.
     public let user = UserSide()
 

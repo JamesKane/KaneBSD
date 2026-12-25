@@ -290,7 +290,7 @@ private struct Pair {
 
 private struct Library: ~Copyable, Counted {
     let references = RefCount()
-    let pair = SharedLock(Pair(), reason: "pair")
+    let pair = SharedLock(Pair(), reason: "pair", order: .vnode)
     let met = Atomic<UInt32>(0)
     let tickets = Atomic<Int>(0)
     let readers = Atomic<Int>(0)
@@ -353,7 +353,7 @@ private func testShared(_ context: inout Sleepable) -> Bool {
           together(User.self, library, users, "user", &context) else { return false }
     let written = UInt64(users / 3 * 500)
     let isWhole = library.object.pair.withShared(&context) { pair, _ in pair.first == written && pair.second == written }
-    return isWhole && library.object.failures.load(ordering: .relaxed) == 0
+    return isWhole && heldLocks().count == 0 && library.object.failures.load(ordering: .relaxed) == 0
 }
 
 // MARK: All of it

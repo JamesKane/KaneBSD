@@ -146,8 +146,11 @@ public struct SleepLockWord<W: ExecWorld>: ~Copyable {
 public struct SleepLock<Value: ~Copyable>: ~Copyable, @unchecked Sendable {
     private let word: SleepLockWord<KernelWorld>
     private let cell: Cell<Value>
+    private let order: SleepOrder?
 
-    public init(_ value: consuming Value, reason: StaticString = "lock") {
+    /// Without an `order` it is held alone: nothing with one is waited for meanwhile.
+    public init(_ value: consuming Value, reason: StaticString = "lock", order: SleepOrder? = nil) {
+        self.order = order
         word = SleepLockWord(KernelWorld(), reason: reason)
         cell = Cell(value)
     }
@@ -158,8 +161,12 @@ public struct SleepLock<Value: ~Copyable>: ~Copyable, @unchecked Sendable {
         // The address: the lock holds an atomic, so a borrow of it is not a copy, and it
         // stays while anyone borrows the lock.
         let number = withUnsafePointer(to: self) { UInt64(UInt(bitPattern: $0)) }
+        if let order { willTake(order, number) }
         word.take(KernelWorld(), number, &context, report: reportWaiting)
-        defer { word.release(KernelWorld(), number, &context) }
+        defer {
+            word.release(KernelWorld(), number, &context)
+            if order != nil { hasReleased(number) }
+        }
         // Sound: the lock is held, so this is the only access.
         return try unsafe cell.withValue { (value) throws(E) -> R in try body(&value, &context) }
     }

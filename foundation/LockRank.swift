@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-2-Clause
 
 /// The order in which spin locks are taken: only one of a higher rank than all that are held
-/// (docs/lld/threads.md, Lock order). A debug build checks each lock that is taken.
+/// (docs/lld/threads.md, Lock order). A debug build checks each lock that is taken. All are even.
 public enum LockRank: UInt8, Sendable {
     /// The addresses of the dynamic region.
     case kernelAddresses = 10
@@ -24,7 +24,7 @@ public enum LockRank: UInt8, Sendable {
     case enders = 38
     /// From here on nothing may be allocated, freed, or dropped as the last reference.
     case zone = 40
-    case magazineZone = 45
+    case magazineZone = 46
     case frames = 50
     case lending = 60
     case timers = 70

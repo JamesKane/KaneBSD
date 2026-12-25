@@ -210,7 +210,7 @@ public enum LockRank: UInt8 { … }       // in foundation. SpinLock and SleepLo
 | 20 | Kernel page tables |
 | 30 | Any object's own lock, also one with a wait list (default) |
 | 40 | Zone |
-| 45 | The magazines' zone |
+| 46 | The magazines' zone |
 | 50 | Frames |
 | 60 | Lending |
 | 70 | Timers of a CPU |
@@ -219,7 +219,7 @@ public enum LockRank: UInt8 { … }       // in foundation. SpinLock and SleepLo
 | 100 | Console |
 
 - These are the spin locks. Locks that sleep have their own order, which is empty in M1, and all come before every spin lock.
-- Two locks of one rank are never held together, except two run queues, the lower CPU number first.
+- Two locks of one rank are never held together, except two run queues, the lower CPU number first, and two memory objects, the front first. Ranks are even: the check has one bit for each two.
 - **Under a lock of rank 40 or more nothing is allocated, freed, or dropped as the last reference**, because that takes a zone's lock.
 - Making a mapping takes rank 10, so it cannot be done under an object's lock.
 - **A debug build checks each acquire**: the new rank must be above the highest held. Spin locks are noted for each CPU, sleep locks for each thread. The check is a call up from `foundation`, `lock_check`, next to the ones it has.
@@ -248,7 +248,7 @@ public enum LockRank: UInt8 { … }       // in foundation. SpinLock and SleepLo
 | 36 | Lists of a frame's mappings | `address-spaces` |
 | 38 | The enders' lists | `address-spaces`, `vnode-layer` |
 
-Today only spin locks have their rank checked. Sleep locks find a cycle by lending, and so only when it closes. M2 adds a number to each of the kinds above, and the check. Each thread gets one list of all that it holds of these kinds, in every build. Two waits belong to the order too: at a mount's `crossings`, with nothing of 3 or later held, and in `ender.finish`, with nothing later than 3.
+**Built** in `core/exec/Held.swift`: a `SleepLock` and a `SharedLock` take an `order` when they are made, and each thread has a list of what it holds of these kinds, at most 16, in every build. Waiting for one with something later held is a panic, also when nobody else wants the lock. Lending still finds a cycle, but only when it closes. Gates and ranges, which are no locks, note themselves with `willTake` and `hasReleased`. Two waits belong to the order too: at a mount's `crossings`, with nothing of 3 or later held, and in `ender.finish`, with nothing later than 3.
 
 Ranks 10 and 20 come before these, so no kernel mapping is made under any of them.
 

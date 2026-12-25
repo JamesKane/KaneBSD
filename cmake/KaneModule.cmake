@@ -17,6 +17,7 @@ function(kane_swift_module target)
     message(FATAL_ERROR "${target}: LAYER is a number from 0 to 7 (docs/architecture.md)")
   endif()
   set(import_names)
+  set(headers)
   list(TRANSFORM arg_FEATURES PREPEND "-enable-experimental-feature " OUTPUT_VARIABLE features)
   list(JOIN features " " features)
   add_library(${target} OBJECT ${arg_SOURCES})
@@ -36,6 +37,8 @@ function(kane_swift_module target)
     list(APPEND includes "${PROJECT_BINARY_DIR}/modules/${import}" ${import_includes})
     get_target_property(import_depends ${import} KANE_DEPENDS)
     list(APPEND arg_DEPENDS ${import_depends})
+    get_target_property(import_headers ${import} KANE_HEADERS)
+    list(APPEND headers ${import_headers})
     add_dependencies(${target} ${import})
   endforeach()
   list(REMOVE_DUPLICATES includes)
@@ -55,13 +58,20 @@ function(kane_swift_module target)
   list(JOIN arg_C_IMPORTS " " c_words)
   set_property(GLOBAL APPEND_STRING PROPERTY KANE_MODULES
     "${arg_MODULE}\t${arg_LAYER}\t${import_words}\t${c_words}\t${source_words}\n")
-  set(headers ${arg_DEPENDS})
+  list(APPEND headers ${arg_DEPENDS})
   foreach(dir IN LISTS arg_INCLUDES)
     file(GLOB found CONFIGURE_DEPENDS "${dir}/*.h" "${dir}/module.modulemap")
     list(APPEND headers ${found})
   endforeach()
-  # The compiler does not tell Ninja which C headers a module read.
-  set_source_files_properties(${arg_SOURCES} PROPERTIES OBJECT_DEPENDS "${headers}")
+  list(REMOVE_DUPLICATES headers)
+  set_target_properties(${target} PROPERTIES KANE_HEADERS "${headers}")
+  # The compiler does not tell Ninja which C headers a module read, and CMake ignores
+  # OBJECT_DEPENDS for Swift. So each module has an empty source that is newer than its
+  # headers and those of its imports, and is compiled as a whole when that changes.
+  set(changed "${CMAKE_CURRENT_BINARY_DIR}/${target}-headers.swift")
+  add_custom_command(OUTPUT "${changed}" COMMAND ${CMAKE_COMMAND} -E touch "${changed}"
+    DEPENDS ${headers} COMMENT "The headers of ${arg_MODULE}" VERBATIM)
+  target_sources(${target} PRIVATE "${changed}")
   set(stamp "${CMAKE_CURRENT_BINARY_DIR}/${target}.checked")
   add_custom_command(OUTPUT "${stamp}"
     COMMAND ${CMAKE_COMMAND} "-DSWIFTC=${CMAKE_Swift_COMPILER}" "-DTRIPLE=${KANE_SWIFT_TRIPLE}"

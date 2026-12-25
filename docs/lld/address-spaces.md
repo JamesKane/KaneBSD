@@ -180,8 +180,9 @@ Then **one shoot-down** of the parent, and the map is given back. Not before: a 
 
 1. Lock the front, then the back. The back must be anonymous, never a file's, and have one use.
 2. Go through at most 64 pages of the back. Outside the front's window, or the front has its own: free it, or leave that to its last hold. The front's slot is empty: move it. The front's slot is claimed: leave it for another time. No memory for a node: stop.
-3. If the back is empty, the front's backing becomes the back's own. Release, and leave the empty back to the ender.
+3. If the back is empty, the front's backing becomes the back's own. Not if the back has one and the front sticks out past the back: what reads as zeros there would then show the page behind. Release, and leave the empty back to the ender.
 
+- *Built*, with the steps of a fault on the objects (`PageWalk`), in `core/mem/{Objects,Collapse}.swift`. The checker searches collapse whole, and the models where threads sleep within one or two preemptions.
 - A chain that is half collapsed is a valid chain: every page is in the front, or in the back, and never in neither.
 - **Why nobody sees a page missing**: a walker takes its `Use` of the backing under the front's lock. If the count is 1 under both locks, there is no walker, no reader and no claim in the back, and none can come.
 - Mappings of a moved page stay valid. They belong to the frame. A page that is freed must have none, or it is a panic: the rule for replacing saw to that.

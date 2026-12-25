@@ -6,6 +6,7 @@ kane_swift_module(core-swift MODULE Core LAYER 3
     exec/SharedLock.swift exec/SleepLock.swift exec/StartCpus.swift exec/Stop.swift exec/Switch.swift exec/ThreadCore.swift exec/Thread.swift exec/ThreadOwned.swift
     exec/Timer.swift exec/TimerHeap.swift exec/Use.swift exec/WaitEnd.swift exec/WaitList.swift exec/World.swift
     mem/Allocate.swift mem/BootMemory.swift mem/Buddy.swift mem/Frames.swift mem/KernelSpace.swift
-    mem/Magazines.swift mem/MemoryRuns.swift mem/MemoryWorld.swift mem/MapEntry.swift mem/PageSlot.swift mem/PageTableWalker.swift mem/ShootDown.swift
+    mem/Magazines.swift mem/MemoryRuns.swift mem/MemoryWorld.swift mem/Fault.swift mem/MapEntry.swift mem/MemoryObject.swift mem/Objects.swift mem/Collapse.swift
+    mem/KernelObjects.swift mem/PageIndex.swift mem/PageSlot.swift mem/PageTableWalker.swift mem/ShootDown.swift
     mem/Zone.swift
   IMPORTS foundation-swift arch-swift machine-swift C_IMPORTS ArchC CFoundation)

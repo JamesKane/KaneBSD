@@ -55,6 +55,8 @@ struct HostWord: AtomicWord, PlainWord, ~Copyable {
 
 struct HostWorld: ExecWorld {
     let state = ExecState()
+    /// Memory objects, their frames and their ender: ObjectWorld.swift.
+    let objects = HostObjects()
 
     init() {
         let place = UnsafeMutablePointer<Lending<HostWorld>>.allocate(capacity: 1)
@@ -103,9 +105,10 @@ struct HostWorld: ExecWorld {
     // MARK: The world
 
     private func take(_ rank: LockRank) {
-        // Two run queues may be held together.
-        precondition(state.held.allSatisfy { $0.rawValue < rank.rawValue || ($0 == .runQueue && rank == .runQueue) },
-                     "the order of locks")
+        // Two run queues may be held together, and two memory objects.
+        let isPair = rank == .runQueue || rank == .memoryObject
+        precondition(state.held.allSatisfy { $0.rawValue < rank.rawValue || (isPair && $0 == rank) }
+                     && state.held.count(where: { $0 == rank }) < 2, "the order of locks")
         state.held.append(rank)
     }
 

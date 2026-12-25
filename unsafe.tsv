@@ -30,13 +30,16 @@ core/exec/Stop.swift	6
 core/exec/Thread.swift	42
 core/exec/ThreadOwned.swift	3
 core/exec/Timer.swift	14
-core/exec/Use.swift	13
+core/exec/Use.swift	15
 core/exec/WaitList.swift	1
 core/mem/Allocate.swift	46
 core/mem/Frames.swift	43
+core/mem/KernelObjects.swift	13
 core/mem/KernelSpace.swift	29
 core/mem/Magazines.swift	38
+core/mem/MemoryObject.swift	3
 core/mem/MemoryRuns.swift	9
+core/mem/PageIndex.swift	3
 core/mem/PageTableWalker.swift	4
 core/mem/ShootDown.swift	15
 core/mem/Zone.swift	4
@@ -58,6 +61,7 @@ image/FoundationTest.swift	3
 image/KernelSpaceTest.swift	3
 image/Main.swift	6
 image/MemoryTest.swift	13
+image/ObjectTest.swift	2
 image/PaddingTest.swift	1
 image/PanicTest.swift	1
 image/PlatformTest.swift	1

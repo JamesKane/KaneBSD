@@ -49,6 +49,12 @@ public struct PageSlot: Equatable, BitwiseCopyable, Sendable {
     /// Whether whoever wants the page must wait for somebody.
     public var isBusy: Bool { rawValue & 1 != 0 }
 
+    /// Whether a page that leaves may be taken out.
+    var hasNoReaders: Bool {
+        if case .leaving(_, 0) = state { return true }
+        return false
+    }
+
     private func refuse(_ step: StaticString) -> Never {
         switch state {
         case .empty: panic("a page slot is empty: \(step)")

@@ -92,6 +92,29 @@ public protocol Used: Counted, ~Copyable {
 
     private init(counted object: consuming Ref<Object>) { address = object.leak() }
 
+    /// Of a use that `leak` gave, and that nobody else adopts.
+    @unsafe public init(adopting address: UInt) { self.address = address }
+
+    /// The use now belongs to whoever writes the address down, as in another object.
+    public consuming func leak() -> UInt {
+        let address = address
+        discard self
+        return address
+    }
+
+    /// Where the object is.
+    public var objectAddress: UInt { address }
+
+    /// Gives it back if there is another. Otherwise the reference of the last one, which
+    /// still counts: the caller ends the object as `giveBackLast` does.
+    public consuming func endUnlessLast() -> Ref<Object>? {
+        // Sound: this use's reference, which nobody else has, and `deinit` does not run.
+        let reference = unsafe Ref<Object>(adopting: address)
+        discard self
+        if reference.object.uses.giveBackUnlessLast() { return nil }
+        return reference
+    }
+
     public var object: Object {
         // Sound: the address is of an object that this use has a reference to.
         @_unsafeSelfDependentResult borrow { unsafe UnsafePointer<Object>(bitPattern: address)!.pointee }

@@ -43,6 +43,7 @@ public func kernel_main(_ metadata: UInt64, _ kernelEnd: UInt64, _ imagePhysical
     // Interrupts are on from here on.
     do throws(Errno) { try startThreads(&context) } catch { panic("no threads: error \(error.rawValue)") }
     do throws(Errno) { try startEnder(&context) } catch { panic("no ender: error \(error.rawValue)") }
+    do throws(Errno) { try startMemoryObjects() } catch { panic("no memory objects: error \(error.rawValue)") }
     if let seed = listed.number(of: "debug.kane.preempt_seed"), seed != 0 {
         log("  random preemption, seed \(seed)")
         setPreemptSeed(seed)
@@ -55,6 +56,7 @@ public func kernel_main(_ metadata: UInt64, _ kernelEnd: UInt64, _ imagePhysical
     testThreads(listed, &context)
     testLocks(listed, &context)
     testUsesAndOwners(&context)
+    testMemoryObjects(&context)
     testPrograms(listed, &context)
     testSecurity()
     testMaps()

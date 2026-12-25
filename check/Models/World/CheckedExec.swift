@@ -106,6 +106,8 @@ final class ExecParts {
     /// number, began to wait for a sleep lock, and how often a CPU waited for an interrupt.
     var blocks: [Int: Int] = [:]
     var waits: [Int: Int] = [:]
+    /// The same, by thread number: how often it was woken from a wait list.
+    var woken: [Int: Int] = [:]
     var inHandler: Set<Int> = []
     var inFire: Set<Int> = []
     /// By thread number, of the one that runs: whom it posts to, and what a planted bug of
@@ -136,7 +138,7 @@ final class ExecParts {
         (onExit, onFire, onSave, onQueueMoved) = ({ _ in }, { _ in }, { _ in }, {})
         (order, index, nodes, sleepLocks, sleepWords, seen) = ([], [:], [], [:], [], Seen())
         (held, fenced, left, handingOver, lastQueuedOn) = ([:], [], [], [], [:])
-        (blocks, waits) = ([:], [:])
+        (blocks, waits, woken) = ([:], [:], [:])
         (inHandler, inFire) = ([], [])
         (posting, earlyOnCpu, earlyAttention, lateBits) = ([:], [:], [:], [:])
     }
@@ -363,6 +365,7 @@ extension CheckedWorld {
     public func queuedOn(_ thread: ThreadRef) -> Int? { CpuField.cpu(exec!.seen.queuedOn[exec!.index[thread.rawValue]!].value) }
     public func onCpu(_ thread: ThreadRef) -> Int? { CpuField.cpu(exec!.seen.onCpu[exec!.index[thread.rawValue]!].value) }
     public func timesBlocked(_ thread: ThreadRef) -> Int { exec!.blocks[exec!.index[thread.rawValue]!, default: 0] }
+    public func timesWoken(_ thread: ThreadRef) -> Int { exec!.woken[exec!.index[thread.rawValue]!, default: 0] }
     public func timesWaited(cpu: Int) -> Int { exec!.waits[cpu, default: 0] }
     public func lenders(_ thread: ThreadRef) -> Int {
         let parts = exec!
@@ -639,7 +642,9 @@ extension CheckedWorld {
             parts.posting[model.currentThread()] = nil
         }
         // Planted: the timer and the waker both believe that they have woken the thread.
-        if WaitState.state(expected) == WaitState.waiting.rawValue, model.mutated("both wake") { return true }
+        let wasWaiting = WaitState.state(expected) == WaitState.waiting.rawValue
+        if wasWaiting, model.mutated("both wake") { return true }
+        if wasWaiting && exchanged && value == WaitState.woken.rawValue { parts.woken[number, default: 0] += 1 }
         return exchanged
     }
 

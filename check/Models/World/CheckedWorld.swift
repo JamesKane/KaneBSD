@@ -23,6 +23,8 @@ public final class CheckedWorld: World {
     var exec: ExecParts?
     /// What `lookAtAttention` does, in a model whose waiting threads have programs.
     public var look: (() -> Look)?
+    /// Set by `makeObjects`: CheckedObjects.swift.
+    var objects: ObjectParts?
     /// The lock of a CPU's timers is then no lock and no step: only that CPU may take it, with
     /// interrupts masked, so no other can tell. Another that takes it fails the execution.
     /// For the models of `threads` that stop and arm no timer from afar.
@@ -62,7 +64,8 @@ public final class CheckedWorld: World {
     private func drop() {
         exec?.drop()
         magazines?.drop()
-        (exec, magazines, tlbs, look) = (nil, nil, nil, nil)
+        objects?.drop()
+        (exec, magazines, tlbs, look, objects) = (nil, nil, nil, nil, nil)
         (pins, presets, made, staleCpu) = ([:], [:], [:], [:])
         (held, deferred) = ([:], [:])
         (joining, skipsFlush, defersNext) = ([], [], [])

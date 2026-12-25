@@ -69,3 +69,28 @@ extension EnvironmentTests {
         #expect(states(2) == states(1) + 1)
     }
 }
+
+extension EnvironmentTests {
+    /// Two threads whose orders mostly meet again, so that most executions are left halfway.
+    private static func meeting(_ m: Model) {
+        for _ in 0..<2 {
+            m.thread { for _ in 0..<3 { m.step("works") } }
+        }
+    }
+
+    @Test func everyExecutionIsDroppedOnce() {
+        var made = 0, dropped = 0
+        let report = Checker.check("dropped") { m in
+            made += 1
+            m.atDrop { dropped += 1 }
+            Self.meeting(m)
+        }
+        #expect(report.ok && report.finals < report.executions, "\(report)")
+        #expect(made == report.executions && dropped == made)
+    }
+
+    @Test func aSearchStopsAtItsMemory() {
+        let report = Checker.check("large", maxMemory: 1, Self.meeting)
+        #expect(report.failure == .tooLarge, "\(report)")
+    }
+}

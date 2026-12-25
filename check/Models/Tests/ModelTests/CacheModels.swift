@@ -106,15 +106,17 @@ private final class Zoned: ZoneStore {
         }
         fullAtStart = UInt64(stock.full.first ?? 0)
         model.atEnd { [unowned self] in wrong() }
+        model.atDrop { [self] in drop() }
     }
 
-    deinit {
+    private func drop() {
         zonePlace.deinitialize(count: 1)
         zonePlace.deallocate()
         for cache in caches {
             cache.deinitialize(count: 1)
             cache.deallocate()
         }
+        (caches, slabWords, nexts, previouses, freeLinks, ended, owned) = ([], [], [], [], [], [], [])
     }
 
     // MARK: What threads and handlers do

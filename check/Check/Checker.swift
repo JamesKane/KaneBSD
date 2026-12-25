@@ -6,6 +6,8 @@
 // may read, depth first, replaying each execution from the start. A state that
 // was reached before is not explored again.
 
+import CCheckContext
+
 public enum Failure: Equatable, Sendable {
     /// `expect` or the final check.
     case assertion
@@ -17,7 +19,8 @@ public enum Failure: Equatable, Sendable {
     case badSwitch
     /// An execution longer than `maxDepth`: most often a loop that should use `wait`.
     case tooDeep
-    /// More than `maxStates` states: the case is not small enough.
+    /// More than `maxStates` states, or `maxMemory`: the case is not small enough, or what its
+    /// executions make is not let go (see `Model.atDrop`).
     case tooLarge
     /// The model did something that means nothing, or a plant that did nothing.
     case misuse
@@ -45,11 +48,15 @@ public struct Report: Sendable, CustomStringConvertible {
 public enum Checker {
     /// The search for a shorter failing execution gives up after this many.
     private static let shortest = 300_000
+    /// How often the memory is looked at, in executions.
+    private static let glance = 256
 
     /// Runs every execution of the model that `setup` makes. `setup` is called
-    /// anew for each one.
+    /// anew for each one. `maxMemory` is in bytes and for the whole process, with the
+    /// models that run beside this one: a search must not take the computer down.
     public static func check(_ name: String, plant: Plant = Plant(), maxDepth: Int = 500,
-                             maxStates: Int = 3_000_000, _ setup: (Model) -> Void) -> Report {
+                             maxStates: Int = 3_000_000, maxMemory: UInt64 = 4 << 30,
+                             _ setup: (Model) -> Void) -> Report {
         let model = Model(plant)
         defer { model.stop() }
         var result = Report(name: name)
@@ -60,6 +67,9 @@ public enum Checker {
         while failed == nil {
             model.start(tracing: false, setup)
             result.executions += 1
+            if result.executions % glance == 1, check_peak_memory() > maxMemory {
+                model.fail(.tooLarge, "more than \(maxMemory >> 20) MB of memory after \(result.executions) executions")
+            }
             var depth = 0
             while model.failure == nil {
                 if depth >= path.count, !visited.insert(model.fingerprint()).inserted { break }
@@ -94,7 +104,7 @@ public enum Checker {
 
         if var failed {
             if result.failure != .tooDeep, result.failure != .tooLarge,
-               let shorter = search(model, setup, below: failed.count) {
+               let shorter = search(model, setup, below: failed.count, maxMemory) {
                 failed = shorter
             }
             // Once more, writing it down. The shortest failure may be another one.
@@ -114,7 +124,8 @@ public enum Checker {
     }
 
     /// Breadth first, so the first failure found has the fewest steps.
-    private static func search(_ model: Model, _ setup: (Model) -> Void, below length: Int) -> [Int]? {
+    private static func search(_ model: Model, _ setup: (Model) -> Void, below length: Int,
+                               _ maxMemory: UInt64) -> [Int]? {
         var queue: [[Int]] = [[]]
         var next = 0
         var visited = Set<Fingerprint>()
@@ -122,6 +133,7 @@ public enum Checker {
             let path = queue[next]
             queue[next] = []
             next += 1
+            if next % glance == 0, check_peak_memory() > maxMemory { return nil }
             model.start(tracing: false, setup)
             for choice in path {
                 let actions = model.actions()

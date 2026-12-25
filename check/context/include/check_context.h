@@ -24,3 +24,6 @@ void check_fiber_yield(void);
 // Frees a fiber, finished or not (an unfinished one's stack is dropped
 // as it stands).
 void check_fiber_free(check_fiber *fiber);
+
+// The most memory that this process has had, in bytes.
+unsigned long long check_peak_memory(void);

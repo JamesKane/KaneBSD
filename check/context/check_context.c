@@ -20,6 +20,17 @@
 #include "check_context.h"
 
 #include <stdlib.h>
+#include <sys/resource.h>
+
+unsigned long long check_peak_memory(void) {
+  struct rusage usage;
+  if (getrusage(RUSAGE_SELF, &usage) != 0) return 0;
+#ifdef __APPLE__
+  return (unsigned long long)usage.ru_maxrss;
+#else
+  return (unsigned long long)usage.ru_maxrss * 1024;
+#endif
+}
 
 #ifdef __APPLE__
 

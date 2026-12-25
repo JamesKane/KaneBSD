@@ -313,6 +313,17 @@ extension Model {
     /// Judges a state where every thread has finished: nil if it is right.
     public func atEnd(_ check: @escaping () -> String?) { ending = check }
 
+    /// Runs when the execution is over, however far it came, and no thread will go on.
+    ///
+    /// Most executions are left halfway, at a state that was seen before. Their threads'
+    /// stacks are then freed as they are, and what those stacks had retained is never
+    /// released: no `deinit` runs. So whatever `setup` makes that is not small must be
+    /// emptied here, or a search of a few minutes takes all the memory of the computer.
+    public func atDrop(_ body: @escaping () -> Void) {
+        precondition(!started, "made in the setup closure")
+        drops.append(body)
+    }
+
     // MARK: In a thread or a handler
 
     public func fence(_ ordering: FenceOrdering) { _ = submit(.fence(ordering.strength)) }

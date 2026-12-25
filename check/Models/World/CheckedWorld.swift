@@ -38,7 +38,20 @@ public final class CheckedWorld: World {
     var deferred: [Int: PageRange?] = [:]
     var staleCpu: [Int: Int] = [:]
 
-    public init(_ model: Model) { self.model = model }
+    public init(_ model: Model) {
+        self.model = model
+        model.atDrop { [self] in drop() }
+    }
+
+    /// Lets go of all that this holds, since its `deinit` may never run: see `Model.atDrop`.
+    private func drop() {
+        exec?.drop()
+        magazines?.drop()
+        (exec, magazines, tlbs) = (nil, nil, nil)
+        (pins, presets, made, staleCpu) = ([:], [:], [:], [:])
+        (held, deferred) = ([:], [:])
+        (joining, skipsFlush, defersNext) = ([], [], [])
+    }
 
     /// Gives a word an address. `borrow` through a protocol, as `ExecWorld`'s subscripts, takes
     /// no type that is made of references alone.

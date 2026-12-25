@@ -109,7 +109,7 @@ public final class Magazines {
     public let count: Int
     public let capacity: Int
     /// For each: the count, the items, and the link.
-    private let words: [[Check.Plain<UInt64>]]
+    private var words: [[Check.Plain<UInt64>]]
     /// The magazine last linked into a list, by who did it.
     private var linked: [Int: UInt64] = [:]
     private var seenLoaded: [Int: UInt64] = [:]
@@ -141,6 +141,12 @@ public final class Magazines {
             words.append(model.plain("magazine \(magazine) link", links[magazine] ?? 0))
             return words
         }
+    }
+
+    /// See `Model.atDrop`.
+    func drop() {
+        words = []
+        (linked, seenLoaded, stale, handling) = ([:], [:], [:], [])
     }
 
     private func word(_ magazine: Magazine, _ word: Int) -> Check.Plain<UInt64>? {

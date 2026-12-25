@@ -162,6 +162,7 @@ public final class Model {
     /// Threads and CPUs were made apart, so a trace says which CPU.
     var apart = false
     var ending: (() -> String?)?
+    var drops: [() -> Void] = []
 
     var started = false
     var cores: [Core] = []
@@ -182,7 +183,7 @@ public final class Model {
     // MARK: Starting and ending an execution
 
     func start(tracing: Bool, _ setup: (Model) -> Void) {
-        for fiber in fibers { fiber.free() }
+        drop()
         atomicNames = []; cells = []; plains = []; ghosts = []; locks = []; threads = []; cpus = []; handlers = [:]
         hook = nil; ending = nil; apart = false
         started = false; failure = nil; running = -1; trace = []
@@ -221,8 +222,15 @@ public final class Model {
         for cpu in cpus { launch(cpu.first) }
     }
 
-    func stop() {
+    /// The end of an execution, finished or not.
+    private func drop() {
         for fiber in fibers { fiber.free() }
+        for body in drops { body() }
+        drops = []
+    }
+
+    func stop() {
+        drop()
         // The closures hold the model, and the model holds them.
         fibers = []
         threads = []

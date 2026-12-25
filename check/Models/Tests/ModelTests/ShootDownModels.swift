@@ -27,11 +27,10 @@ private final class Machine {
         world.presets["cpus on#0"] = tlbs.cpusOn
         states = .allocate(capacity: cpus)
         down = ShootDown(world, states: states, count: cpus, second: 1, clock: { 0 })
-    }
-
-    deinit {
-        states.deinitialize(count: cpus)
-        states.deallocate()
+        model.atDrop { [states] in
+            states.deinitialize(count: cpus)
+            states.deallocate()
+        }
     }
 
     func handler(onCPU cpu: Int, times: Int = 0) {

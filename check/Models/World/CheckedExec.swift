@@ -24,7 +24,8 @@ final class ExecParts {
     var onExit: (ThreadRef) -> Void = { _ in }
     var onFire: (TimerRef) -> Void = { _ in }
 
-    deinit {
+    /// See `Model.atDrop`.
+    func drop() {
         for thread in threads.values {
             thread.deinitialize(count: 1)
             thread.deallocate()
@@ -39,6 +40,9 @@ final class ExecParts {
         }
         lending?.deinitialize(count: 1)
         lending?.deallocate()
+        (threads, timers, cpus, lending) = ([:], [:], [], nil)
+        (deadlines, clock, random) = ([], nil, [])
+        (onExit, onFire) = ({ _ in }, { _ in })
     }
 }
 

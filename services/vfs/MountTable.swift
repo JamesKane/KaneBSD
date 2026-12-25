@@ -249,6 +249,11 @@ public func crossMounts(at directory: borrowing Use<Vnode>, _ context: inout Sle
             next = try mount.object.vnode(mount.object.rootId, .none, &context)
         } catch {
             mount.object.leaveCrossing(&context)
+            // Nothing is held: what it asks for is done here, and the root asked for again.
+            if case .lookAgain = error {
+                mount.object.prepareRetry(error, &context)
+                continue
+            }
             root.take()?.end(&context)
             throw error
         }

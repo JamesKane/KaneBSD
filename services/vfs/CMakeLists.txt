@@ -4,4 +4,5 @@ kane_swift_module(vfs-swift MODULE Vfs LAYER 5
   SOURCES DescriptorTable.swift Directories.swift DirectoryEntries.swift File.swift FileStatus.swift
     FileSystem.swift FileSystemTable.swift Gates.swift Life.swift Locked.swift Mount.swift MountTable.swift Name.swift
     Refusal.swift RenameSet.swift Vnode.swift VnodeEnder.swift VnodeNames.swift
+    Changes.swift Path.swift Rename.swift Tree.swift TreeRename.swift VnodeTree.swift Walk.swift
   IMPORTS foundation-swift core-swift security-swift C_IMPORTS CFoundation)

@@ -42,6 +42,15 @@ public struct Directories: ~Copyable, Used {
     public borrowing func current(_ context: inout Sleepable) -> Use<Vnode> {
         state.withLock(&context) { state, _ in state.current.share() }
     }
+    /// Nil outside a jail.
+    public borrowing func jailRoot(_ context: inout Sleepable) -> Use<Vnode>? {
+        state.withLock(&context) { state, _ -> Use<Vnode>? in
+            switch state.jailRoot {
+            case .some(let root): return root.share()
+            case .none: return nil
+            }
+        }
+    }
 
     /// `chdir`: the caller has looked that it is a directory that may be searched.
     public borrowing func setCurrent(_ new: consuming Use<Vnode>, _ context: inout Sleepable) {

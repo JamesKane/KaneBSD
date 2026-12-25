@@ -64,6 +64,7 @@ public func kernel_main(_ metadata: UInt64, _ kernelEnd: UInt64, _ imagePhysical
     testUsesAndOwners(&context)
     testFiles(&context)
     testVnodes(&context)
+    testWalk(&context)
     testMemoryObjects(&context)
     testAddressSpaces(&context)
     testPrograms(listed, &context)

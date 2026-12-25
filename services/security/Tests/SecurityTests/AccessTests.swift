@@ -114,3 +114,19 @@ private let modes: [AccessMode] = (0..<32).map { bits in
         }
     }
 }
+
+@Suite struct StickyDirectories {
+    /// Who may take a file of user 1 out of a directory of user 2.
+    @Test func onlyTheOwners() {
+        for sticky in [false, true] {
+            let file = FileAttributes(owner: 1, group: 1, mode: 0o777, isDirectory: false)
+            let directory = FileAttributes(owner: 2, group: 2, mode: sticky ? 0o1777 : 0o777, isDirectory: true)
+            for user: UInt32 in [0, 1, 2, 3] {
+                // The groups do not help.
+                let subject = credential(user: user, group: 1)
+                let got = errno { () throws(Errno) in try checkRemoval(of: file, from: directory, by: subject) }
+                #expect(got == (sticky && user == 3 ? .EPERM : nil), "user \(user), sticky \(sticky)")
+            }
+        }
+    }
+}

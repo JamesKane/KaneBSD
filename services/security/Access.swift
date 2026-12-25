@@ -75,3 +75,14 @@ public func checkAccess(_ wanted: AccessMode, to file: FileAttributes, by creden
     if granted.contains(wanted) { return }
     throw wanted.contains(.administer) ? .EPERM : .EACCES
 }
+
+/// Whether `file` may be taken out of `directory`, or be replaced there, by the *sticky* bit
+/// (`S_ISTXT`): in such a directory only the file's owner and the directory's may. `EPERM`.
+/// Permission to write the directory is asked for apart from this.
+public func checkRemoval(of file: FileAttributes, from directory: FileAttributes, by credential: borrowing Credential)
+    throws(Errno) {
+    if directory.mode & 0o1000 == 0 { return }
+    if credential.user == directory.owner || credential.user == file.owner { return }
+    if credential.mayUse(.PRIV_VFS_ADMIN) { return }
+    throw .EPERM
+}

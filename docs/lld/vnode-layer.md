@@ -167,7 +167,7 @@ public enum Refusal: Error { case errno(Errno), lookAgain(first: Retry?) }
 
 ## Along a path
 
-`walk(from:, path, wanted:, &caller.file, &context)` in one function:
+`walk(from:, path, options, caller, &context)` returns a file. What a change needs, the directory and the name, stays inside the layer: `createDirectory`, `createNode`, `createSymbolicLink`, `createLink`, `openOrCreate`, `unlink`, `removeDirectory` and `rename` walk themselves. The steps:
 
 1. The path is copied in by L6. An empty one is `ENOENT`, unless `AT_EMPTY_PATH`.
 2. Begin at the root, the current directory or the descriptor's directory. In capability mode, every path without a descriptor, absolute or not, is `ECAPMODE`, before it is looked at. With a descriptor, or with `RESOLVE_BENEATH`, an absolute path is `ENOTCAPABLE`, and so is `..` to a directory that this walk has not visited itself. The walk keeps the list of those, as stock's tracker: a count would not do, since directories move.
@@ -178,6 +178,11 @@ public enum Refusal: Error { case errno(Errno), lookAgain(first: Retry?) }
 - **What the last name may be** is stock's: `.` and `..` cannot be removed or renamed (`EINVAL`), a directory with something mounted on it cannot be removed (`EBUSY`) nor renamed (`EXDEV`). That is looked at under its own exclusive lock.
 - **A change locks the directory exclusively and calls `find` there.** So nobody trusts what the walk saw. If the directory has been removed meanwhile, `find` says `ENOENT`, as stock.
 - `unlink`: directory exclusive, `find`, the vnode by its number, that one exclusive, `remove`. `open` with `O_CREAT`: the same with `find`, and `create` if it is absent, all under one lock. So `O_EXCL` holds. If the name is there, let go of the directory **and the write section**, keep the `Use` of the file found, and open that as without `O_CREAT`. The name is not looked up again, since it may be gone. A link goes on with the walk, and a fifo may make us wait.
+- **`..` at a root does not go into what is mounted on it**, as on stock. At the root of a mount that was taken away by force it is `ENOTDIR`, as from every dead directory.
+- **`EROFS` comes late**, behind `ENOENT` and `EEXIST`, as stock reports them. So a change enters the write section without a look at read-only, and looks with the directory locked. The mount cannot become read-only in between.
+- **Work before another try belongs to the mount that asked.** A walk goes through several, so it notes which one it asked last, also when `..` leaves a mount and when `open` follows a link.
+- `openOrCreate` says whether it made the file. The checks for opening one that was there (permission, truncation, `ETXTBSY`) are the caller's.
+- *Left for later*: the kernel's stack is 16 KiB, and a rename takes 7.4 KiB of it on amd64 down to the test filesystem. UFS lies deeper: measure it there again.
 - There is **no name cache** in M2. `tmpfs` and `devfs` find a name in memory. The cache comes with M3's `reclamation`, as its first user, in front of `lookup`.
 
 **Rename** needs two directories, and up to two files:
@@ -200,7 +205,7 @@ Two may be one: the directories, or source and target, where stock does nothing 
 - *C holds A and B, and waits for the source or the target.* Their parent is A or B, which C holds itself, so no chain can go to a sibling of theirs. It stays below them, and by step 3 nothing that C holds is there.
 - A directory and another file are never locked as a pair: the file could be in that directory by a second link.
 
-The checker runs this with one rename between directories, one within, and one removal.
+The checker runs this with one rename between directories, one within, and one removal: each two of them within two preemptions, and all three within one, since more are too many states. *Built* as `TreeWorld` and `RenameWorld`, which the kernel and the models run alike. The models do not have the walk itself, links, nor the creation of names: those have the boot test, with seven threads.
 
 ## Mounts
 
@@ -317,8 +322,8 @@ An address-space map comes last, but no vnode's holder ever takes one: that woul
 |---|---|---|
 | Shared, first, by one hand | `Vnode`, `Locked`, `FileSystem`, `Refusal`, `FileSystemTable`, `File`, `DescriptorTable` (`CapabilityRights` is in `services/security`), `Directories`, `FileCaller`; `Method` and `Erased` in `foundation`, `GroupLock`, `Body` and `DataMover` in `core`. *Built* | `syscall-path`'s shared 1 |
 | Life and mounts | `Life`, `Gates`: the states; `VnodeNames`, `MountTable`, `Mount`, the vnode ender; the models. *Built* | Shared |
-| The test filesystem | `image/`: small, in memory, behaves like UFS | Shared |
-| Walking and changing | `Walk`, `Rename`, `Changes` | Life and mounts; the test filesystem |
+| The test filesystem | `image/TreeFs`: small, in memory, behaves like UFS. *Built* | Shared |
+| Walking and changing | `Path`, `Walk`, `Tree`, `TreeRename`, `VnodeTree`, `Rename`, `Changes`; the models. *Built* | Life and mounts; the test filesystem |
 | Files and descriptors | `File`, `DescriptorTable`, `Ranges`, `ReadWrite`, `Pipe`, rights | Shared; `HeldPages` |
 | `tmpfs`; the archive and the root | `services/fs-tmpfs/`, `lib/archive` | Life, objects |
 | `devfs` and the console terminal | `services/fs-devfs/`, `services/terminal/`; characters from the serial port's interrupt to the terminal, and its signals to a group | Files; the process tree and signals |

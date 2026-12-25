@@ -314,5 +314,69 @@ extension GroupLocked where Self: ~Copyable {
             if case .done(let result) = consume tried { return result }
         }
     }
+
+    /// This object and `other`, both exclusively: the lock with the lower address first, and
+    /// once if one lock is both's. All who hold two that have no other order take them so.
+    /// A panic for one object twice.
+    public borrowing func withExclusive<R: ~Copyable, E: Error>(
+        and other: borrowing Self, _ context: inout Sleepable,
+        _ body: (inout Held<Self, UnknownContent>, inout Held<Self, UnknownContent>, inout Sleepable) throws(E) -> R
+    ) throws(E) -> R {
+        precondition(place() != other.place(), "one object is locked twice")
+        while true {
+            let mine = guarded.current(&context)
+            let theirs = other.guarded.current(&context)
+            let attempt: Attempt<R>
+            if mine.address <= theirs.address {
+                attempt = try attemptBoth(other, mine, theirs, isMineFirst: true, &context, body)
+            } else {
+                attempt = try attemptBoth(other, theirs, mine, isMineFirst: false, &context, body)
+            }
+            if case .done(let result) = consume attempt { return result }
+        }
+    }
+
+    private borrowing func attemptBoth<R: ~Copyable, E: Error>(
+        _ other: borrowing Self, _ lead: borrowing Ref<GroupLock>, _ tail: borrowing Ref<GroupLock>, isMineFirst: Bool,
+        _ context: inout Sleepable,
+        _ body: (inout Held<Self, UnknownContent>, inout Held<Self, UnknownContent>, inout Sleepable) throws(E) -> R
+    ) throws(E) -> Attempt<R> {
+        try lead.object.lock.withExclusive(&context) { (first, context) throws(E) -> Attempt<R> in
+            if lead.address == tail.address {
+                if !guarded.isCurrent(lead, &context) || !other.guarded.isCurrent(lead, &context) { return .moved }
+                first.exclusive += 1
+                return .done(try holding(other, first.exclusive, first.exclusive, &context, body))
+            }
+            return try tail.object.lock.withExclusive(&context) { (second, context) throws(E) -> Attempt<R> in
+                // Each still has the lock that it was found with, or the order is not kept.
+                let isKept = isMineFirst
+                    ? guarded.isCurrent(lead, &context) && other.guarded.isCurrent(tail, &context)
+                    : guarded.isCurrent(tail, &context) && other.guarded.isCurrent(lead, &context)
+                if !isKept { return .moved }
+                first.exclusive += 1
+                second.exclusive += 1
+                let mine = isMineFirst ? first.exclusive : second.exclusive
+                let theirs = isMineFirst ? second.exclusive : first.exclusive
+                return .done(try holding(other, mine, theirs, &context, body))
+            }
+        }
+    }
+
+    private borrowing func holding<R: ~Copyable, E: Error>(
+        _ other: borrowing Self, _ mine: UInt64, _ theirs: UInt64, _ context: inout Sleepable,
+        _ body: (inout Held<Self, UnknownContent>, inout Held<Self, UnknownContent>, inout Sleepable) throws(E) -> R
+    ) throws(E) -> R {
+        // Sound: this object, whose lock the caller holds until this returns.
+        var one = unsafe Held<Self, UnknownContent>(place(), hold: mine)
+        // Sound: the same for the other, which is another object.
+        var two = unsafe Held<Self, UnknownContent>(other.place(), hold: theirs)
+        defer {
+            Self.willUnlock(one)
+            guarded.finishChange(&context)
+            Self.willUnlock(two)
+            other.guarded.finishChange(&context)
+        }
+        return try body(&one, &two, &context)
+    }
 }
 #endif

@@ -165,7 +165,6 @@ enum VnodePlant {
     case tableLeftOpen
 }
 
-private let poolSize = 3
 
 /// A vnode's lock, held exclusively only.
 private final class VnodeLock {
@@ -179,6 +178,8 @@ final class ModelMount: LifeWorld {
     let model: Model
     let threads: CheckedWorld
     let plant: VnodePlant
+    /// The most vnodes that the model makes.
+    private let poolSize: Int
     let records: [ModelRecord]
     let names: Box<ModelNames>
     let writes: Box<WriteGate<CheckedWorld>>
@@ -193,8 +194,9 @@ final class ModelMount: LifeWorld {
     /// No step: what the checks look at.
     let isUnmounted, writingNow, isSuspendedByOther, isUncovered: Ghost
 
-    init(_ rig: Rig, _ presets: [Preset], plant: VnodePlant = .nothing) {
+    init(_ rig: Rig, _ presets: [Preset], plant: VnodePlant = .nothing, poolSize: Int = 3) {
         let model = rig.model, world = rig.world
+        self.poolSize = poolSize
         self.model = model
         threads = world
         self.plant = plant
@@ -262,7 +264,10 @@ final class ModelMount: LifeWorld {
 
     func lock(_ n: Int) {
         var context = Sleepable()
-        locks[n].word.take(threads, Self.number(n), &context) { _, _, _ in }
+        // The kernel panics for a chain of waits that closes: the model fails first.
+        locks[n].word.take(threads, Self.number(n), &context) { [threads] _, _, _ in
+            threads.abandon("a chain of waits closes")
+        }
         hold(1)
     }
     func unlock(_ n: Int) {

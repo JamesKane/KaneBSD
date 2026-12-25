@@ -22,7 +22,7 @@ core/Debugger.swift	11
 core/Dump.swift	32
 core/exec/Body.swift	3
 core/exec/Exit.swift	5
-core/exec/GroupLock.swift	17
+core/exec/GroupLock.swift	19
 core/exec/Held.swift	1
 core/exec/KernelWorld.swift	3
 core/exec/Pinned.swift	1

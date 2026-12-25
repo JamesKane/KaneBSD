@@ -21,6 +21,9 @@ public struct Mount: Counted, ~Copyable {
     let writes: SpinLock<WriteGate<KernelWorld>>
     let crossings: SpinLock<Crossings<KernelWorld>>
     let writeNumber: UInt64
+    /// Held by a rename between two directories of this mount, so that no directory changes
+    /// its parent meanwhile.
+    let renames = SharedLock(UInt8(0), reason: "renames", order: .renames)
     /// The next in the list of mounts, and when this one joined it. `MountTable`'s.
     let link = SpinLock(MountLink())
     /// The last I/O error that nobody could be told of.
@@ -127,11 +130,21 @@ extension Mount {
     public borrowing func withWrites<R: ~Copyable>(
         _ context: inout Sleepable, _ body: (inout Sleepable) throws(Refusal) -> R
     ) throws(Refusal) -> R {
+        try withWriteSection(&context) { (context) throws(Refusal) -> R in
+            if isReadOnly(&context) { throw .errno(.EROFS) }
+            return try body(&context)
+        }
+    }
+
+    /// The same without the look at read-only, for a change that has other errors to give
+    /// before `EROFS`. The mount cannot be remounted while it is inside.
+    borrowing func withWriteSection<R: ~Copyable>(
+        _ context: inout Sleepable, _ body: (inout Sleepable) throws(Refusal) -> R
+    ) throws(Refusal) -> R {
         willTake(.writeSection, writeNumber)
         defer { hasReleased(writeNumber) }
         try refusing { () throws(Errno) in try enterFirst(&context) }
         defer { leaveFirst(&context) }
-        if isReadOnly(&context) { throw .errno(.EROFS) }
         return try body(&context)
     }
 }

@@ -30,6 +30,7 @@ enum Checks {
             for case let name as String in paths {
                 let path = "\(directory)/\(name)"
                 if path.hasPrefix("contract/abi/freebsd/") { continue }  // not ours, and unchanged
+                if path.contains("/.build/") { continue }  // an editor's index, which git ignores
                 if path.hasSuffix(".swift"), directory != "tests", !path.contains("/Tests/"), !path.hasSuffix("/Package.swift") {
                     swift[path] = try String(contentsOfFile: path, encoding: .utf8)
                 } else if [".c", ".h", ".S", ".s"].contains(where: path.hasSuffix) {

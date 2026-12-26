@@ -8,12 +8,6 @@ import Security
 // look-up or a change of slots and never over an end of a file: the slot is taken out, and the
 // file ended with nothing held.
 
-/// A number that a program knows an open file by.
-public struct Descriptor: Equatable, BitwiseCopyable, Sendable {
-    public let rawValue: Int32
-    public init(_ rawValue: Int32) { self.rawValue = rawValue }
-}
-
 /// What `fcntl`'s `F_GETFD` tells, with the bits of stock's `FD_CLOEXEC` and `FD_CLOFORK`.
 public struct DescriptorFlags: BitFlags {
     public let rawValue: UInt32

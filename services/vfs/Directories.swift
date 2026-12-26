@@ -12,7 +12,7 @@ public struct Directories: ~Copyable, Used {
         var current: Use<Vnode>?
         /// Above which `..` does not lead, whatever `chroot` says. Nil outside a jail.
         var jailRoot: Use<Vnode>?
-        /// The low nine bits.
+        /// The twelve bits of permissions, as stock's `ALLPERMS`.
         var creationMask: UInt16
     }
 
@@ -61,7 +61,7 @@ public struct Directories: ~Copyable, Used {
 
     /// `umask`. Returns the old one.
     public borrowing func setCreationMask(_ mask: UInt16, _ context: inout Sleepable) -> UInt16 {
-        state.withLock(&context) { state, _ in exchange(&state.creationMask, with: mask & 0o777) }
+        state.withLock(&context) { state, _ in exchange(&state.creationMask, with: mask & 0o7777) }
     }
     public borrowing func creationMask(_ context: inout Sleepable) -> UInt16 {
         state.withLock(&context) { state, _ in state.creationMask }

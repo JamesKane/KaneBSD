@@ -40,9 +40,9 @@ Read in `freebsd-src`, and traced on stock with `truss`.
 | 1 | Save the full trap frame. Go to the thread's stack. On riscv64, move `sepc` past the instruction | L1, assembly and `Trap+*.swift` | Masked |
 | 2 | Make the thread's `Sleepable`, which lives until step 10. Turn interrupts on | L1, `Trap.swift` | On from here |
 | 3 | Lend the thread's `Caller`, up to step 9. Take a new credential, if the process has one | L5, `withCaller` | |
-| 4 | `SyscallEntry`: number and words out of the frame; undo calls 0 and 198. On amd64, words beyond the registers are copied in from `rsp + 8`, if the generated table says that the call has so many | L6, one function for each ISA | |
+| 4 | `SyscallEntry`: number and words out of the frame; undo calls 0 and 198. On amd64, words beyond the registers are copied in from `rsp + 8`, if the generated table says that the call has so many. That copy's `EFAULT` comes before the hooks and capability mode, without `SIGSYS`, as stock | L6, one function for each ISA | |
 | 5 | Hook *raw*: `ktrace`'s record, `ptrace`'s stop. The debugger may change number and words, so step 4 is done again after a stop | L6 | |
-| 6 | Capability mode, by the generated table. A number that is not in FreeBSD's table passes, and gets `ENOSYS` as on stock | L6 | |
+| 6 | Capability mode, by the generated table. A number past the end of FreeBSD's table passes, and gets `ENOSYS` as on stock. A number inside it that has no name of ours (0 and 198 after step 4, the obsolete ones, those of old releases) is refused, as stock refuses them | L6 | |
 | 7 | `C(words)`: decode. Then `perform`: copies in, permission, the service, copies out | L6 calls L5 | |
 | 8 | `Reply` or `Failure` into the frame | L6, one function for each ISA | |
 | 9 | Hook *result* | L6 | |
@@ -58,8 +58,10 @@ Read in `freebsd-src`, and traced on stock with `truss`.
 
 ```swift
 // [kernel] sketch, L6
-public protocol SystemCall {
+public protocol CallDecoding {
     init(_ words: borrowing SyscallWords) throws(Errno)          // decode: nothing here can sleep
+}
+protocol SystemCall: CallDecoding {
     static var restarts: Bool { get }                            // may it begin again after a signal?
     consuming func perform(_ caller: inout Caller, _ context: inout Sleepable) throws(Failure) -> Reply
 }
@@ -82,6 +84,9 @@ public struct Caller: ~Copyable {                       // one for each program 
 // The registers of the program: `withUserFrame`, of `core/exec`.
 ```
 
+- **The decoders are apart from what the calls do** (`contract/syscall/decode/` and `calls/`), so the host's tests compile them without a kernel. A call's file extends the decoded type with `perform`.
+- **`read`, `write` and their sisters take as much of a buffer as lies below the end of the user half.** Stock finds the end when the copy gets there, so `read(fd, buffer, 1 << 62)` of a short file succeeds. A start past the end becomes 0, where nothing is mapped, so that the copy fails in its place.
+- **`cap_enter` brings the other threads to their boundaries** before it changes the credential, as stock's `thread_single`, and goes by `.interrupted(restart: true)` if another is gathering.
 - `ERESTART` and `EJUSTRETURN` are gone: they are `.interrupted(restart: true)` and `.registersAreSet`. A service throws `Errno`, or `Failure` if it may wait for long.
 - **The `switch` over the generated `Syscall` enum has no `default`.** A number without a type is in one list, `notBuilt`, by name. So a new entry in FreeBSD's table does not compile until somebody has decided.
 - **All that `Caller` has is refreshed in step 3**, by comparing one generation of the process, as stock's `td_ucred`. So a call sees one credential from start to end. Nobody posts it. Whoever changes the process's credential, limits, contract, memory or tables says so under its lock (`lentHasChanged`).
@@ -195,8 +200,10 @@ So the file's method table has a `control` that L6 supplies when it registers th
 |---|---|---|
 | Not in FreeBSD's table | `ENOSYS` and `SIGSYS` | As stock |
 | Left out by decision | As a stock kernel without that feature | A line in the list of omissions |
-| Not yet built | `ENOSYS` and `SIGSYS` | One log line for each number and program, with both names |
+| Not yet built | `ENOSYS` and `SIGSYS` | One log line for each number and program, with both names. The first 128 such pairs are remembered and logged |
 | An `ioctl`, `fcntl` or `sysctl` nobody has built | Stock's errno for an unknown one | One log line |
+
+`SIGSYS` is not sent when `kern.signosys` is 0. The list `notBuilt` is the last case of the `switch`, and a call is built by moving its name to a case of its own. A number that has no name in the generated enum answers as *not in FreeBSD's table*, without a log line.
 
 `kern.signosys`, which turns the signal off, is honoured.
 
@@ -281,7 +288,7 @@ The kernel is compiled without floating-point code, so a program's floating-poin
 
 ## Hooks for tracing
 
-Three points, fixed now: *raw* (number and words), *decoded* (the call's type and value), *result*. Each is one test of one word in the process that is 0 when nobody listens. The debugger sees the result in the registers, as on stock, so *result* comes after step 8. M2 fills only *raw* and *result*, for a boot option that logs a program's calls. `ktrace`, `ptrace`, audit and DTrace use the same points in M4.
+Three points, fixed now: *raw* (number and words), *decoded* (the call's type and value), *result*. Each is one test of one word in the process that is 0 when nobody listens. The debugger sees the result in the registers, as on stock, so *result* comes after step 8. The word is `Process.tracing`. M2 fills only *raw* and *result*, for the boot option `debug.kane.log_calls`, which logs the calls of every program. `ktrace`, `ptrace`, audit and DTrace use the same points in M4.
 
 ## Failures
 
@@ -301,8 +308,8 @@ Three points, fixed now: *raw* (number and words), *decoded* (the call's type an
 
 | Where | What |
 |---|---|
-| Host | Every decoder with every bit of its flag words; the registers of the three ISAs from frames written by hand |
-| **Call tests** | A static program, built once with stock's toolchain and run on **both** kernels. For each call: its results, errnos and their order, with bad pointers, bad descriptors, unknown bits, and in capability mode. The transcripts must match. A call without such a test does not count as built |
+| Host | Every decoder with every bit of its flag words; for the three ISAs, which register or stack word is which argument, and what an answer makes of the frame. That the registers named are the machine's is shown by the call tests, on all three |
+| **Call tests** | A static program, built once with stock's toolchain and run on **both** kernels. For each call: its results, errnos and their order, with bad pointers, bad descriptors, unknown bits, and in capability mode. The transcripts must match. A call without such a test does not count as built. Until `execve` exists, the kernel carries the program and stock's transcript, and `image/CallTest.swift` runs it from user mode. How a call and its test are added: [tests/calls/README](../../tests/calls/README) |
 | Checker | *Attention*: a thread that sleeps, one that leaves the kernel, and a poster. It includes the code of `Switch` and `WaitList`. Planted bugs: the bit set after `wait` is loaded; `attention` loaded before `wait` is stored; the bit cleared after the look; `onCpu` loaded first; an interrupted thread that stays on the list, or whose timer stays armed; the store of `onCpu` relaxed; a mask in a word of its own; a sleep lock's wait that is interrupted; a waker that exchanges the bare *waiting*. *A signal to a process with two threads*, one of which ends, blocks it or parks. Planted: nobody passes it on; a thread that parks with a stop on the way and does not take it |
 | Kernel | A thread that computes while another posts to it, with random preemption: the delay has a limit. Floating-point registers of 16 programs that switch all the time. A copy from a page that is being unmapped |
 

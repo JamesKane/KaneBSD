@@ -6,6 +6,12 @@ import KernelFoundation
 // them, so that the host's tests run it. All of it is used under the table's lock, but for
 // `room`: memory is taken with no lock held.
 
+/// A number that a program knows an open file by.
+public struct Descriptor: Equatable, BitwiseCopyable, Sendable {
+    public let rawValue: Int32
+    public init(_ rawValue: Int32) { self.rawValue = rawValue }
+}
+
 /// Numbered places, each empty or with one thing in it.
 public struct SlotTable<Payload: ~Copyable>: ~Copyable {
     private var places: Table<Payload?>

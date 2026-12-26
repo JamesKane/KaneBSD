@@ -123,6 +123,10 @@ import Testing
         let source = ABISources.syscalls(table, oldest: 14)
         #expect(source.contains("case read = 3\n") && !source.contains("freebsd11_fstat"))
         #expect(source.contains("public let buf: UserOutput  // void *\n"))
+        #expect(source.contains("case .read:\n            \"read\"\n"))
+        #expect(source.contains("case .read:\n            3\n"))
+        // One past the last number, the old calls' too.
+        #expect(source.contains("public static var tableSize: UInt32 { 190 }"))
     }
 
     @Test func whatDiffersBetweenISAsIsConditional() {

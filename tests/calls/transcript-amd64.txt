@@ -1,0 +1,132 @@
+getpid above 1 is 0x1
+getpid's second result is 0x5eed
+getppid above 0 is 0x1
+getuid = 0x0 0x5eed
+geteuid = 0x0 0x5eed
+getgid = 0x0 0x5eed
+getegid = 0x0 0x5eed
+issetugid = 0x0 0x5eed
+getpid with high bits is 0x1
+syscall(getpid) is 0x1
+__syscall(getpid) is 0x1
+syscall with high bits is 0x1
+syscall(close, -1): errno 0x9
+thr_self = 0x0 0x5eed
+a thread's id above 0 is 0x1
+thr_self, unaligned = 0x0 0x5eed
+the id's first byte is 0x1
+thr_self, nowhere: errno 0xe
+thr_self, null: errno 0xe
+thr_self, the kernel's: errno 0xe
+sched_yield = 0x0 0x5eed
+umask(07777) = 0x12 0x5eed
+umask(all ones) = 0xfff 0x5eed
+umask(022) = 0xfff 0x5eed
+umask(022) = 0x12 0x5eed
+close(-1): errno 0x9
+close(100): errno 0x9
+close(6): errno 0x9
+dup(-1): errno 0x9
+dup(100): errno 0x9
+dup(3) = 0x6 0x5eed
+close of it, with high bits = 0x0 0x5eed
+close of it again: errno 0x9
+dup2(3, 3) = 0x3 0x5eed
+dup2(100, 100): errno 0x9
+dup2(-1, 50): errno 0x9
+dup2(3, -1): errno 0x9
+dup2(3, 1 << 30): errno 0x9
+dup2(100, 1 << 30): errno 0x9
+dup2(3, 50) = 0x32 0x5eed
+read(3, 4) = 0x4 0x4
+  read: "0123"
+read(50, 4) = 0x4 0x4
+  read: "4567"
+close(50) = 0x0 0x5eed
+read(3, null, 0) = 0x0 0x0
+read(3, the kernel's, 0) = 0x0 0x0
+read(-1, null, 0): errno 0x9
+read of a write-only one: errno 0x9
+read(3, nowhere, 4): errno 0xe
+read(3, the kernel's, 4): errno 0xe
+read(-1, nowhere, 4): errno 0x9
+read(3, buffer, -1): errno 0x16
+read(-1, buffer, -1): errno 0x16
+read(3, 1 << 62) = 0x8 0x4000000000000000
+  read: "89abcdef"
+read at the end = 0x0 0x4
+read at the end, nowhere = 0x0 0x4
+write(4, 5) = 0x5 0x5
+read it back = 0x5 0x40
+  read: "hello"
+write of a read-only one: errno 0x9
+write(4, nowhere, 5): errno 0xe
+write(4, the kernel's, 5): errno 0xe
+write(4, nowhere, 0) = 0x0 0x0
+write(-1, null, 0): errno 0x9
+write(4, buffer, -1): errno 0x16
+write(7, 1): errno 0x20
+write(7, 0): errno 0x20
+write(9, 3) = 0x3 0x3
+read(8) = 0x3 0x40
+  read: "abc"
+writev(4, 2) = 0x7 0x2
+readv(5, 2) = 0x7 0x2
+  first: "abc"
+  second: "defg"
+writev(9, 2) = 0x7 0x2
+read(8) = 0x7 0x40
+  read: "abcdefg"
+writev(7, 2): errno 0x20
+writev(4, null, 0) = 0x0 0x0
+writev(-1, null, 0): errno 0x9
+readv(3, the kernel's, 0): errno 0xe
+writev(-1, two, 1025): errno 0x16
+writev(-1, two, -1): errno 0x16
+writev(4, two, high bits and 1) = 0x3 0x100000001
+writev(-1, nowhere, 1): errno 0xe
+readv(-1, nowhere, 1): errno 0xe
+writev(-1, two, 2): errno 0x9
+readv(4, two, 2): errno 0x9
+writev of too much: errno 0x16
+writev of a length below 0: errno 0x16
+writev from nowhere: errno 0xe
+writev that ends nowhere: errno 0xe
+write past the limit = 0x7fef 0x9c40
+write at the limit: errno 0x1b
+number 0 by syscall: errno 0x4e
+number 198 by syscall: errno 0x4e
+number 11, which is obsolete: errno 0x4e
+number 608: errno 0x4e
+number 5000: errno 0x4e
+number -1: errno 0x4e
+seven words: errno 0x4e
+seven words on a stack: errno 0x4e
+seven words on no stack: errno 0xe
+cap_getmode = 0x0 0x5eed
+the mode is 0x0
+cap_getmode, nowhere: errno 0xe
+cap_enter = 0x0 0x5eed
+cap_getmode = 0x0 0x5eed
+the mode is 0x1
+cap_enter again = 0x0 0x5eed
+getpid succeeded
+getuid = 0x0 0x5eed
+getppid succeeded
+umask(022) = 0x12 0x5eed
+dup2(3, 50) = 0x32 0x5eed
+close(50) = 0x0 0x5eed
+write(9, 2) = 0x2 0x2
+sched_yield = 0x0 0x5eed
+open: errno 0x5e
+syscall(open): errno 0x5e
+number 0 by syscall: errno 0x5e
+number 11, which is obsolete: errno 0x5e
+number 608: errno 0x4e
+number 5000: errno 0x4e
+seven words: errno 0x5e
+seven words on no stack: errno 0xe
+thr_exit of the only thread = 0x0 0x5eed
+its word is 0x1
+thr_exit of the only thread, nowhere = 0x0 0x5eed
+exit 3

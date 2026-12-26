@@ -70,6 +70,7 @@ foundation/Text.swift	1
 image/ArchTest+AMD64.swift	14
 image/ArchTest+ARM64.swift	10
 image/ArchTest+RISCV64.swift	15
+image/CallTest.swift	5
 image/ConsoleTest.swift	10
 image/CpuTest.swift	5
 image/DevicesTest.swift	1

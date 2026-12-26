@@ -1,0 +1,38 @@
+Call tests (docs/lld/syscall-path.md, Tests)
+============================================
+
+A static program without a library, which runs on stock FreeBSD and on our kernel. Its output
+on stock is in transcript-<isa>.txt, which image/CallTest.swift compares with what the same
+program writes on ours.
+
+Adding a call
+-------------
+1. contract/syscall/decode/<family>Words.swift: a type that holds the decoded arguments, and
+   host tests of its decoding (contract/syscall/Tests).
+2. contract/syscall/calls/<family>.swift: `extension <Type>: SystemCall` with `perform`, and
+   `restarts` if it may begin again.
+3. contract/syscall/Switch.swift: move its name out of the last case to a line of its own.
+4. Here: `show(...)` lines in the family's file. A new family is a new .c file, with its
+   function in calls.h and `start`, before test_capability_mode, and in image/CMakeLists.txt.
+5. `sh tests/calls/record.sh`, with stock built, and look at what stock answered.
+6. `./kb boot amd64`, or `./kb test`: the lines that differ are in the log.
+
+A line must be the same on every run: print `show_success` or a `say` of a comparison for a
+value that is not, such as a process's number.
+
+Descriptors at the start
+------------------------
+record.sh sets them up for stock, and image/CallTest.swift for ours.
+
+    0    nothing to read
+    1    the transcript, a file
+    2    the console
+    3    a file of the sixteen bytes "0123456789abcdef", read only
+    4    an empty file, write only
+    5    the same file, read only
+    7    a pipe without a reader, write end
+    8    a pipe, read end
+    9    the same pipe, write end
+    all others are free
+
+The umask is 022, `RLIMIT_FSIZE` is 32 KiB, and SIGPIPE, SIGSYS and SIGXFSZ are ignored.

@@ -265,6 +265,7 @@ private func vectorsAreRight(_ slot: Int) -> Bool {
 
 /// `ProgramFormat.systemCall`.
 func userSystemCall(_ thread: borrowing ProgramThread, _ caller: inout Caller, _ context: inout Sleepable) -> CallEnding {
+    if thread.id >= firstCaller && thread.id < firstStressed { return calledSystemCall(thread, &caller, &context) }
     if thread.id < firstUser || thread.id >= firstStressed { panic("a system call of no program of the test's") }
     let slot = Int(thread.id - firstUser)
     // What is lent is the thread's own.

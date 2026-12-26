@@ -18,6 +18,9 @@ public struct Process: Numbered, ~Copyable {
     /// Ids are used again, and serials are not.
     public let serial: UInt64
     private let stageWord = Atomic<UInt64>(ProcessStage.making.rawValue)
+    /// The one word that the hooks of its calls test: not 0 when somebody listens
+    /// (docs/lld/syscall-path.md, Hooks for tracing).
+    public let tracing = Atomic<UInt64>(tracingOfNewProcesses.load(ordering: .relaxed))
     public let state: SpinLock<ProcessState>
     /// Grows with each change of what the threads keep in their `Caller`.
     let lentGeneration = Atomic<UInt64>(1)

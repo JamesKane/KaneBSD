@@ -42,6 +42,8 @@ extension AddressSpace {
         precondition(from.count <= into.byteCount, "a copy in that does not fit")
         let fault = into.withUnsafeMutableBytes { bytes -> UInt64 in
             if from.count == 0 { return 0 }
+            // Nothing is ever mapped at 0, and it is no pointer of Swift's.
+            if from.start == 0 { return 1 }
             // Sound: the kernel's bytes are that many, and the program's lie in its half.
             return unsafe user_copy(bytes.baseAddress!, UnsafeRawPointer(bitPattern: from.start)!, UInt64(from.count))
         }
@@ -54,6 +56,7 @@ extension AddressSpace {
         precondition(to.count == bytes.byteCount, "a copy out of another length")
         let fault = bytes.withUnsafeBytes { bytes -> UInt64 in
             if to.count == 0 { return 0 }
+            if to.start == 0 { return 1 }
             // Sound: as in `copyIn`.
             return unsafe user_copy(UnsafeMutableRawPointer(bitPattern: to.start)!, bytes.baseAddress!, UInt64(to.count))
         }
@@ -83,6 +86,7 @@ extension AddressSpace {
                                                    _ context: inout Sleepable) throws(Errno) -> T {
         checkRunning()
         let range = try UserRange(from.rawValue, count: MemoryLayout<T>.size)
+        if range.start == 0 { throw .EFAULT }
         // Sound: room for one T, all of which the copy writes before it is read.
         return try withUnsafeTemporaryAllocation(of: T.self, capacity: 1) { value throws(Errno) -> T in
             // Sound: as above, and the program's bytes are in its half.

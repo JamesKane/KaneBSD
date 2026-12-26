@@ -1098,6 +1098,922 @@ public enum Syscall: UInt16 {
         default: AUE_NULL
         }
     }
+
+    /// Its name, for the log.
+    public var name: StaticString {
+        switch self {
+        case ._exit:
+            "_exit"
+        case .fork:
+            "fork"
+        case .read:
+            "read"
+        case .write:
+            "write"
+        case .open:
+            "open"
+        case .close:
+            "close"
+        case .wait4:
+            "wait4"
+        case .link:
+            "link"
+        case .unlink:
+            "unlink"
+        case .chdir:
+            "chdir"
+        case .fchdir:
+            "fchdir"
+        case .chmod:
+            "chmod"
+        case .chown:
+            "chown"
+        case .break:
+            "break"
+        case .getpid:
+            "getpid"
+        case .mount:
+            "mount"
+        case .unmount:
+            "unmount"
+        case .setuid:
+            "setuid"
+        case .getuid:
+            "getuid"
+        case .geteuid:
+            "geteuid"
+        case .ptrace:
+            "ptrace"
+        case .recvmsg:
+            "recvmsg"
+        case .sendmsg:
+            "sendmsg"
+        case .recvfrom:
+            "recvfrom"
+        case .accept:
+            "accept"
+        case .getpeername:
+            "getpeername"
+        case .getsockname:
+            "getsockname"
+        case .access:
+            "access"
+        case .chflags:
+            "chflags"
+        case .fchflags:
+            "fchflags"
+        case .sync:
+            "sync"
+        case .kill:
+            "kill"
+        case .getppid:
+            "getppid"
+        case .dup:
+            "dup"
+        case .getegid:
+            "getegid"
+        case .profil:
+            "profil"
+        case .ktrace:
+            "ktrace"
+        case .getgid:
+            "getgid"
+        case .getlogin:
+            "getlogin"
+        case .setlogin:
+            "setlogin"
+        case .acct:
+            "acct"
+        case .sigaltstack:
+            "sigaltstack"
+        case .ioctl:
+            "ioctl"
+        case .reboot:
+            "reboot"
+        case .revoke:
+            "revoke"
+        case .symlink:
+            "symlink"
+        case .readlink:
+            "readlink"
+        case .execve:
+            "execve"
+        case .umask:
+            "umask"
+        case .chroot:
+            "chroot"
+        case .msync:
+            "msync"
+        case .vfork:
+            "vfork"
+        case .munmap:
+            "munmap"
+        case .mprotect:
+            "mprotect"
+        case .madvise:
+            "madvise"
+        case .mincore:
+            "mincore"
+        case .freebsd14_getgroups:
+            "freebsd14_getgroups"
+        case .freebsd14_setgroups:
+            "freebsd14_setgroups"
+        case .getpgrp:
+            "getpgrp"
+        case .setpgid:
+            "setpgid"
+        case .setitimer:
+            "setitimer"
+        case .swapon:
+            "swapon"
+        case .getitimer:
+            "getitimer"
+        case .getdtablesize:
+            "getdtablesize"
+        case .dup2:
+            "dup2"
+        case .fcntl:
+            "fcntl"
+        case .select:
+            "select"
+        case .fsync:
+            "fsync"
+        case .setpriority:
+            "setpriority"
+        case .socket:
+            "socket"
+        case .connect:
+            "connect"
+        case .getpriority:
+            "getpriority"
+        case .bind:
+            "bind"
+        case .setsockopt:
+            "setsockopt"
+        case .listen:
+            "listen"
+        case .gettimeofday:
+            "gettimeofday"
+        case .getrusage:
+            "getrusage"
+        case .getsockopt:
+            "getsockopt"
+        case .readv:
+            "readv"
+        case .writev:
+            "writev"
+        case .settimeofday:
+            "settimeofday"
+        case .fchown:
+            "fchown"
+        case .fchmod:
+            "fchmod"
+        case .setreuid:
+            "setreuid"
+        case .setregid:
+            "setregid"
+        case .rename:
+            "rename"
+        case .flock:
+            "flock"
+        case .mkfifo:
+            "mkfifo"
+        case .sendto:
+            "sendto"
+        case .shutdown:
+            "shutdown"
+        case .socketpair:
+            "socketpair"
+        case .mkdir:
+            "mkdir"
+        case .rmdir:
+            "rmdir"
+        case .utimes:
+            "utimes"
+        case .adjtime:
+            "adjtime"
+        case .setsid:
+            "setsid"
+        case .quotactl:
+            "quotactl"
+        case .nlm_syscall:
+            "nlm_syscall"
+        case .nfssvc:
+            "nfssvc"
+        case .lgetfh:
+            "lgetfh"
+        case .getfh:
+            "getfh"
+        case .sysarch:
+            "sysarch"
+        case .rtprio:
+            "rtprio"
+        case .semsys:
+            "semsys"
+        case .msgsys:
+            "msgsys"
+        case .shmsys:
+            "shmsys"
+        case .setfib:
+            "setfib"
+        case .ntp_adjtime:
+            "ntp_adjtime"
+        case .setgid:
+            "setgid"
+        case .setegid:
+            "setegid"
+        case .seteuid:
+            "seteuid"
+        case .pathconf:
+            "pathconf"
+        case .fpathconf:
+            "fpathconf"
+        case .getrlimit:
+            "getrlimit"
+        case .setrlimit:
+            "setrlimit"
+        case .__sysctl:
+            "__sysctl"
+        case .mlock:
+            "mlock"
+        case .munlock:
+            "munlock"
+        case .undelete:
+            "undelete"
+        case .futimes:
+            "futimes"
+        case .getpgid:
+            "getpgid"
+        case .poll:
+            "poll"
+        case .semget:
+            "semget"
+        case .semop:
+            "semop"
+        case .msgget:
+            "msgget"
+        case .msgsnd:
+            "msgsnd"
+        case .msgrcv:
+            "msgrcv"
+        case .shmat:
+            "shmat"
+        case .shmdt:
+            "shmdt"
+        case .shmget:
+            "shmget"
+        case .clock_gettime:
+            "clock_gettime"
+        case .clock_settime:
+            "clock_settime"
+        case .clock_getres:
+            "clock_getres"
+        case .ktimer_create:
+            "ktimer_create"
+        case .ktimer_delete:
+            "ktimer_delete"
+        case .ktimer_settime:
+            "ktimer_settime"
+        case .ktimer_gettime:
+            "ktimer_gettime"
+        case .ktimer_getoverrun:
+            "ktimer_getoverrun"
+        case .nanosleep:
+            "nanosleep"
+        case .ffclock_getcounter:
+            "ffclock_getcounter"
+        case .ffclock_setestimate:
+            "ffclock_setestimate"
+        case .ffclock_getestimate:
+            "ffclock_getestimate"
+        case .clock_nanosleep:
+            "clock_nanosleep"
+        case .clock_getcpuclockid2:
+            "clock_getcpuclockid2"
+        case .ntp_gettime:
+            "ntp_gettime"
+        case .minherit:
+            "minherit"
+        case .rfork:
+            "rfork"
+        case .issetugid:
+            "issetugid"
+        case .lchown:
+            "lchown"
+        case .aio_read:
+            "aio_read"
+        case .aio_write:
+            "aio_write"
+        case .lio_listio:
+            "lio_listio"
+        case .lchmod:
+            "lchmod"
+        case .lutimes:
+            "lutimes"
+        case .preadv:
+            "preadv"
+        case .pwritev:
+            "pwritev"
+        case .fhopen:
+            "fhopen"
+        case .modnext:
+            "modnext"
+        case .modstat:
+            "modstat"
+        case .modfnext:
+            "modfnext"
+        case .modfind:
+            "modfind"
+        case .kldload:
+            "kldload"
+        case .kldunload:
+            "kldunload"
+        case .kldfind:
+            "kldfind"
+        case .kldnext:
+            "kldnext"
+        case .kldstat:
+            "kldstat"
+        case .kldfirstmod:
+            "kldfirstmod"
+        case .getsid:
+            "getsid"
+        case .setresuid:
+            "setresuid"
+        case .setresgid:
+            "setresgid"
+        case .aio_return:
+            "aio_return"
+        case .aio_suspend:
+            "aio_suspend"
+        case .aio_cancel:
+            "aio_cancel"
+        case .aio_error:
+            "aio_error"
+        case .yield:
+            "yield"
+        case .mlockall:
+            "mlockall"
+        case .munlockall:
+            "munlockall"
+        case .__getcwd:
+            "__getcwd"
+        case .sched_setparam:
+            "sched_setparam"
+        case .sched_getparam:
+            "sched_getparam"
+        case .sched_setscheduler:
+            "sched_setscheduler"
+        case .sched_getscheduler:
+            "sched_getscheduler"
+        case .sched_yield:
+            "sched_yield"
+        case .sched_get_priority_max:
+            "sched_get_priority_max"
+        case .sched_get_priority_min:
+            "sched_get_priority_min"
+        case .sched_rr_get_interval:
+            "sched_rr_get_interval"
+        case .utrace:
+            "utrace"
+        case .kldsym:
+            "kldsym"
+        case .jail:
+            "jail"
+        case .nnpfs_syscall:
+            "nnpfs_syscall"
+        case .sigprocmask:
+            "sigprocmask"
+        case .sigsuspend:
+            "sigsuspend"
+        case .sigpending:
+            "sigpending"
+        case .sigtimedwait:
+            "sigtimedwait"
+        case .sigwaitinfo:
+            "sigwaitinfo"
+        case .__acl_get_file:
+            "__acl_get_file"
+        case .__acl_set_file:
+            "__acl_set_file"
+        case .__acl_get_fd:
+            "__acl_get_fd"
+        case .__acl_set_fd:
+            "__acl_set_fd"
+        case .__acl_delete_file:
+            "__acl_delete_file"
+        case .__acl_delete_fd:
+            "__acl_delete_fd"
+        case .__acl_aclcheck_file:
+            "__acl_aclcheck_file"
+        case .__acl_aclcheck_fd:
+            "__acl_aclcheck_fd"
+        case .extattrctl:
+            "extattrctl"
+        case .extattr_set_file:
+            "extattr_set_file"
+        case .extattr_get_file:
+            "extattr_get_file"
+        case .extattr_delete_file:
+            "extattr_delete_file"
+        case .aio_waitcomplete:
+            "aio_waitcomplete"
+        case .getresuid:
+            "getresuid"
+        case .getresgid:
+            "getresgid"
+        case .kqueue:
+            "kqueue"
+        case .extattr_set_fd:
+            "extattr_set_fd"
+        case .extattr_get_fd:
+            "extattr_get_fd"
+        case .extattr_delete_fd:
+            "extattr_delete_fd"
+        case .__setugid:
+            "__setugid"
+        case .eaccess:
+            "eaccess"
+        case .afs3_syscall:
+            "afs3_syscall"
+        case .nmount:
+            "nmount"
+        case .__mac_get_proc:
+            "__mac_get_proc"
+        case .__mac_set_proc:
+            "__mac_set_proc"
+        case .__mac_get_fd:
+            "__mac_get_fd"
+        case .__mac_get_file:
+            "__mac_get_file"
+        case .__mac_set_fd:
+            "__mac_set_fd"
+        case .__mac_set_file:
+            "__mac_set_file"
+        case .kenv:
+            "kenv"
+        case .lchflags:
+            "lchflags"
+        case .uuidgen:
+            "uuidgen"
+        case .sendfile:
+            "sendfile"
+        case .mac_syscall:
+            "mac_syscall"
+        case .ksem_close:
+            "ksem_close"
+        case .ksem_post:
+            "ksem_post"
+        case .ksem_wait:
+            "ksem_wait"
+        case .ksem_trywait:
+            "ksem_trywait"
+        case .ksem_init:
+            "ksem_init"
+        case .ksem_open:
+            "ksem_open"
+        case .ksem_unlink:
+            "ksem_unlink"
+        case .ksem_getvalue:
+            "ksem_getvalue"
+        case .ksem_destroy:
+            "ksem_destroy"
+        case .__mac_get_pid:
+            "__mac_get_pid"
+        case .__mac_get_link:
+            "__mac_get_link"
+        case .__mac_set_link:
+            "__mac_set_link"
+        case .extattr_set_link:
+            "extattr_set_link"
+        case .extattr_get_link:
+            "extattr_get_link"
+        case .extattr_delete_link:
+            "extattr_delete_link"
+        case .__mac_execve:
+            "__mac_execve"
+        case .sigaction:
+            "sigaction"
+        case .sigreturn:
+            "sigreturn"
+        case .getcontext:
+            "getcontext"
+        case .setcontext:
+            "setcontext"
+        case .swapcontext:
+            "swapcontext"
+        case .__acl_get_link:
+            "__acl_get_link"
+        case .__acl_set_link:
+            "__acl_set_link"
+        case .__acl_delete_link:
+            "__acl_delete_link"
+        case .__acl_aclcheck_link:
+            "__acl_aclcheck_link"
+        case .sigwait:
+            "sigwait"
+        case .thr_create:
+            "thr_create"
+        case .thr_exit:
+            "thr_exit"
+        case .thr_self:
+            "thr_self"
+        case .thr_kill:
+            "thr_kill"
+        case .jail_attach:
+            "jail_attach"
+        case .extattr_list_fd:
+            "extattr_list_fd"
+        case .extattr_list_file:
+            "extattr_list_file"
+        case .extattr_list_link:
+            "extattr_list_link"
+        case .ksem_timedwait:
+            "ksem_timedwait"
+        case .thr_suspend:
+            "thr_suspend"
+        case .thr_wake:
+            "thr_wake"
+        case .kldunloadf:
+            "kldunloadf"
+        case .audit:
+            "audit"
+        case .auditon:
+            "auditon"
+        case .getauid:
+            "getauid"
+        case .setauid:
+            "setauid"
+        case .getaudit:
+            "getaudit"
+        case .setaudit:
+            "setaudit"
+        case .getaudit_addr:
+            "getaudit_addr"
+        case .setaudit_addr:
+            "setaudit_addr"
+        case .auditctl:
+            "auditctl"
+        case ._umtx_op:
+            "_umtx_op"
+        case .thr_new:
+            "thr_new"
+        case .sigqueue:
+            "sigqueue"
+        case .kmq_open:
+            "kmq_open"
+        case .kmq_setattr:
+            "kmq_setattr"
+        case .kmq_timedreceive:
+            "kmq_timedreceive"
+        case .kmq_timedsend:
+            "kmq_timedsend"
+        case .kmq_notify:
+            "kmq_notify"
+        case .kmq_unlink:
+            "kmq_unlink"
+        case .abort2:
+            "abort2"
+        case .thr_set_name:
+            "thr_set_name"
+        case .aio_fsync:
+            "aio_fsync"
+        case .rtprio_thread:
+            "rtprio_thread"
+        case .sctp_peeloff:
+            "sctp_peeloff"
+        case .sctp_generic_sendmsg:
+            "sctp_generic_sendmsg"
+        case .sctp_generic_sendmsg_iov:
+            "sctp_generic_sendmsg_iov"
+        case .sctp_generic_recvmsg:
+            "sctp_generic_recvmsg"
+        case .pread:
+            "pread"
+        case .pwrite:
+            "pwrite"
+        case .mmap:
+            "mmap"
+        case .lseek:
+            "lseek"
+        case .truncate:
+            "truncate"
+        case .ftruncate:
+            "ftruncate"
+        case .thr_kill2:
+            "thr_kill2"
+        case .shm_unlink:
+            "shm_unlink"
+        case .cpuset:
+            "cpuset"
+        case .cpuset_setid:
+            "cpuset_setid"
+        case .cpuset_getid:
+            "cpuset_getid"
+        case .cpuset_getaffinity:
+            "cpuset_getaffinity"
+        case .cpuset_setaffinity:
+            "cpuset_setaffinity"
+        case .faccessat:
+            "faccessat"
+        case .fchmodat:
+            "fchmodat"
+        case .fchownat:
+            "fchownat"
+        case .fexecve:
+            "fexecve"
+        case .futimesat:
+            "futimesat"
+        case .linkat:
+            "linkat"
+        case .mkdirat:
+            "mkdirat"
+        case .mkfifoat:
+            "mkfifoat"
+        case .openat:
+            "openat"
+        case .readlinkat:
+            "readlinkat"
+        case .renameat:
+            "renameat"
+        case .symlinkat:
+            "symlinkat"
+        case .unlinkat:
+            "unlinkat"
+        case .posix_openpt:
+            "posix_openpt"
+        case .jail_get:
+            "jail_get"
+        case .jail_set:
+            "jail_set"
+        case .jail_remove:
+            "jail_remove"
+        case .__semctl:
+            "__semctl"
+        case .msgctl:
+            "msgctl"
+        case .shmctl:
+            "shmctl"
+        case .lpathconf:
+            "lpathconf"
+        case .__cap_rights_get:
+            "__cap_rights_get"
+        case .cap_enter:
+            "cap_enter"
+        case .cap_getmode:
+            "cap_getmode"
+        case .pdfork:
+            "pdfork"
+        case .pdkill:
+            "pdkill"
+        case .pdgetpid:
+            "pdgetpid"
+        case .pselect:
+            "pselect"
+        case .getloginclass:
+            "getloginclass"
+        case .setloginclass:
+            "setloginclass"
+        case .rctl_get_racct:
+            "rctl_get_racct"
+        case .rctl_get_rules:
+            "rctl_get_rules"
+        case .rctl_get_limits:
+            "rctl_get_limits"
+        case .rctl_add_rule:
+            "rctl_add_rule"
+        case .rctl_remove_rule:
+            "rctl_remove_rule"
+        case .posix_fallocate:
+            "posix_fallocate"
+        case .posix_fadvise:
+            "posix_fadvise"
+        case .wait6:
+            "wait6"
+        case .cap_rights_limit:
+            "cap_rights_limit"
+        case .cap_ioctls_limit:
+            "cap_ioctls_limit"
+        case .cap_ioctls_get:
+            "cap_ioctls_get"
+        case .cap_fcntls_limit:
+            "cap_fcntls_limit"
+        case .cap_fcntls_get:
+            "cap_fcntls_get"
+        case .bindat:
+            "bindat"
+        case .connectat:
+            "connectat"
+        case .chflagsat:
+            "chflagsat"
+        case .accept4:
+            "accept4"
+        case .pipe2:
+            "pipe2"
+        case .aio_mlock:
+            "aio_mlock"
+        case .procctl:
+            "procctl"
+        case .ppoll:
+            "ppoll"
+        case .futimens:
+            "futimens"
+        case .utimensat:
+            "utimensat"
+        case .fdatasync:
+            "fdatasync"
+        case .fstat:
+            "fstat"
+        case .fstatat:
+            "fstatat"
+        case .fhstat:
+            "fhstat"
+        case .getdirentries:
+            "getdirentries"
+        case .statfs:
+            "statfs"
+        case .fstatfs:
+            "fstatfs"
+        case .getfsstat:
+            "getfsstat"
+        case .fhstatfs:
+            "fhstatfs"
+        case .mknodat:
+            "mknodat"
+        case .kevent:
+            "kevent"
+        case .cpuset_getdomain:
+            "cpuset_getdomain"
+        case .cpuset_setdomain:
+            "cpuset_setdomain"
+        case .getrandom:
+            "getrandom"
+        case .getfhat:
+            "getfhat"
+        case .fhlink:
+            "fhlink"
+        case .fhlinkat:
+            "fhlinkat"
+        case .fhreadlink:
+            "fhreadlink"
+        case .funlinkat:
+            "funlinkat"
+        case .copy_file_range:
+            "copy_file_range"
+        case .__sysctlbyname:
+            "__sysctlbyname"
+        case .shm_open2:
+            "shm_open2"
+        case .shm_rename:
+            "shm_rename"
+        case .sigfastblock:
+            "sigfastblock"
+        case .__realpathat:
+            "__realpathat"
+        case .close_range:
+            "close_range"
+        case .rpctls_syscall:
+            "rpctls_syscall"
+        case .__specialfd:
+            "__specialfd"
+        case .aio_writev:
+            "aio_writev"
+        case .aio_readv:
+            "aio_readv"
+        case .fspacectl:
+            "fspacectl"
+        case .sched_getcpu:
+            "sched_getcpu"
+        case .swapoff:
+            "swapoff"
+        case .kqueuex:
+            "kqueuex"
+        case .membarrier:
+            "membarrier"
+        case .timerfd_create:
+            "timerfd_create"
+        case .timerfd_gettime:
+            "timerfd_gettime"
+        case .timerfd_settime:
+            "timerfd_settime"
+        case .kcmp:
+            "kcmp"
+        case .getrlimitusage:
+            "getrlimitusage"
+        case .fchroot:
+            "fchroot"
+        case .setcred:
+            "setcred"
+        case .exterrctl:
+            "exterrctl"
+        case .inotify_add_watch_at:
+            "inotify_add_watch_at"
+        case .inotify_rm_watch:
+            "inotify_rm_watch"
+        case .getgroups:
+            "getgroups"
+        case .setgroups:
+            "setgroups"
+        case .jail_attach_jd:
+            "jail_attach_jd"
+        case .jail_remove_jd:
+            "jail_remove_jd"
+        case .kexec_load:
+            "kexec_load"
+        case .pdrfork:
+            "pdrfork"
+        case .pdwait:
+            "pdwait"
+        case .renameat2:
+            "renameat2"
+        case .pdopenpid:
+            "pdopenpid"
+        case .pddupfd:
+            "pddupfd"
+        case .pdptrace:
+            "pdptrace"
+        case .chaltroot:
+            "chaltroot"
+        case .fchaltroot:
+            "fchaltroot"
+        }
+    }
+
+    /// How many arguments it takes, one word each.
+    public var argumentCount: Int {
+        switch self {
+        case ._exit, .close, .unlink, .chdir, .fchdir, .break, .setuid, .dup, .setlogin, .acct, .reboot,
+             .revoke, .umask, .chroot, .swapon, .fsync, .rmdir, .setfib, .ntp_adjtime, .setgid, .setegid,
+             .seteuid, .undelete, .getpgid, .shmdt, .ktimer_delete, .ktimer_getoverrun, .ffclock_getcounter,
+             .ffclock_setestimate, .ffclock_getestimate, .ntp_gettime, .rfork, .aio_read, .aio_write,
+             .modnext, .modfnext, .modfind, .kldload, .kldunload, .kldfind, .kldnext, .kldfirstmod, .getsid,
+             .aio_return, .aio_error, .mlockall, .sched_getscheduler, .sched_get_priority_max,
+             .sched_get_priority_min, .jail, .sigsuspend, .sigpending, .__setugid, .__mac_get_proc,
+             .__mac_set_proc, .ksem_close, .ksem_post, .ksem_wait, .ksem_trywait, .ksem_unlink, .ksem_destroy,
+             .sigreturn, .getcontext, .setcontext, .thr_exit, .thr_self, .jail_attach, .thr_suspend,
+             .thr_wake, .getauid, .setauid, .getaudit, .setaudit, .auditctl, .kmq_unlink, .shm_unlink,
+             .cpuset, .posix_openpt, .jail_remove, .cap_getmode, .setloginclass, .aio_mlock, .fdatasync,
+             .rpctls_syscall, .aio_writev, .aio_readv, .kqueuex, .fchroot, .jail_attach_jd, .jail_remove_jd,
+             .chaltroot, .fchaltroot:
+            1
+        case .link, .chmod, .unmount, .access, .chflags, .fchflags, .kill, .getlogin, .sigaltstack, .symlink,
+             .munmap, .freebsd14_getgroups, .freebsd14_setgroups, .setpgid, .getitimer, .dup2, .getpriority,
+             .listen, .gettimeofday, .getrusage, .settimeofday, .fchmod, .setreuid, .setregid, .rename,
+             .flock, .mkfifo, .shutdown, .mkdir, .utimes, .adjtime, .nfssvc, .lgetfh, .getfh, .sysarch,
+             .pathconf, .fpathconf, .getrlimit, .setrlimit, .mlock, .munlock, .futimes, .msgget,
+             .clock_gettime, .clock_settime, .clock_getres, .ktimer_gettime, .nanosleep, .lchmod, .lutimes,
+             .fhopen, .modstat, .kldstat, .aio_cancel, .__getcwd, .sched_setparam, .sched_getparam,
+             .sched_rr_get_interval, .utrace, .sigwaitinfo, .__acl_delete_file, .__acl_delete_fd,
+             .aio_waitcomplete, .eaccess, .__mac_get_fd, .__mac_get_file, .__mac_set_fd, .__mac_set_file,
+             .lchflags, .uuidgen, .ksem_init, .ksem_getvalue, .__mac_get_pid, .__mac_get_link,
+             .__mac_set_link, .swapcontext, .__acl_delete_link, .sigwait, .thr_kill, .ksem_timedwait,
+             .kldunloadf, .audit, .getaudit_addr, .setaudit_addr, .thr_new, .kmq_notify, .thr_set_name,
+             .aio_fsync, .sctp_peeloff, .truncate, .ftruncate, .lpathconf, .pdfork, .pdkill, .pdgetpid,
+             .getloginclass, .cap_rights_limit, .cap_fcntls_limit, .cap_fcntls_get, .pipe2, .futimens, .fstat,
+             .fhstat, .statfs, .fstatfs, .fhstatfs, .fhlink, .sigfastblock, .swapoff, .timerfd_create,
+             .timerfd_gettime, .inotify_rm_watch, .getgroups, .setgroups, .pdopenpid:
+            2
+        case .read, .write, .open, .chown, .recvmsg, .sendmsg, .accept, .getpeername, .getsockname, .ioctl,
+             .readlink, .execve, .msync, .mprotect, .madvise, .mincore, .setitimer, .fcntl, .setpriority,
+             .socket, .connect, .bind, .readv, .writev, .fchown, .rtprio, .poll, .semget, .semop, .shmat,
+             .shmget, .ktimer_create, .clock_getcpuclockid2, .minherit, .lchown, .setresuid, .setresgid,
+             .aio_suspend, .sched_setscheduler, .kldsym, .sigprocmask, .sigtimedwait, .__acl_get_file,
+             .__acl_set_file, .__acl_get_fd, .__acl_set_fd, .__acl_aclcheck_file, .__acl_aclcheck_fd,
+             .extattr_delete_file, .getresuid, .getresgid, .extattr_delete_fd, .nmount, .mac_syscall,
+             .extattr_delete_link, .sigaction, .__acl_get_link, .__acl_set_link, .__acl_aclcheck_link,
+             .thr_create, .auditon, .sigqueue, .kmq_setattr, .abort2, .rtprio_thread, .lseek, .thr_kill2,
+             .cpuset_setid, .fexecve, .futimesat, .mkdirat, .mkfifoat, .symlinkat, .unlinkat, .jail_get,
+             .jail_set, .msgctl, .shmctl, .__cap_rights_get, .posix_fallocate, .cap_ioctls_limit,
+             .cap_ioctls_get, .getfsstat, .getrandom, .fhlinkat, .fhreadlink, .shm_rename, .close_range,
+             .__specialfd, .membarrier, .getrlimitusage, .setcred, .exterrctl, .pdrfork, .pddupfd:
+            3
+        case .wait4, .mount, .ptrace, .profil, .ktrace, .socketpair, .quotactl, .nlm_syscall, .shmsys,
+             .msgsnd, .ktimer_settime, .clock_nanosleep, .lio_listio, .preadv, .pwritev, .kenv, .__mac_execve,
+             .extattr_list_fd, .extattr_list_file, .extattr_list_link, .kmq_open, .pread, .pwrite,
+             .cpuset_getid, .faccessat, .fchmodat, .openat, .readlinkat, .renameat, .__semctl,
+             .rctl_get_racct, .rctl_get_rules, .rctl_get_limits, .rctl_add_rule, .rctl_remove_rule,
+             .posix_fadvise, .bindat, .connectat, .chflagsat, .accept4, .procctl, .ppoll, .utimensat,
+             .fstatat, .getdirentries, .mknodat, .getfhat, .funlinkat, .timerfd_settime,
+             .inotify_add_watch_at, .kexec_load:
+            4
+        case .select, .setsockopt, .getsockopt, .semsys, .msgrcv, .nnpfs_syscall, .extattrctl,
+             .extattr_set_file, .extattr_get_file, .extattr_set_fd, .extattr_get_fd, .ksem_open,
+             .extattr_set_link, .extattr_get_link, ._umtx_op, .kmq_timedreceive, .kmq_timedsend,
+             .cpuset_getaffinity, .cpuset_setaffinity, .fchownat, .linkat, .shm_open2, .__realpathat,
+             .fspacectl, .kcmp, .pdwait, .renameat2, .pdptrace:
+            5
+        case .recvfrom, .sendto, .msgsys, .__sysctl, .mmap, .pselect, .wait6, .kevent, .cpuset_getdomain,
+             .cpuset_setdomain, .copy_file_range, .__sysctlbyname:
+            6
+        case .afs3_syscall, .sendfile, .sctp_generic_sendmsg, .sctp_generic_sendmsg_iov,
+             .sctp_generic_recvmsg:
+            7
+        default: 0
+        }
+    }
+
+    /// One past the last number in FreeBSD's table: stock's `SYS_MAXSYSCALL`.
+    public static var tableSize: UInt32 { 608 }
 }
 
 public struct _exit_arguments {

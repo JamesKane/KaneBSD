@@ -130,7 +130,10 @@ public enum ABISources {
                 }
                 text += "\(line)\n            \(value)\n"
             }
-            return text + "        default: \(other)\n        }\n    }\n"
+            // Swift warns of a `default` that nothing is left for.
+            let covered = groups.reduce(0) { $0 + $1.1.count }
+            if covered < entries.count { text += "        default: \(other)\n" }
+            return text + "        }\n    }\n"
         }
         var text = heading("From sys/kern/syscalls.master, back to the calls kept for FreeBSD \(oldest).")
         text += "import CFreeBSD\nimport KernelFoundation\n\npublic enum Syscall: UInt16 {\n"
@@ -145,6 +148,15 @@ public enum ABISources {
         text += property("auditEvent", "Int32", default: "AUE_NULL", comment: "The audit event it is recorded as.",
                          Dictionary(grouping: entries.filter { $0.audit != "AUE_NULL" }, by: { $0.audit })
                             .sorted { $0.key < $1.key }.map { ($0.key, $0.value) })
+        text += property("name", "StaticString", default: "\"\"", comment: "Its name, for the log.",
+                         entries.map { ("\"\($0.symbol)\"", [$0]) })
+        text += property("argumentCount", "Int", default: "0", comment: "How many arguments it takes, one word each.",
+                         Dictionary(grouping: entries.filter { !$0.arguments.isEmpty }, by: { $0.arguments.count })
+                            .sorted { $0.key < $1.key }.map { ("\($0.key)", $0.value) })
+        // Those left out here are numbers of FreeBSD's too.
+        let size = (table.entries.map(\.number).max() ?? -1) + 1
+        text += "\n    /// One past the last number in FreeBSD's table: stock's `SYS_MAXSYSCALL`.\n"
+        text += "    public static var tableSize: UInt32 { \(size) }\n"
         text += "}\n"
         for entry in entries where !entry.arguments.isEmpty {
             text += "\npublic struct \(entry.symbol)_arguments {\n"

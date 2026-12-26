@@ -61,6 +61,7 @@ private func slot(_ number: Int32) -> Int { number == closeAttender ? attenders 
 private func released(_ thread: borrowing ProgramThread, _ context: inout Sleepable) {
     check(heldLocks().isEmpty)
     if thread.id >= firstStressed { return stressReleased(thread.id, &context) }
+    if thread.id >= firstCaller { return callerReleased() }
     if thread.id >= firstUser { return userReleased(Int(thread.id - firstUser)) }
     released.wrappingAdd(1, ordering: .relaxed)
 }
@@ -68,6 +69,7 @@ private func released(_ thread: borrowing ProgramThread, _ context: inout Sleepa
 private func delivered(_ thread: borrowing ProgramThread, _ taken: TakenSignal, _ context: inout Sleepable) {
     check(heldLocks().isEmpty)
     if thread.id >= firstStressed { return stressDelivered(thread.id, taken, &context) }
+    if thread.id >= firstCaller { return callerDelivered() }
     if thread.id >= firstUser { return userDelivered(Int(thread.id - firstUser)) }
     if thread.id < firstAttender { return check(false) }
     let at = slot(thread.id)
@@ -79,6 +81,7 @@ private func delivered(_ thread: borrowing ProgramThread, _ taken: TakenSignal, 
 private func exits(_ thread: borrowing ProgramThread, _ status: ExitStatus, _ context: inout Sleepable) {
     check(heldLocks().isEmpty)
     if thread.id >= firstStressed { return stressExits(thread, status, &context) }
+    if thread.id >= firstCaller { return callerExits(status, thread.process, &context) }
     if thread.id >= firstUser { return userExits(Int(thread.id - firstUser), status, thread.process, &context) }
     check(status == .exited(thread.id))
     exitStage(thread.process, &context)
@@ -88,6 +91,7 @@ private func exits(_ thread: borrowing ProgramThread, _ status: ExitStatus, _ co
 private func trapped(_ thread: borrowing ProgramThread, _ trap: Trap, _ refusal: FaultRefusal?,
                      _ context: inout Sleepable) {
     if thread.id < firstUser || thread.id >= firstStressed { panic("a program that does not run has trapped") }
+    if thread.id >= firstCaller { return callerTrapped(trap, &context) }
     userTrapped(Int(thread.id - firstUser), trap, refusal, &context)
 }
 

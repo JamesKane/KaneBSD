@@ -15,6 +15,7 @@ All on 2026-12-25:
 | **Mesa and libdrm stay** | Below OpenGL and Metal, and seen by no application |
 | **Aqua's behaviour, an original look** | Apple's guidelines of 2008 are the baseline for behaviour. No artwork, icon, font or product name of Apple's is used, nor Aqua's exact appearance |
 | **Modern features stay** | Search, tabs, tags, snapping, workspaces, high resolution, dark appearance |
+| **AppKit in Swift, from Otorongo** | One source for our own programs and for Mac programs. The shell and our applications are in Swift too |
 | **Spatial folders** | One folder is one window, which stays where it was put. Browsing is a different kind of window |
 
 **What this costs.** Programs written for GTK, Qt or X11 do not run. There is no web browser until [Chromium is ported to this desktop, or a Mac build of one runs](../research/darwin-app-survey.md#a-browser-by-another-way). Keyboard layouts, choice of fonts and storage of settings are ours to write.
@@ -88,6 +89,8 @@ Mac programs do not only call AppKit, they subclass it: 57 of its classes in the
 - **Foundation.** Mac programs need one whose strings and arrays are Objective-C's. Swift's open-source version has no such side, and AppKit's own strings cannot cross without it. It belongs to X3, and AppKit waits for it.
 - **What AppKit lacks:** automatic layout, bindings, nibs and CoreAnimation among other things. Affinity Photo has 507 nib files.
 - **The Darwin build on our own Objective-C runtime.** Otorongo's trial only linked, and ours ran on Apple's.
+
+*Alternative, rejected by the owner:* AppKit in Objective-C, which also compiles for FreeBSD. Subclassing would need no rules, and one Foundation would serve both. But Swift cannot call Objective-C on FreeBSD, so the shell and our applications would be in Objective-C too, and Otorongo's AppKit would be written again. It would still be built twice, because the two contracts have different file formats and system libraries.
 
 *Alternative:* a common engine below, with a Swift interface for us and separate Objective-C classes for Mac programs. That is far more work for AppKit. It remains the way out for a class that cannot be done under the rules.
 

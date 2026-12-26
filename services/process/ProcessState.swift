@@ -5,23 +5,6 @@ import Security
 import Signals
 import Vfs
 
-/// One thread needs the others out of the way.
-public struct Gathering: BitwiseCopyable, Sendable {
-    public enum Kind: Equatable, BitwiseCopyable, Sendable {
-        /// They park on their way back to the program, for `fork` and the start of `execve`.
-        case boundary
-        /// They end, for exit and the commit of `execve`.
-        case end
-    }
-    /// The serial of the thread that gathers.
-    public let gatherer: UInt64
-    public var kind: Kind
-    public init(gatherer: UInt64, kind: Kind) {
-        self.gatherer = gatherer
-        self.kind = kind
-    }
-}
-
 public struct Stop: BitwiseCopyable, Sendable {
     /// Who stopped it.
     public let signal: Signal

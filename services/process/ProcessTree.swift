@@ -383,8 +383,11 @@ extension ProcessTree: TreeFamily {
     }
 
     public mutating func send(_ info: SignalInfo, to member: ProcessRef, _ spinning: inout Spinning) {
+        // A signal of a process to itself goes to the thread that sends it, if that does not
+        // block it.
+        let current = hasProgram() ? programs.value.withCurrent { $0.serial } ?? 0 : 0
         do throws(Errno) {
-            try postSignal(info, to: member, &spinning)
+            try postSignal(info, to: member, current: current, &spinning)
         } catch {
             panic("a signal to a process is refused")
         }

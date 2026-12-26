@@ -41,6 +41,7 @@ kane_swift_module(kernel-swift MODULE Kernel LAYER 7 SOURCES "${_expected_source
     OpenFileTest.swift ProcessTest.swift Root.swift TmpFsTest.swift
     SignalTest.swift
     TreeTest.swift
+    ProcessFixture.swift ThreadsTest.swift
   INCLUDES "${CMAKE_CURRENT_SOURCE_DIR}/include"
   IMPORTS foundation-swift arch-swift machine-swift core-swift security-swift vfs-swift fs-tmpfs-swift process-swift signals-swift archive-swift maps-swift abi-swift C_IMPORTS ArchC CFoundation CFreeBSD KernelLinked)
 

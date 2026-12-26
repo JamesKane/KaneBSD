@@ -3,4 +3,5 @@
 kane_swift_module(process-swift MODULE Processes LAYER 5
   SOURCES PendingSignals.swift Posting.swift SignalSteps.swift Process.swift ProcessState.swift ProcessTree.swift ProgramThread.swift SignalRecord.swift SignalState.swift
     TreeValues.swift ProcessId.swift TreeSteps.swift GroupSteps.swift WaitSteps.swift Groups.swift Wait.swift
-  IMPORTS foundation-swift core-swift security-swift vfs-swift signals-swift C_IMPORTS CFoundation)
+    Gather.swift Stop.swift LookAtAttention.swift ReturnToUser.swift
+  IMPORTS foundation-swift arch-swift core-swift security-swift vfs-swift signals-swift C_IMPORTS CFoundation)

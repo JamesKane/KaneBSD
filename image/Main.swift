@@ -6,6 +6,7 @@ import Core
 import KernelFoundation
 import KernelLinked
 import Machine
+import Processes
 import Vfs
 
 /// Where every port's entry code arrives, on a stack and with interrupts off.
@@ -50,6 +51,7 @@ public func kernel_main(_ metadata: UInt64, _ kernelEnd: UInt64, _ imagePhysical
     do throws(Errno) { try startMemoryObjects() } catch { panic("no memory objects: error \(error.rawValue)") }
     do throws(Errno) { try startAddressSpaces() } catch { panic("no address spaces: error \(error.rawValue)") }
     do throws(Errno) { try startMounts(&context) } catch { panic("no mounts: error \(error.rawValue)") }
+    do throws(Errno) { try startProcessTree() } catch { panic("no tree of processes: error \(error.rawValue)") }
     if let seed = listed.number(of: "debug.kane.preempt_seed"), seed != 0 {
         log("  random preemption, seed \(seed)")
         setPreemptSeed(seed)
@@ -76,6 +78,7 @@ public func kernel_main(_ metadata: UInt64, _ kernelEnd: UInt64, _ imagePhysical
     testProcesses(&context)
     testSignals(seed: listed.number(of: "debug.kane.preempt_seed") ?? 1, &context)
     testTree(seed: listed.number(of: "debug.kane.preempt_seed") ?? 1, &context)
+    testThreadsOfPrograms(listed, &context)
     releaseRootArchive(listed, handoff)
     testSecurity()
     testMaps()

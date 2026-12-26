@@ -1,6 +1,6 @@
 // swift-tools-version: 6.2
 // SPDX-License-Identifier: BSD-2-Clause
-// For the models and tests on the build machine, of the files here that is written against what the
+// For the models and tests on the build machine, of the files here that are written against what the
 // locks guard. The kernel's build is CMakeLists.txt.
 import PackageDescription
 
@@ -17,7 +17,7 @@ let package = Package(
             "ProcessTree.swift", "ProgramThread.swift", "SignalRecord.swift", "SignalState.swift", "Groups.swift",
             "Wait.swift",
         ], sources: [
-            "SignalSteps.swift",
+            "SignalSteps.swift", "Gather.swift", "Stop.swift", "LookAtAttention.swift", "ReturnToUser.swift",
             "TreeValues.swift", "ProcessId.swift", "TreeSteps.swift", "GroupSteps.swift", "WaitSteps.swift",
         ],
                 // As for `Core`: a model's thread can stop anywhere in this code.

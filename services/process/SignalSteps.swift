@@ -80,6 +80,8 @@ public protocol SignalTarget: ~Copyable {
 
     /// A requirement, so that a model can plant a bug in it. The default is `passOnToAnother`.
     mutating func passOn(_ signals: SignalSet, _ spinning: inout Spinning)
+    /// The same. The default is `settleStopForParked`.
+    mutating func settleStop(_ outside: SignalCondition) -> Bool
 }
 
 extension SignalTarget where Self: ~Copyable {
@@ -106,7 +108,7 @@ extension SignalTarget where Self: ~Copyable {
         return looks ?? parked
     }
 
-    mutating func threadNumbered(_ number: Int32) -> ListedThread? {
+    public mutating func threadNumbered(_ number: Int32) -> ListedThread? {
         var at = firstThread()
         while let name = at {
             if standing(of: name).number == number { return name }
@@ -166,7 +168,9 @@ extension SignalTarget where Self: ~Copyable {
     /// A stop that no thread is there to take, because all are parked, as when a shell's child
     /// waits in `vfork`: it is done for them. After a post, and after a thread has parked or
     /// begun to end. True if the process is stopped by it.
-    public mutating func settleStop(_ outside: SignalCondition) -> Bool {
+    public mutating func settleStop(_ outside: SignalCondition) -> Bool { settleStopForParked(outside) }
+
+    public mutating func settleStopForParked(_ outside: SignalCondition) -> Bool {
         let condition = condition(outside)
         if condition.contains(.stopped) || !isHalted(countingEnding: false) { return false }
         var at: ListedThread? = firstThread()

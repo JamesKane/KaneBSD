@@ -179,7 +179,7 @@ A track of its own, **X**. Each stage names what it needs of the [roadmap](../ro
 | X1 | Mach-O, the second table of calls, pages of 16 KiB, dyld, the base of `libSystem` | M4 | `contract-selection` (I) | Command-line programs, unmodified, on both ISAs, give macOS's output |
 | X2 | Ports, messages, detached copies, exceptions; libdispatch, Objective-C, Swift | X1 | `mach-ipc` (I, C) | Threaded programs run. The checker finds every planted bug in the models of ports |
 | X3 | launchd, XPC, CoreFoundation and Foundation | X2, M5 | — | A chosen set of tools and services runs |
-| X4 | Windows, drawing, input, sound; AppKit | X3, G2 | To be planned | `DOSBox -version` runs, then a small application, unmodified, is usable. Brave without a window opens a page from the disk |
+| X4 | Windows, drawing, input, sound; AppKit | X3, G2, [U2](17-desktop.md#stages), H1 | To be planned | `DOSBox -version` runs, then a small application, unmodified, is usable. Brave without a window opens a page from the disk |
 | X5 | OpenGL | X4, G4 or G5 | To be planned | Pool of Radiance and Baldur's Gate: Enhanced Edition are playable |
 | X6 | Metal | X5 | To be planned | Return to Monkey Island is playable |
 
@@ -215,5 +215,4 @@ Proposed rules, for the owner to settle, with legal advice before anything is re
 - Is a file system that ignores case a property of the mount, or of a directory? Many applications expect it without knowing.
 - Are code signatures checked, or only reported as valid? A false report is a silent stub, by [13](13-contract.md#stubs)'s own rule. Two of the five surveyed games have signatures that do not hold, so a broken one cannot be a reason to refuse a program.
 - Which copy-protection schemes do the wanted games have? Some will not run here, whatever we build.
-- How do FreeBSD's programs and Darwin's share one desktop: one compositor, one clipboard, one set of fonts?
 - Is the userland a repository of its own from the start?

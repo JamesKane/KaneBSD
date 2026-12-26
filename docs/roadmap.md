@@ -44,6 +44,10 @@ flowchart LR
   M5 --> G1["G1-G2: graphics in QEMU"]
   M6 --> G3["G3: Sky1 display"]
   G1 --> G3 --> G4["G4: Mali"] --> M8
+  M5 --> H["H: input and sound"]
+  G1 --> U4["U4: our desktop"]
+  M4 --> U4
+  H --> U4
   M7 --> G4
   M4 --> K["K: modules"]
   M3 --> Z["Z: ZFS"]
@@ -68,18 +72,20 @@ flowchart LR
 |---|---|---|
 | [**C** Contract breadth](#track-c-contract-breadth) | After M5 | The charter's guarantee: `GENERIC` minus the published list |
 | [**G** Graphics](#track-g-graphics) | G1–G2 after M5; G3 after M6; G4 after M7 | The native DRM core and drivers |
+| [**H** Input and sound](#track-h-input-and-sound) | H1 with G1; the rest after M6's USB | Keyboards, pointers, controllers and sound, by FreeBSD's interfaces |
 | [**K** Modules](#track-k-modules) | K1 any time after M1; K2 after M4 | Native loadable modules |
 | [**Z** ZFS](#track-z-zfs) | Z0 any time; Z1 after M3 | A decision, then an implementation |
+| [**U** The desktop](#track-u-the-desktop) | U0 to U3 any time, on stock FreeBSD; U4 after G2 and H1 | One desktop for FreeBSD's userland and for Mac programs |
 
 ## Decisions due
 
-D1 to D5, D8 to D10 and D13 are settled. The charter's other decisions are proposed, and each has a latest point at which it can stay open:
+D1 to D5, D8 to D11 and D13 are settled. The charter's other decisions are proposed, and each has a latest point at which it can stay open:
 
 | Before | Settle | Because |
 |---|---|---|
 | M3 starts | D6, its first half: UFS first | The second half, ZFS, is Z0's to settle |
 | M6 starts | D7 own ACPI interpreter, D12 performance bar | First need for bytecode, and first valid measurements |
-| G1 starts | D11, D14 graphics | |
+| G1 starts | D14 graphics drivers | |
 | G7 starts | D15 NVIDIA | |
 
 ## M0: Foundations
@@ -183,6 +189,7 @@ D1 to D5, D8 to D10 and D13 are settled. The charter's other decisions are propo
 |---|---|
 | Signals in full, sessions, job control, terminals, pseudo-terminals | ✎ **`signals-and-terminals`** (C, P). One document, because job control ties them. The case table is recorded from the oracle first |
 | `kqueue`, `poll`, `select` | ✎ **`kqueue`** (I, C). Every object in the kernel is a source. Registration against closing is a well-known source of bugs |
+| `inotify`, and changes anywhere below a folder | — A part of the `kqueue` document: both are queues of events, with registration racing against an object's end. One place in the file layer reports a change. The desktop's folder windows need the first ([17](design/17-desktop.md#seeing-changes)), and Mac programs the second ([16](design/16-darwin-contract.md#what-to-settle-early)) |
 | `umtx` and threads, for `libthr` | ✎ **`umtx`** (C). Lost wake-ups, robust mutexes, priority inheritance. Small. Booting starts no second thread, so this can come after the first login |
 | `sysctl` tree, the `kinfo_*` structures, `dev.*` | ✎ **`sysctl-projection`** (I). How a service exposes state, how rows are filtered by visibility, stable stand-ins for kernel pointers |
 | Credentials, privileges, Capsicum, visibility | ✎ **`authorization`** (I). The one `authorize` call and typed descriptor rights. Jails, MAC and audit plug in here later (track C), so leave their places |
@@ -307,7 +314,7 @@ C6 with M6 is the natural point for a first release. That is the owner's call.
 
 | # | Work | LLD first? | Exit test |
 |---|---|---|---|
-| G1 | The DRM core's display half, the firmware framebuffer, console hand-over | ✎ **`drm-core`** (I). Handles, object model, the atomic commit, events. ⚗ first: record what libdrm reads on the oracle with `drm-kmod` | A packaged compositor runs with software rendering, in QEMU and on M6's boards |
+| G1 | The DRM core's display half, the firmware framebuffer, console hand-over | ✎ **`drm-core`** (I). Handles, object model, the atomic commit, events. ⚗ first: record what libdrm reads on the oracle with `drm-kmod` | A packaged compositor runs with software rendering, in QEMU and on M6's boards. It is a test of the contract, and not our desktop |
 | G2 | Buffers, fences, sync objects, shared buffers, submission; virtio-gpu | ✎ **`drm-buffers`** (I, C). Buffer lifetime without shared ownership, the signalling rule, locking many buffers. Read AbyssBSD-v2's code against our rules first | libdrm's tests and igt's core tests agree with the baseline. 3D works through virtio-gpu |
 | G3 | Sky1 display: unit, DisplayPort transmitter, PHY, panel | ✎ **`display-chain`** (I, C). The aggregate, adopting firmware's running state, link training | Mode changes and hot-plug on the Orange Pi 6 Plus |
 | G4 | Mali-G720 | ✎ **`panthor`** (C, D). Firmware protocol, group slots, device address spaces, reset. Needs `islands` | Mesa renders a desktop. Unbinding under load is clean |
@@ -318,12 +325,30 @@ C6 with M6 is the natural point for a first release. That is the owner's call.
 
 Before G5, G6, G7 and G8 are designed, check whether G4 left the core in the right shape.
 
+## Track H: Input and sound
+
+What people use a machine with, beyond the console and M6's USB keyboard. The interfaces are FreeBSD's.
+
+| # | Work | LLD first? | Exit test |
+|---|---|---|---|
+| H1 | `/dev/input`, with virtio's keyboard and pointer. With G1 | ✎ **`input`** (I, C). One queue of events for each reader, a device that leaves while it is read, and who has the keyboard: the console or a display's client | libinput's tools print the same events on both kernels, in QEMU |
+| H2 | HID over USB: pointers, touchpads, game controllers. Needs M6's `usb` | — `input`, and the HID specification | A controller, a mouse and a keyboard are pulled out and put back under load |
+| H3 | Sound: `/dev/dsp` and the mixer, with virtio's, HD Audio's and USB's devices | ✎ **`sound`** (I, C, P). Buffers that are played while they are written, formats and rates, several programs at once, low latency | FreeBSD's own programs play and record without a gap under load. Latency is compared with stock |
+
+H2 and H3 come before games do ([16](design/16-darwin-contract.md#stages), X5).
+
 ## Track K: Modules
 
 | # | Work | LLD first? | Exit test |
 |---|---|---|---|
 | K1 | ⚗ Can a separately linked Swift object be loaded into the running kernel on this toolchain? | — A throwaway trial. Cheap, and worth knowing early | A written answer in [15](design/15-modules.md) |
 | K2 | The kernel linker, registration, unloading, `kldload` and its relatives | ✎ **`module-linking`** (I, C). The exported surface, the interface identifier, unload as an ending. Not needed if K1 says no | `kldload` and `kldunload` of a filesystem and a driver under load. The loader preloads one |
+
+## Track U: The desktop
+
+A project beside the kernel ([17](design/17-desktop.md)), built on [Otorongo](https://github.com/JamesKane/Otorongo). Its [stages](design/17-desktop.md#stages) and their tests are there. U0 to U3 run on stock FreeBSD and wait for nothing here. **U0, two small trials, is worth doing soon**: the rest stands on it.
+
+What the kernel owes it: `inotify` (M4), G2, H1, and real-time priority for the thread that shows frames. **U4** is the same desktop on KaneBSD.
 
 ## Track Z: ZFS
 

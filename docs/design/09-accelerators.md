@@ -12,7 +12,7 @@ This is the direction `../AbyssBSD-v2` has already taken and proven. Its kernel 
 
 | Part | Choice |
 |---|---|
-| Userland | libdrm, Mesa, Wayland compositors and Xorg from FreeBSD's packages, unmodified |
+| Userland | libdrm and Mesa, unmodified. Above them the project's own desktop ([17](17-desktop.md)). Wayland compositors and Xorg from FreeBSD's packages run too, and test the contract |
 | Interface | `/dev/dri/card<N>` and `renderD<128+N>`: ioctls, events read from the file, `mmap` at offsets the driver returns, `poll` and `kqueue` |
 | Core | Ours, in Swift: files and handles, buffer sharing, fences, the display object model and its atomic commit |
 | Drivers | Ours, in Swift, with no `unsafe`, under the driver model of [08](08-drivers.md) |
@@ -161,7 +161,7 @@ FreeBSD has no kernel interface for hardware video codecs, and none for NPUs. Th
 - **Host:** EDID parsing and link training against captured data, fuzzed. Commit checks against recorded display states. The fence hand-over in the model checker ([14](14-verification.md)).
 - **Differential:** libdrm's own test programs on both kernels, the stock one with `drm-kmod`, on the same machine.
 - **Conformance:** the DRM core and display tests of igt, and the Vulkan and GL conformance suites for Mesa's drivers, compared test by test with stock's result where stock has the driver.
-- **Acceptance:** an unmodified compositor from FreeBSD's packages, with a terminal and a 3D benchmark on screen, captured on the machine under test.
+- **Acceptance:** an unmodified compositor from FreeBSD's packages, with a terminal and a 3D benchmark on screen, captured on the machine under test. It is a test of the contract, which our own desktop does not replace.
 - **Detach under load,** with an empty ledger ([07](07-lifetimes.md)).
 
 ## Risks

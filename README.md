@@ -31,7 +31,7 @@ A FreeBSD-compatible kernel in Embedded Swift, BSD-2-Clause, for 64-bit UEFI mac
 | L6 | [16 Darwin contract](docs/design/16-darwin-contract.md), a proposal |
 | Across | [14 Verification](docs/design/14-verification.md) |
 | L4 | [15 Kernel modules and foreign C code](docs/design/15-modules.md) |
-| Above | [17 The desktop](docs/design/17-desktop.md), a proposal |
+| Above | [17 The desktop](docs/design/17-desktop.md), a project beside the kernel |
 
 ## Build
 

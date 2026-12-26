@@ -1,6 +1,6 @@
 # 17 The desktop
 
-*Draft of 2026-12-25, for review. Nothing here is built, apart from a mockup. It describes a project beside the kernel, with a repository of its own, and moves there when that exists. What it asks of the kernel stays here.*
+*Accepted by the owner on 2026-12-25. Nothing here is built, apart from a mockup. It describes a project beside the kernel, with a repository of its own, and moves there when that exists. What it asks of the kernel stays here.*
 
 **Purpose.** One desktop over both userlands: it behaves as Mac OS X did in the years of Snow Leopard, looks like itself, and runs Mac applications as equals of our own.
 
@@ -16,7 +16,7 @@ All on 2026-12-25:
 | **Aqua's behaviour, an original look** | Apple's guidelines of 2008 are the baseline for behaviour. No artwork, icon, font or product name of Apple's is used, nor Aqua's exact appearance |
 | **Modern features stay** | Search, tabs, tags, snapping, workspaces, high resolution, dark appearance |
 | **AppKit in Swift, from Otorongo** | One source for our own programs and for Mac programs. The shell and our applications are in Swift too |
-| **Otorongo stays one project** | It gets a second window system, ours, beside Wayland's. It is not forked, so a repair serves AbyssBSD and KaneBSD alike |
+| **Otorongo stays one project, in a repository of its own** | It gets a second window system, ours, beside Wayland's. It is not forked, so a repair serves AbyssBSD and KaneBSD alike |
 | **cairo stays** | Below CoreGraphics, with the pixman it needs, and seen by no application |
 | **Spatial folders** | One folder is one window, which stays where it was put. Browsing is a different kind of window |
 
@@ -65,7 +65,7 @@ Accepted as a draft of the look. It fixes no size and no colour.
 
 **Our own applications and Mac programs use the same AppKit, from one Swift source.** For FreeBSD it is built as plain Swift, with Apple's names. For Darwin it is built again with Swift's bridge to Objective-C, and its classes are then real Objective-C classes.
 
-**It exists in part.** `Otorongo` is a desktop with such an AppKit, in Swift on FreeBSD, by the same owner and under BSD-2-Clause. The copy to read is the one in AbyssBSD's tree.
+**It exists in part.** `Otorongo` is a desktop with such an AppKit, in Swift on FreeBSD, by the same owner and under BSD-2-Clause. It has [a repository of its own](https://github.com/JamesKane/Otorongo), and AbyssBSD takes it from there as a submodule.
 
 | Part of Otorongo | Here |
 |---|---|
@@ -85,7 +85,7 @@ Mac programs do not only call AppKit, they subclass it: 57 of its classes in the
 3. No stored field has a type whose size another library decides, such as `URL`.
 4. No class member or initializer is reached through `type(of:)`.
 
-**Breaking one crashes the program.** Otorongo's AppKit keeps them on the branch `appkit-subclassing` of AbyssBSD, with a check in its build. It passes the same tests as before on Linux, and has not been run on FreeBSD. It has not been built for Darwin either. That build will also name the members whose types Objective-C cannot express.
+**Breaking one crashes the program.** Otorongo's AppKit keeps them on the branch `appkit-subclassing` of AbyssBSD, with a check in its build. **They are not yet in Otorongo's own repository** (looked at on 2026-12-25, commit `073f059`), and must come over before U0. That AppKit passes the same tests as before on Linux, and has not been run on FreeBSD. It has not been built for Darwin either. That build will also name the members whose types Objective-C cannot express.
 
 ### What it does not settle
 
@@ -267,15 +267,15 @@ The dock, the file manager and search treat an `.app` of either kind alike.
 | What | State | Needed |
 |---|---|---|
 | Displays, planes, atomic commits, shared buffers, sync files | [09](09-accelerators.md), G1 and G2 | As designed |
-| **`inotify`** | In the table of system calls, **and in no design** | With `kqueue`, in M4: both are queues of events, with registration racing against an object's end |
-| **`/dev/input` and HID** | **No stage of the roadmap has it** beyond the console and a USB keyboard at M6 | Keyboard and pointer by G1, for QEMU's virtio devices. HID with controllers before X5. AbyssBSD has built both to FreeBSD's interface, and its `docs/devices/usb-input-vt.md` is a design to start from |
-| **Sound** | **No stage of the roadmap has it** | FreeBSD's `/dev/dsp`, before X5. CoreAudio's library is built on it. AbyssBSD's `docs/devices/audio.md` has one engine in the kernel, with that face and a second for low latency, and no sound server |
+| **`inotify`** | In M4 of the [roadmap](../roadmap.md#m4-multi-user), designed with `kqueue` | By U4. Both are queues of events, with registration racing against an object's end |
+| **`/dev/input` and HID** | H1 and H2 of the [roadmap](../roadmap.md#track-h-input-and-sound) | Keyboard and pointer by G1, for QEMU's virtio devices. HID with controllers before X5. AbyssBSD has built both to FreeBSD's interface, and its `docs/devices/usb-input-vt.md` is a design to start from |
+| **Sound** | H3 | FreeBSD's `/dev/dsp`, before X5. CoreAudio's library is built on it. AbyssBSD's `docs/devices/audio.md` has one engine in the kernel, with that face and a second for low latency, and no sound server |
 | Descriptors passed between programs of both contracts | [16](16-darwin-contract.md) | X1 |
 | Priority for the thread that shows frames | [05](05-execution.md) | Real-time priority for a process that the session names |
 
 ## Stages
 
-Track **U**. U0 to U3 run on stock FreeBSD, and need nothing of KaneBSD.
+Track **U** of the [roadmap](../roadmap.md#track-u-the-desktop). U0 to U3 run on stock FreeBSD, and need nothing of KaneBSD.
 
 | # | Work | Needs | Exit test |
 |---|---|---|---|
@@ -283,7 +283,7 @@ Track **U**. U0 to U3 run on stock FreeBSD, and need nothing of KaneBSD.
 | U1 | Window server, protocol, input, a test client. Otorongo's AppKit on it, in place of Wayland | U0 | On a real display: no frame missed in an hour that was handed over in time. The protocol's tests pass, and Otorongo's text editor runs |
 | U2 | Our theme. Menu bar and dock. Today's metrics, two appearances, high resolution | U1 | The text editor is pleasant to use for a day |
 | U3 | Folder windows and browser, settings, search | U2 | [The rules for folders](#files) hold as tests, also while a script changes the folder |
-| U4 | The same desktop on KaneBSD | U3, G2, `inotify` and input | U1's and U3's tests pass there |
+| U4 | The same desktop on KaneBSD | U3, G2, H1, `inotify` | U1's and U3's tests pass there |
 | U5 | AppKit built for Darwin, on our runtime and Foundation | U2, X3 | Stage X4's |
 
 *Recommended:* do U0 soon. It is small, and the rest stands on it. The four rules can go into Otorongo at any time.
@@ -301,7 +301,7 @@ Track **U**. U0 to U3 run on stock FreeBSD, and need nothing of KaneBSD.
 | Source | Use |
 |---|---|
 | `Magi`, BSD-2-Clause | The protocol's rules and tests, the theme's structure |
-| `Otorongo`, in AbyssBSD's tree, BSD-2-Clause | The kits, shell, applications and services, as [listed](#one-appkit-built-twice). Its `LICENSES.md` names what it links |
+| [`Otorongo`](https://github.com/JamesKane/Otorongo), BSD-2-Clause | The kits, shell, applications and services, as [listed](#one-appkit-built-twice). Its `LICENSES.md` names what it links |
 | `AbyssBSD`, BSD-2-Clause | Its designs for input, sound and macOS programs. Its desktop `Scoria` is set aside there, and is built on Wayland |
 | cairo, pixman | Otorongo's CoreGraphics draws with them, in three files. They are used under MPL and MIT. A renderer on the GPU may replace them later |
 | Mesa, libdrm | As they are. MIT for the most part |
@@ -309,21 +309,13 @@ Track **U**. U0 to U3 run on stock FreeBSD, and need nothing of KaneBSD.
 | Apple's guidelines, 1992 and 2008; Siracusa's articles | Read for behaviour. No text or picture is copied |
 | GNUstep | Not read: LGPL and GPL ([charter](../charter.md)) |
 
-## If this is accepted
-
-| Document | Change |
-|---|---|
-| [Charter](../charter.md), D11 | The graphics userland is libdrm and Mesa. The packaged compositors are a test of the kernel's contract, and not our desktop |
-| [Roadmap](../roadmap.md) | Track U. `inotify` beside `kqueue` in M4. A place for input and for sound. G1's exit test keeps a packaged compositor, as such a test |
-| [09](09-accelerators.md) | The same two points |
-| [16](16-darwin-contract.md) | X4 needs U2. AppKit and CoreGraphics come from Otorongo's source. Its question about a shared desktop is answered here |
+## What the kernel keeps promising
 
 **The kernel's promise does not change.** FreeBSD's packages, X11 and Wayland among them, still run on KaneBSD for whoever installs them, because the charter says so. They are only no part of this desktop.
 
 ## Open questions
 
-- Where do Otorongo's kits live? *Recommended:* in a repository of their own, which AbyssBSD and this desktop both use. Today they are in AbyssBSD's tree.
-- What are the desktop and its repository called?
+- What is the desktop called, and is it a part of Otorongo's repository or one beside it that uses Otorongo's kits?
 - Do applications survive a failure of the window server? The protocol could let them connect again and send their windows anew. That is cheap now and dear later.
 - Do the Mac Pro's older Radeons export buffers in the way that U0 assumes?
 - Is a folder's window shared between two sessions of one user, on two displays or from afar?

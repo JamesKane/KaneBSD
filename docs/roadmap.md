@@ -159,7 +159,7 @@ D1 to D5, D8 to D11 and D13 are settled. The charter's other decisions are propo
 | 4 | Faults and fork of memory; the process tree; threads of a program; walking and changing; files and descriptors; dispatch; the ELF parser; the archive reader | 2026-12-25 |
 | 5 | `tmpfs` and the root; `devfs` and the terminal; fork and exit; delivery of signals; `execve` | 2026-12-26 |
 | 6 | The calls, family by family, each with its call test; what `init` needs besides | Files, descriptors, processes, signals, threads and memory: 2026-12-26. Open: clocks, `sysctl`, `kenv`, random numbers, `reboot`, process 1 |
-| 7 | The models, by whoever did not write that code. Each begins as soon as its code is there | Those of attention, objects, faults, vnodes, the tree, signals, gathering, fork, exit and `execve` are there. Open: `address-spaces` by another hand, and a check of each design's list against what is there |
+| 7 | The models, by whoever did not write that code. Each begins as soon as its code is there | Every model that the four designs list is there: 2026-12-26. Most came with their code, from the same hand. Open: a look at them by another hand, and a model of the wait of `_umtx_op` |
 | 8 | The exit test | |
 
 **Exit test.** `/rescue/sh` runs a fixed script and a typed session on both kernels, on three ISAs with 4 CPUs, and the transcripts match. A call test for each implemented system call agrees with the oracle.

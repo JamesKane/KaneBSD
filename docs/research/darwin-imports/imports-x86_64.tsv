@@ -1,2078 +1,2226 @@
-library	symbol	pathfinder	monkey-island	grim-fandango	pool-of-radiance	baldurs-gate
-AVFoundation	_AVAudioTimePitchAlgorithmSpectral	x	-	-	-	-
-AVFoundation	_AVAudioTimePitchAlgorithmTimeDomain	x	-	-	-	-
-AVFoundation	_AVAudioTimePitchAlgorithmVarispeed	x	-	-	-	-
-AVFoundation	_AVCaptureSessionPreset1280x720	x	-	-	-	-
-AVFoundation	_AVCaptureSessionPreset320x240	x	-	-	-	-
-AVFoundation	_AVCaptureSessionPreset640x480	x	-	-	-	-
-AVFoundation	_AVCaptureSessionPreset960x540	x	-	-	-	-
-AVFoundation	_AVCaptureSessionPresetLow	x	-	-	-	-
-AVFoundation	_AVCaptureSessionPresetMedium	x	-	-	-	-
-AVFoundation	_AVMediaTypeAudio	x	-	-	-	-
-AVFoundation	_AVMediaTypeVideo	x	-	-	-	-
-AVFoundation	_AVPlayerItemDidPlayToEndTimeNotification	x	-	-	-	-
-AVFoundation	_AVPlayerItemFailedToPlayToEndTimeErrorKey	x	-	-	-	-
-AVFoundation	_AVPlayerItemFailedToPlayToEndTimeNotification	x	-	-	-	-
-AVFoundation	_AVPlayerItemPlaybackStalledNotification	x	-	-	-	-
-AVFoundation	_AVURLAssetPreferPreciseDurationAndTimingKey	x	-	-	-	-
-AVFoundation	_OBJC_CLASS_$_AVCaptureDevice	x	-	-	-	-
-AVFoundation	_OBJC_CLASS_$_AVCaptureDeviceInput	x	-	-	-	-
-AVFoundation	_OBJC_CLASS_$_AVCaptureSession	x	-	-	-	-
-AVFoundation	_OBJC_CLASS_$_AVCaptureVideoDataOutput	x	-	-	-	-
-AVFoundation	_OBJC_CLASS_$_AVMutableAudioMix	x	-	-	-	-
-AVFoundation	_OBJC_CLASS_$_AVMutableAudioMixInputParameters	x	-	-	-	-
-AVFoundation	_OBJC_CLASS_$_AVMutableComposition	x	-	-	-	-
-AVFoundation	_OBJC_CLASS_$_AVPlayer	x	-	-	-	-
-AVFoundation	_OBJC_CLASS_$_AVPlayerItem	x	-	-	-	-
-AVFoundation	_OBJC_CLASS_$_AVPlayerItemVideoOutput	x	-	-	-	-
-AVFoundation	_OBJC_CLASS_$_AVURLAsset	x	-	-	-	-
-AppKit	_NSApp	x	-	x	x	x
-AppKit	_NSAppKitVersionNumber	-	-	x	-	x
-AppKit	_NSApplicationDidBecomeActiveNotification	x	x	x	-	x
-AppKit	_NSApplicationDidChangeScreenParametersNotification	x	-	-	-	-
-AppKit	_NSApplicationDidHideNotification	-	-	-	x	-
-AppKit	_NSApplicationDidUnhideNotification	-	-	-	x	-
-AppKit	_NSApplicationMain	x	x	-	x	-
-AppKit	_NSApplicationWillResignActiveNotification	-	x	-	-	-
-AppKit	_NSApplicationWillUnhideNotification	-	-	-	x	-
-AppKit	_NSBackingPropertyOldScaleFactorKey	-	-	w	-	x
-AppKit	_NSCalibratedRGBColorSpace	x	-	-	-	-
-AppKit	_NSDeviceIsScreen	-	x	-	-	-
-AppKit	_NSDeviceRGBColorSpace	-	x	x	x	x
-AppKit	_NSDeviceWhiteColorSpace	-	-	-	x	-
-AppKit	_NSEventTrackingRunLoopMode	x	-	-	-	-
-AppKit	_NSFilenamesPboardType	-	-	x	-	x
-AppKit	_NSModalPanelRunLoopMode	x	-	-	-	-
-AppKit	_NSPasteboardTypeFileURL	-	x	-	-	-
-AppKit	_NSPasteboardTypeString	x	x	x	-	x
-AppKit	_NSRectFill	-	-	x	-	x
-AppKit	_NSStringPboardType	-	-	-	-	x
-AppKit	_NSTextInputContextKeyboardSelectionDidChangeNotification	x	-	-	-	-
-AppKit	_NSWindowDidBecomeKeyNotification	-	x	x	-	x
-AppKit	_NSWindowDidBecomeMainNotification	-	x	-	-	-
-AppKit	_NSWindowDidChangeBackingPropertiesNotification	-	-	w	-	x
-AppKit	_NSWindowDidDeminiaturizeNotification	-	x	x	-	x
-AppKit	_NSWindowDidEnterFullScreenNotification	-	-	w	-	x
-AppKit	_NSWindowDidExitFullScreenNotification	-	-	w	-	x
-AppKit	_NSWindowDidExposeNotification	-	-	x	-	x
-AppKit	_NSWindowDidMiniaturizeNotification	-	x	x	-	x
-AppKit	_NSWindowDidMoveNotification	-	x	x	-	x
-AppKit	_NSWindowDidResignKeyNotification	-	x	x	-	x
-AppKit	_NSWindowDidResignMainNotification	-	x	-	-	-
-AppKit	_NSWindowDidResizeNotification	-	x	x	-	x
-AppKit	_NSWindowWillCloseNotification	-	-	x	-	x
-AppKit	_NSWindowWillEnterFullScreenNotification	-	-	w	-	x
-AppKit	_NSWindowWillExitFullScreenNotification	-	-	w	-	x
-AppKit	_OBJC_CLASS_$_NSAlert	-	x	x	-	x
-AppKit	_OBJC_CLASS_$_NSApplication	x	x	x	x	x
-AppKit	_OBJC_CLASS_$_NSBezierPath	-	-	x	-	x
-AppKit	_OBJC_CLASS_$_NSBitmapImageRep	x	x	x	x	x
-AppKit	_OBJC_CLASS_$_NSColor	x	x	x	-	x
-AppKit	_OBJC_CLASS_$_NSCursor	x	x	x	x	x
-AppKit	_OBJC_CLASS_$_NSEvent	x	-	x	x	x
-AppKit	_OBJC_CLASS_$_NSFont	x	-	-	-	-
-AppKit	_OBJC_CLASS_$_NSGraphicsContext	-	-	x	x	x
-AppKit	_OBJC_CLASS_$_NSImage	x	x	x	x	x
-AppKit	_OBJC_CLASS_$_NSInputManager	x	-	-	-	-
-AppKit	_OBJC_CLASS_$_NSMenu	-	-	x	x	x
-AppKit	_OBJC_CLASS_$_NSMenuItem	-	-	x	x	x
-AppKit	_OBJC_CLASS_$_NSOpenGLContext	x	-	x	x	x
-AppKit	_OBJC_CLASS_$_NSOpenGLPixelFormat	-	-	x	x	x
-AppKit	_OBJC_CLASS_$_NSPasteboard	x	x	x	-	x
-AppKit	_OBJC_CLASS_$_NSResponder	-	-	x	-	x
-AppKit	_OBJC_CLASS_$_NSRunningApplication	x	-	-	-	-
-AppKit	_OBJC_CLASS_$_NSScreen	x	x	x	x	x
-AppKit	_OBJC_CLASS_$_NSStoryboard	-	x	-	-	-
-AppKit	_OBJC_CLASS_$_NSTextView	-	-	-	x	-
-AppKit	_OBJC_CLASS_$_NSTrackingArea	x	x	-	-	-
-AppKit	_OBJC_CLASS_$_NSView	x	x	x	x	x
-AppKit	_OBJC_CLASS_$_NSViewController	x	x	-	-	-
-AppKit	_OBJC_CLASS_$_NSWindow	x	x	x	x	x
-AppKit	_OBJC_CLASS_$_NSWindowController	-	x	-	-	-
-AppKit	_OBJC_CLASS_$_NSWorkspace	x	-	-	-	-
-AppKit	_OBJC_METACLASS_$_NSApplication	x	x	x	-	x
-AppKit	_OBJC_METACLASS_$_NSOpenGLContext	-	-	x	-	x
-AppKit	_OBJC_METACLASS_$_NSResponder	-	-	x	-	x
-AppKit	_OBJC_METACLASS_$_NSTextView	-	-	-	x	-
-AppKit	_OBJC_METACLASS_$_NSView	x	x	x	x	x
-AppKit	_OBJC_METACLASS_$_NSViewController	x	-	-	-	-
-AppKit	_OBJC_METACLASS_$_NSWindow	x	x	x	x	x
-AppKit	_OBJC_METACLASS_$_NSWindowController	-	x	-	-	-
-ApplicationServices	_CGAcquireDisplayFadeReservation	-	-	x	-	-
-ApplicationServices	_CGAssociateMouseAndMouseCursorPosition	-	-	x	-	-
-ApplicationServices	_CGCaptureAllDisplays	-	-	x	-	-
-ApplicationServices	_CGColorGetConstantColor	-	-	x	-	-
-ApplicationServices	_CGDisplayBounds	-	-	x	-	-
-ApplicationServices	_CGDisplayCapture	-	-	x	-	-
-ApplicationServices	_CGDisplayCopyAllDisplayModes	-	-	x	-	-
-ApplicationServices	_CGDisplayCopyDisplayMode	-	-	x	-	-
-ApplicationServices	_CGDisplayFade	-	-	x	-	-
-ApplicationServices	_CGDisplayIDToOpenGLDisplayMask	-	-	x	-	-
-ApplicationServices	_CGDisplayIOServicePort	-	-	x	-	-
-ApplicationServices	_CGDisplayIsMain	-	-	x	-	-
-ApplicationServices	_CGDisplayMirrorsDisplay	-	-	x	-	-
-ApplicationServices	_CGDisplayModeCopyPixelEncoding	-	-	x	-	-
-ApplicationServices	_CGDisplayModeGetHeight	-	-	x	-	-
-ApplicationServices	_CGDisplayModeGetRefreshRate	-	-	x	-	-
-ApplicationServices	_CGDisplayModeGetWidth	-	-	x	-	-
-ApplicationServices	_CGDisplayModeRelease	-	-	x	-	-
-ApplicationServices	_CGDisplayModeRetain	-	-	x	-	-
-ApplicationServices	_CGDisplayMoveCursorToPoint	-	-	x	-	-
-ApplicationServices	_CGDisplayPixelsHigh	-	-	x	-	-
-ApplicationServices	_CGDisplayPixelsWide	-	-	x	-	-
-ApplicationServices	_CGDisplayRelease	-	-	x	-	-
-ApplicationServices	_CGDisplayScreenSize	-	-	x	-	-
-ApplicationServices	_CGDisplaySetDisplayMode	-	-	x	-	-
-ApplicationServices	_CGGetDisplayTransferByTable	-	-	x	-	-
-ApplicationServices	_CGGetOnlineDisplayList	-	-	x	-	-
-ApplicationServices	_CGMainDisplayID	-	-	x	-	-
-ApplicationServices	_CGReleaseAllDisplays	-	-	x	-	-
-ApplicationServices	_CGReleaseDisplayFadeReservation	-	-	x	-	-
-ApplicationServices	_CGSetDisplayTransferByTable	-	-	x	-	-
-ApplicationServices	_CGShieldingWindowLevel	-	-	x	-	-
-ApplicationServices	_CGWarpMouseCursorPosition	-	-	x	-	-
-ApplicationServices	_kCGColorBlack	-	-	x	-	-
-AudioToolbox	_AUGraphAddNode	x	-	-	x	-
-AudioToolbox	_AUGraphClose	x	-	-	-	-
-AudioToolbox	_AUGraphConnectNodeInput	x	-	-	x	-
-AudioToolbox	_AUGraphInitialize	x	-	-	x	-
-AudioToolbox	_AUGraphNodeInfo	x	-	-	x	-
-AudioToolbox	_AUGraphOpen	x	-	-	x	-
-AudioToolbox	_AUGraphSetNodeInputCallback	x	-	-	-	-
-AudioToolbox	_AUGraphStart	x	-	-	x	-
-AudioToolbox	_AUGraphStop	x	-	-	x	-
-AudioToolbox	_AudioConverterDispose	x	-	-	-	-
-AudioToolbox	_AudioConverterFillComplexBuffer	x	-	-	-	-
-AudioToolbox	_AudioConverterNew	x	-	-	-	-
-AudioToolbox	_AudioFileClose	x	-	-	-	-
-AudioToolbox	_AudioFileGetProperty	x	-	-	-	-
-AudioToolbox	_AudioFileGetPropertyInfo	x	-	-	-	-
-AudioToolbox	_AudioFileOpenWithCallbacks	x	-	-	-	-
-AudioToolbox	_AudioFileReadPacketData	x	-	-	-	-
-AudioToolbox	_AudioOutputUnitStart	-	-	-	x	-
-AudioToolbox	_AudioOutputUnitStop	-	-	-	x	-
-AudioToolbox	_AudioQueueAllocateBuffer	x	-	x	-	-
-AudioToolbox	_AudioQueueAllocateBufferWithPacketDescriptions	x	-	-	-	-
-AudioToolbox	_AudioQueueDispose	x	-	x	-	-
-AudioToolbox	_AudioQueueEnqueueBuffer	-	-	x	-	-
-AudioToolbox	_AudioQueueEnqueueBufferWithParameters	x	-	-	-	-
-AudioToolbox	_AudioQueueFlush	x	-	-	-	-
-AudioToolbox	_AudioQueueNewInput	-	-	x	-	-
-AudioToolbox	_AudioQueueNewOutput	x	-	x	-	-
-AudioToolbox	_AudioQueueOfflineRender	x	-	-	-	-
-AudioToolbox	_AudioQueueSetOfflineRenderFormat	x	-	-	-	-
-AudioToolbox	_AudioQueueSetProperty	x	-	x	-	-
-AudioToolbox	_AudioQueueStart	x	-	x	-	-
-AudioToolbox	_AudioQueueStop	x	-	-	-	-
-AudioToolbox	_AudioUnitInitialize	-	-	-	x	-
-AudioToolbox	_AudioUnitSetProperty	-	-	-	x	-
-AudioToolbox	_DisposeAUGraph	x	-	-	x	-
-AudioToolbox	_NewAUGraph	x	-	-	x	-
-AudioUnit	_AudioComponentFindNext	x	x	-	x	x
-AudioUnit	_AudioComponentInstanceDispose	x	x	-	x	x
-AudioUnit	_AudioComponentInstanceNew	x	x	-	x	x
-AudioUnit	_AudioOutputUnitStart	x	x	-	x	x
-AudioUnit	_AudioOutputUnitStop	x	x	-	x	x
-AudioUnit	_AudioUnitGetProperty	x	x	-	-	x
-AudioUnit	_AudioUnitInitialize	x	x	-	x	x
-AudioUnit	_AudioUnitRender	x	x	-	-	x
-AudioUnit	_AudioUnitSetParameter	x	-	-	-	-
-AudioUnit	_AudioUnitSetProperty	x	x	-	x	x
-AudioUnit	_AudioUnitUninitialize	x	x	-	-	x
-AudioUnit	_MusicDeviceMIDIEvent	-	-	-	x	-
-AudioUnit	_MusicDeviceSysEx	-	-	-	x	-
-CFNetwork	_CFNetworkCopyProxiesForURL	x	-	-	-	-
-CFNetwork	_CFNetworkCopySystemProxySettings	x	-	-	-	-
-CFNetwork	_NSURLAuthenticationMethodServerTrust	x	-	-	-	-
-CFNetwork	_OBJC_CLASS_$_NSMutableURLRequest	x	-	-	-	-
-CFNetwork	_OBJC_CLASS_$_NSURLConnection	x	-	-	-	-
-CFNetwork	_kCFProxyHostNameKey	x	-	-	-	-
-CFNetwork	_kCFProxyPasswordKey	x	-	-	-	-
-CFNetwork	_kCFProxyPortNumberKey	x	-	-	-	-
-CFNetwork	_kCFProxyUsernameKey	x	-	-	-	-
-Carbon	_GetCurrentEventTime	x	-	-	-	-
-Carbon	_KBGetLayoutType	-	-	x	-	x
-Carbon	_LMGetKbdType	x	-	x	x	x
-Carbon	_TISCopyCurrentASCIICapableKeyboardLayoutInputSource	x	-	-	-	-
-Carbon	_TISCopyCurrentKeyboardInputSource	x	-	-	-	-
-Carbon	_TISCopyCurrentKeyboardLayoutInputSource	x	-	x	x	x
-Carbon	_TISGetInputSourceProperty	x	-	x	x	x
-Carbon	_kTISNotifySelectedKeyboardInputSourceChanged	x	-	-	-	-
-Carbon	_kTISPropertyInputSourceID	x	-	-	-	-
-Carbon	_kTISPropertyInputSourceType	x	-	-	-	-
-Carbon	_kTISPropertyUnicodeKeyLayoutData	x	-	x	x	x
-Carbon	_kTISTypeKeyboardLayout	x	-	-	-	-
-CoreAudio	_AudioConvertHostTimeToNanos	x	-	-	-	-
-CoreAudio	_AudioDeviceCreateIOProcID	x	-	-	-	-
-CoreAudio	_AudioDeviceDestroyIOProcID	x	-	-	-	-
-CoreAudio	_AudioDeviceGetProperty	x	-	-	-	-
-CoreAudio	_AudioDeviceGetPropertyInfo	x	-	-	-	-
-CoreAudio	_AudioDeviceSetProperty	x	-	-	-	-
-CoreAudio	_AudioDeviceStart	x	-	-	-	-
-CoreAudio	_AudioDeviceStop	x	-	-	-	-
-CoreAudio	_AudioGetCurrentHostTime	x	-	-	-	-
-CoreAudio	_AudioHardwareAddPropertyListener	x	-	-	-	-
-CoreAudio	_AudioHardwareGetProperty	x	-	-	-	-
-CoreAudio	_AudioHardwareGetPropertyInfo	x	-	-	-	-
-CoreAudio	_AudioHardwareUnload	x	-	-	-	-
-CoreAudio	_AudioObjectAddPropertyListener	x	x	x	-	x
-CoreAudio	_AudioObjectGetPropertyData	x	x	x	-	x
-CoreAudio	_AudioObjectGetPropertyDataSize	x	x	x	-	x
-CoreAudio	_AudioObjectHasProperty	x	-	-	-	-
-CoreAudio	_AudioObjectIsPropertySettable	x	-	-	-	-
-CoreAudio	_AudioObjectRemovePropertyListener	x	x	x	-	x
-CoreAudio	_AudioObjectSetPropertyData	x	-	-	-	-
-CoreFoundation	_CFAbsoluteTimeGetCurrent	-	x	-	-	-
-CoreFoundation	_CFArrayAppendValue	x	-	-	-	-
-CoreFoundation	_CFArrayApplyFunction	-	-	x	x	x
-CoreFoundation	_CFArrayCreate	x	-	x	-	x
-CoreFoundation	_CFArrayCreateMutable	x	-	-	-	-
-CoreFoundation	_CFArrayGetCount	x	-	x	x	x
-CoreFoundation	_CFArrayGetTypeID	-	-	-	x	-
-CoreFoundation	_CFArrayGetValueAtIndex	x	-	x	x	x
-CoreFoundation	_CFArraySortValues	x	-	-	-	-
-CoreFoundation	_CFBundleCopyBundleURL	-	-	-	x	-
-CoreFoundation	_CFBundleCopyExecutableURL	x	x	-	-	-
-CoreFoundation	_CFBundleCopyPrivateFrameworksURL	x	x	-	-	-
-CoreFoundation	_CFBundleCopyResourceURL	-	-	-	-	x
-CoreFoundation	_CFBundleCreate	x	x	-	-	-
-CoreFoundation	_CFBundleGetIdentifier	x	-	-	-	x
-CoreFoundation	_CFBundleGetInfoDictionary	-	-	-	x	-
-CoreFoundation	_CFBundleGetMainBundle	x	x	-	x	x
-CoreFoundation	_CFBundleGetVersionNumber	x	x	x	-	-
-CoreFoundation	_CFCopyDescription	x	-	-	-	-
-CoreFoundation	_CFDataCreate	x	-	-	x	-
-CoreFoundation	_CFDataCreateWithBytesNoCopy	x	-	-	-	-
-CoreFoundation	_CFDataGetBytePtr	x	x	x	x	x
-CoreFoundation	_CFDataGetLength	x	-	-	-	-
-CoreFoundation	_CFDataGetTypeID	x	-	-	-	-
-CoreFoundation	_CFDictionaryAddValue	x	-	-	-	-
-CoreFoundation	_CFDictionaryApplyFunction	x	-	-	-	-
-CoreFoundation	_CFDictionaryContainsKey	x	-	-	-	-
-CoreFoundation	_CFDictionaryCreate	x	-	x	-	x
-CoreFoundation	_CFDictionaryCreateMutable	x	-	-	-	-
-CoreFoundation	_CFDictionaryGetTypeID	x	-	-	x	-
-CoreFoundation	_CFDictionaryGetValue	x	-	x	x	x
-CoreFoundation	_CFDictionaryGetValueIfPresent	x	-	x	-	-
-CoreFoundation	_CFDictionarySetValue	x	-	-	-	-
-CoreFoundation	_CFEqual	x	-	-	-	-
-CoreFoundation	_CFGetTypeID	x	-	x	x	x
-CoreFoundation	_CFHash	x	x	-	-	-
-CoreFoundation	_CFLocaleCopyCurrent	x	-	-	-	-
-CoreFoundation	_CFLocaleGetIdentifier	x	-	-	-	-
-CoreFoundation	_CFLocaleGetValue	x	-	-	-	-
-CoreFoundation	_CFMakeCollectable	-	-	x	-	-
-CoreFoundation	_CFNotificationCenterAddObserver	x	-	-	-	-
-CoreFoundation	_CFNotificationCenterGetDistributedCenter	x	-	-	-	-
-CoreFoundation	_CFNumberCreate	x	-	x	-	x
-CoreFoundation	_CFNumberGetTypeID	x	-	x	-	-
-CoreFoundation	_CFNumberGetValue	x	-	x	x	x
-CoreFoundation	_CFPreferencesCopyAppValue	x	-	-	-	-
-CoreFoundation	_CFPreferencesGetAppBooleanValue	x	-	-	-	x
-CoreFoundation	_CFPreferencesGetAppIntegerValue	x	-	-	-	-
-CoreFoundation	_CFPropertyListCreateFromXMLData	-	-	-	x	-
-CoreFoundation	_CFRelease	x	x	x	x	x
-CoreFoundation	_CFRetain	x	-	x	-	-
-CoreFoundation	_CFRunLoopAddObserver	-	x	-	-	-
-CoreFoundation	_CFRunLoopAddSource	x	-	x	x	-
-CoreFoundation	_CFRunLoopCopyCurrentMode	x	-	-	-	-
-CoreFoundation	_CFRunLoopGetCurrent	x	-	x	x	x
-CoreFoundation	_CFRunLoopGetMain	-	-	x	-	-
-CoreFoundation	_CFRunLoopObserverCreateWithHandler	-	x	-	-	-
-CoreFoundation	_CFRunLoopRemoveSource	x	-	-	-	-
-CoreFoundation	_CFRunLoopRun	x	-	-	-	-
-CoreFoundation	_CFRunLoopRunInMode	-	-	x	-	x
-CoreFoundation	_CFRunLoopSourceCreate	x	-	x	-	-
-CoreFoundation	_CFRunLoopSourceSignal	x	-	x	-	-
-CoreFoundation	_CFRunLoopStop	x	-	x	-	-
-CoreFoundation	_CFRunLoopWakeUp	x	-	x	-	-
-CoreFoundation	_CFSetApplyFunction	x	-	-	-	-
-CoreFoundation	_CFSetGetCount	x	-	x	-	-
-CoreFoundation	_CFSetGetValues	x	-	x	-	-
-CoreFoundation	_CFStringCompare	x	-	x	x	x
-CoreFoundation	_CFStringCreateWithBytes	x	-	-	-	-
-CoreFoundation	_CFStringCreateWithCString	x	x	x	-	x
-CoreFoundation	_CFStringCreateWithCharacters	x	-	-	x	-
-CoreFoundation	_CFStringGetBytes	x	-	x	-	-
-CoreFoundation	_CFStringGetCString	x	x	x	x	x
-CoreFoundation	_CFStringGetCStringPtr	x	-	-	x	-
-CoreFoundation	_CFStringGetCharacterAtIndex	x	-	-	-	-
-CoreFoundation	_CFStringGetLength	x	-	x	-	x
-CoreFoundation	_CFStringGetMaximumSizeForEncoding	x	-	x	-	x
-CoreFoundation	_CFStringGetSystemEncoding	-	-	x	x	x
-CoreFoundation	_CFStringHasPrefix	x	-	-	-	-
-CoreFoundation	_CFStringHasSuffix	x	-	-	x	-
-CoreFoundation	_CFURLCopyFileSystemPath	x	-	-	-	-
-CoreFoundation	_CFURLCreateCopyDeletingLastPathComponent	-	-	-	x	-
-CoreFoundation	_CFURLCreateDataAndPropertiesFromResource	x	-	-	-	-
-CoreFoundation	_CFURLCreateFromFileSystemRepresentation	x	-	-	x	-
-CoreFoundation	_CFURLCreateWithBytes	x	-	-	-	-
-CoreFoundation	_CFURLCreateWithFileSystemPath	x	x	-	-	-
-CoreFoundation	_CFURLGetFileSystemRepresentation	x	x	-	x	x
-CoreFoundation	_CFUUIDCreate	x	-	-	-	-
-CoreFoundation	_CFUUIDCreateFromUUIDBytes	x	-	-	-	-
-CoreFoundation	_CFUUIDGetConstantUUIDWithBytes	-	-	x	x	-
-CoreFoundation	_CFUUIDGetUUIDBytes	x	-	-	x	-
-CoreFoundation	_CFUserNotificationCreate	x	-	-	-	-
-CoreFoundation	_CFUserNotificationDisplayAlert	x	-	-	-	-
-CoreFoundation	_CFUserNotificationReceiveResponse	x	-	-	-	-
-CoreFoundation	_NSDefaultRunLoopMode	x	-	x	x	x
-CoreFoundation	_NSRunLoopCommonModes	x	-	-	-	-
-CoreFoundation	_NSURLIsAliasFileKey	-	-	x	-	x
-CoreFoundation	_OBJC_CLASS_$_NSArray	x	x	x	x	x
-CoreFoundation	_OBJC_CLASS_$_NSData	x	x	x	-	x
-CoreFoundation	_OBJC_CLASS_$_NSDate	x	-	x	x	x
-CoreFoundation	_OBJC_CLASS_$_NSDictionary	x	x	x	x	x
-CoreFoundation	_OBJC_CLASS_$_NSException	x	-	-	-	-
-CoreFoundation	_OBJC_CLASS_$_NSInputStream	x	-	-	-	-
-CoreFoundation	_OBJC_CLASS_$_NSLocale	x	x	x	-	x
-CoreFoundation	_OBJC_CLASS_$_NSMutableArray	x	-	x	x	x
-CoreFoundation	_OBJC_CLASS_$_NSMutableData	x	-	-	-	-
-CoreFoundation	_OBJC_CLASS_$_NSMutableDictionary	x	x	-	x	-
-CoreFoundation	_OBJC_CLASS_$_NSMutableSet	x	-	-	-	-
-CoreFoundation	_OBJC_CLASS_$_NSNull	x	-	-	-	-
-CoreFoundation	_OBJC_CLASS_$_NSObject	-	-	x	x	-
-CoreFoundation	_OBJC_CLASS_$_NSRunLoop	x	x	-	-	-
-CoreFoundation	_OBJC_CLASS_$_NSTimer	x	x	-	-	-
-CoreFoundation	_OBJC_CLASS_$_NSURL	x	x	x	-	x
-CoreFoundation	_OBJC_CLASS_$_NSUserDefaults	x	-	x	-	x
-CoreFoundation	_OBJC_EHTYPE_$_NSException	x	-	x	-	x
-CoreFoundation	_OBJC_METACLASS_$_NSObject	-	-	x	x	-
-CoreFoundation	___CFConstantStringClassReference	x	x	x	x	x
-CoreFoundation	___NSArray0__	x	-	-	-	-
-CoreFoundation	___NSDictionary0__	x	x	-	-	-
-CoreFoundation	_kCFAllocatorDefault	x	x	x	x	x
-CoreFoundation	_kCFAllocatorNull	x	-	-	-	-
-CoreFoundation	_kCFBooleanFalse	-	-	x	-	-
-CoreFoundation	_kCFBooleanTrue	x	-	x	x	-
-CoreFoundation	_kCFBundleVersionKey	x	-	-	-	-
-CoreFoundation	_kCFCopyStringDictionaryKeyCallBacks	x	-	-	-	-
-CoreFoundation	_kCFLocaleCountryCode	x	-	-	-	-
-CoreFoundation	_kCFLocaleLanguageCode	x	-	-	-	-
-CoreFoundation	_kCFLocaleScriptCode	x	-	-	-	-
-CoreFoundation	_kCFRunLoopCommonModes	-	x	-	-	-
-CoreFoundation	_kCFRunLoopDefaultMode	x	-	x	x	-
-CoreFoundation	_kCFTypeArrayCallBacks	x	-	x	-	x
-CoreFoundation	_kCFTypeDictionaryKeyCallBacks	x	-	x	-	x
-CoreFoundation	_kCFTypeDictionaryValueCallBacks	x	-	x	-	x
-CoreFoundation	_kCFUserNotificationAlertHeaderKey	x	-	-	-	-
-CoreFoundation	_kCFUserNotificationAlertMessageKey	x	-	-	-	-
-CoreFoundation	_kCFUserNotificationDefaultButtonTitleKey	x	-	-	-	-
-CoreGraphics	_CGAcquireDisplayFadeReservation	-	-	-	x	x
-CoreGraphics	_CGAssociateMouseAndMouseCursorPosition	x	-	-	x	x
-CoreGraphics	_CGBitmapContextCreate	-	-	-	x	-
-CoreGraphics	_CGBitmapContextCreateImage	-	-	-	x	-
-CoreGraphics	_CGCaptureAllDisplays	-	-	-	x	x
-CoreGraphics	_CGColorSpaceCreateDeviceRGB	-	x	-	x	-
-CoreGraphics	_CGColorSpaceCreateWithName	x	-	-	-	-
-CoreGraphics	_CGColorSpaceGetModel	-	x	-	-	-
-CoreGraphics	_CGColorSpaceRelease	x	x	-	x	-
-CoreGraphics	_CGContextDrawImage	-	-	-	x	-
-CoreGraphics	_CGContextFlush	-	-	-	x	-
-CoreGraphics	_CGContextRelease	-	-	-	x	-
-CoreGraphics	_CGDataConsumerCreate	-	x	-	-	-
-CoreGraphics	_CGDataConsumerRelease	-	x	-	-	-
-CoreGraphics	_CGDataProviderCopyData	-	x	-	-	-
-CoreGraphics	_CGDataProviderCreateWithData	-	x	-	-	-
-CoreGraphics	_CGDataProviderRelease	-	x	-	-	-
-CoreGraphics	_CGDisplayBounds	x	-	-	-	x
-CoreGraphics	_CGDisplayCapture	-	-	-	x	x
-CoreGraphics	_CGDisplayCopyAllDisplayModes	x	-	-	x	x
-CoreGraphics	_CGDisplayCopyDisplayMode	x	-	-	x	x
-CoreGraphics	_CGDisplayFade	-	-	-	x	x
-CoreGraphics	_CGDisplayHideCursor	x	-	-	-	-
-CoreGraphics	_CGDisplayIDToOpenGLDisplayMask	x	-	-	x	x
-CoreGraphics	_CGDisplayIOServicePort	x	-	-	-	x
-CoreGraphics	_CGDisplayIsCaptured	-	-	-	x	-
-CoreGraphics	_CGDisplayIsMain	-	-	-	-	x
-CoreGraphics	_CGDisplayMirrorsDisplay	-	-	-	-	x
-CoreGraphics	_CGDisplayModeCopyPixelEncoding	x	-	-	x	x
-CoreGraphics	_CGDisplayModeGetHeight	x	-	-	x	x
-CoreGraphics	_CGDisplayModeGetPixelHeight	x	-	-	-	-
-CoreGraphics	_CGDisplayModeGetPixelWidth	x	-	-	-	-
-CoreGraphics	_CGDisplayModeGetRefreshRate	x	-	-	-	x
-CoreGraphics	_CGDisplayModeGetWidth	x	-	-	x	x
-CoreGraphics	_CGDisplayModeRelease	x	-	-	x	x
-CoreGraphics	_CGDisplayModeRetain	-	-	-	x	x
-CoreGraphics	_CGDisplayMoveCursorToPoint	-	-	-	-	x
-CoreGraphics	_CGDisplayPixelsHigh	-	-	-	x	x
-CoreGraphics	_CGDisplayRegisterReconfigurationCallback	x	-	-	-	-
-CoreGraphics	_CGDisplayRelease	-	-	-	-	x
-CoreGraphics	_CGDisplayRestoreColorSyncSettings	-	-	-	x	-
-CoreGraphics	_CGDisplayScreenSize	x	-	-	-	-
-CoreGraphics	_CGDisplaySetDisplayMode	-	-	-	x	x
-CoreGraphics	_CGDisplayShowCursor	x	-	-	x	-
-CoreGraphics	_CGEventSourceButtonState	x	-	-	-	-
-CoreGraphics	_CGEventSourceFlagsState	x	-	-	-	-
-CoreGraphics	_CGEventSourceKeyState	x	-	-	-	-
-CoreGraphics	_CGGetActiveDisplayList	x	-	-	-	-
-CoreGraphics	_CGGetDisplayTransferByFormula	-	-	-	x	-
-CoreGraphics	_CGGetDisplayTransferByTable	-	-	-	x	x
-CoreGraphics	_CGGetLastMouseDelta	x	-	-	x	-
-CoreGraphics	_CGGetOnlineDisplayList	-	-	-	-	x
-CoreGraphics	_CGImageCreate	-	x	-	-	-
-CoreGraphics	_CGImageCreateWithJPEGDataProvider	-	x	-	-	-
-CoreGraphics	_CGImageCreateWithPNGDataProvider	-	x	-	-	-
-CoreGraphics	_CGImageGetBitmapInfo	-	x	-	-	-
-CoreGraphics	_CGImageGetBitsPerPixel	-	x	-	-	-
-CoreGraphics	_CGImageGetBytesPerRow	-	x	-	-	-
-CoreGraphics	_CGImageGetColorSpace	-	x	-	-	-
-CoreGraphics	_CGImageGetDataProvider	-	x	-	-	-
-CoreGraphics	_CGImageGetHeight	-	x	-	-	-
-CoreGraphics	_CGImageGetWidth	-	x	-	-	-
-CoreGraphics	_CGImageRelease	-	x	-	x	-
-CoreGraphics	_CGMainDisplayID	x	-	-	x	x
-CoreGraphics	_CGRectGetMidX	x	-	-	-	-
-CoreGraphics	_CGRectGetMidY	x	-	-	-	-
-CoreGraphics	_CGReleaseAllDisplays	-	-	-	x	x
-CoreGraphics	_CGReleaseDisplayFadeReservation	-	-	-	x	x
-CoreGraphics	_CGSetDisplayTransferByFormula	-	-	-	x	-
-CoreGraphics	_CGSetDisplayTransferByTable	-	-	-	x	x
-CoreGraphics	_CGSetLocalEventsSuppressionInterval	-	-	-	-	x
-CoreGraphics	_CGShieldingWindowLevel	-	-	-	x	x
-CoreGraphics	_CGSizeZero	x	-	-	-	-
-CoreGraphics	_CGWarpMouseCursorPosition	x	-	-	x	x
-CoreGraphics	_CPSEnableForegroundOperation	-	-	-	x	-
-CoreGraphics	_CPSGetCurrentProcess	-	-	-	x	-
-CoreGraphics	_CPSSetFrontProcess	-	-	-	x	-
-CoreGraphics	_kCGColorSpaceExtendedLinearSRGB	x	-	-	-	-
-CoreGraphics	_kCGColorSpaceExtendedSRGB	x	-	-	-	-
-CoreGraphics	_kCGColorSpaceSRGB	x	-	-	-	-
-CoreHaptics	_CHHapticDynamicParameterIDHapticIntensityControl	w	-	-	-	-
-CoreHaptics	_CHHapticEventParameterIDHapticIntensity	w	-	-	-	-
-CoreHaptics	_CHHapticEventTypeHapticContinuous	w	-	-	-	-
-CoreHaptics	_OBJC_CLASS_$_CHHapticDynamicParameter	w	-	-	-	-
-CoreHaptics	_OBJC_CLASS_$_CHHapticEvent	w	-	-	-	-
-CoreHaptics	_OBJC_CLASS_$_CHHapticEventParameter	w	-	-	-	-
-CoreHaptics	_OBJC_CLASS_$_CHHapticPattern	w	-	-	-	-
-CoreMIDI	_MIDIClientCreate	-	-	-	x	-
-CoreMIDI	_MIDIClientDispose	-	-	-	x	-
-CoreMIDI	_MIDIEndpointDispose	-	-	-	x	-
-CoreMIDI	_MIDIGetDestination	-	-	-	x	-
-CoreMIDI	_MIDIGetNumberOfDestinations	-	-	-	x	-
-CoreMIDI	_MIDIObjectGetStringProperty	-	-	-	x	-
-CoreMIDI	_MIDIOutputPortCreate	-	-	-	x	-
-CoreMIDI	_MIDIPacketListAdd	-	-	-	x	-
-CoreMIDI	_MIDIPacketListInit	-	-	-	x	-
-CoreMIDI	_MIDIPortDispose	-	-	-	x	-
-CoreMIDI	_MIDISend	-	-	-	x	-
-CoreMIDI	_kMIDIPropertyDisplayName	-	-	-	x	-
-CoreMedia	_CMAudioFormatDescriptionGetRichestDecodableFormat	x	-	-	-	-
-CoreMedia	_CMFormatDescriptionGetExtension	x	-	-	-	-
-CoreMedia	_CMFormatDescriptionGetMediaSubType	x	-	-	-	-
-CoreMedia	_CMSampleBufferGetImageBuffer	x	-	-	-	-
-CoreMedia	_CMTimeCompare	x	-	-	-	-
-CoreMedia	_CMTimeGetSeconds	x	-	-	-	-
-CoreMedia	_CMTimeMake	x	-	-	-	-
-CoreMedia	_CMTimeMakeWithSeconds	x	-	-	-	-
-CoreMedia	_CMTimeMultiply	x	-	-	-	-
-CoreMedia	_CMTimeMultiplyByFloat64	x	-	-	-	-
-CoreMedia	_CMTimeRangeMake	x	-	-	-	-
-CoreMedia	_CMVideoFormatDescriptionGetDimensions	x	-	-	-	-
-CoreMedia	_CMVideoFormatDescriptionGetPresentationDimensions	x	-	-	-	-
-CoreMedia	_kCMFormatDescriptionExtension_Depth	x	-	-	-	-
-CoreMedia	_kCMTimeInvalid	x	-	-	-	-
-CoreMedia	_kCMTimeNegativeInfinity	x	-	-	-	-
-CoreMedia	_kCMTimePositiveInfinity	x	-	-	-	-
-CoreMedia	_kCMTimeZero	x	-	-	-	-
-CoreServices	_CloseComponent	-	-	-	x	x
-CoreServices	_DisposePtr	-	-	-	x	-
-CoreServices	_FSCloseFork	-	-	-	x	-
-CoreServices	_FSCloseIterator	-	-	-	x	-
-CoreServices	_FSEjectVolumeSync	-	-	-	x	-
-CoreServices	_FSGetCatalogInfoBulk	-	-	-	x	-
-CoreServices	_FSGetDataForkName	-	-	-	x	-
-CoreServices	_FSGetForkPosition	-	-	-	x	-
-CoreServices	_FSGetForkSize	-	-	-	x	-
-CoreServices	_FSGetVolumeInfo	-	-	-	x	-
-CoreServices	_FSOpenFork	-	-	-	x	-
-CoreServices	_FSOpenIterator	-	-	-	x	-
-CoreServices	_FSReadFork	-	-	-	x	-
-CoreServices	_FSSetForkPosition	-	-	-	x	-
-CoreServices	_FindNextComponent	-	-	-	x	x
-CoreServices	_Gestalt	x	-	-	x	-
-CoreServices	_GetComponentInfo	-	-	-	x	-
-CoreServices	_GetMacOSStatusCommentString	-	-	-	-	x
-CoreServices	_GetMacOSStatusErrorString	-	-	-	-	x
-CoreServices	_NewPtr	-	-	-	x	-
-CoreServices	_NewPtrClear	-	-	-	x	-
-CoreServices	_OpenAComponent	-	-	-	x	x
-CoreServices	_PBMakeFSRefUnicodeSync	-	-	-	x	-
-CoreServices	_UCKeyTranslate	x	-	x	x	x
-CoreServices	_UpdateSystemActivity	x	-	x	x	x
-CoreServices	_exp2	x	-	-	-	-
-CoreServices	_kUTTypeFileURL	-	-	x	-	x
-CoreServices	_kUTTypeJPEG	-	x	-	-	-
-CoreServices	_kUTTypePNG	-	x	-	-	-
-CoreServices	_modff	x	-	-	-	-
-CoreVideo	_CVBufferRelease	x	-	-	-	-
-CoreVideo	_CVDisplayLinkCreateWithActiveCGDisplays	x	-	-	-	-
-CoreVideo	_CVDisplayLinkCreateWithCGDisplay	x	-	x	-	x
-CoreVideo	_CVDisplayLinkGetActualOutputVideoRefreshPeriod	x	-	-	-	-
-CoreVideo	_CVDisplayLinkGetNominalOutputVideoRefreshPeriod	x	-	x	-	x
-CoreVideo	_CVDisplayLinkRelease	x	-	x	-	x
-CoreVideo	_CVDisplayLinkSetCurrentCGDisplay	x	-	-	-	-
-CoreVideo	_CVDisplayLinkSetOutputCallback	x	-	-	-	-
-CoreVideo	_CVDisplayLinkStart	x	-	-	-	-
-CoreVideo	_CVDisplayLinkStop	x	-	-	-	-
-CoreVideo	_CVMetalTextureCacheCreate	x	-	-	-	-
-CoreVideo	_CVMetalTextureCacheCreateTextureFromImage	x	-	-	-	-
-CoreVideo	_CVMetalTextureCacheFlush	x	-	-	-	-
-CoreVideo	_CVMetalTextureGetTexture	x	-	-	-	-
-CoreVideo	_CVOpenGLTextureCacheCreate	x	-	-	-	-
-CoreVideo	_CVOpenGLTextureCacheCreateTextureFromImage	x	-	-	-	-
-CoreVideo	_CVOpenGLTextureCacheFlush	x	-	-	-	-
-CoreVideo	_CVOpenGLTextureCacheRelease	x	-	-	-	-
-CoreVideo	_CVOpenGLTextureGetName	x	-	-	-	-
-CoreVideo	_CVOpenGLTextureGetTarget	x	-	-	-	-
-CoreVideo	_CVPixelBufferGetBaseAddress	x	-	-	-	-
-CoreVideo	_CVPixelBufferGetBytesPerRow	x	-	-	-	-
-CoreVideo	_CVPixelBufferGetHeight	x	-	-	-	-
-CoreVideo	_CVPixelBufferGetWidth	x	-	-	-	-
-CoreVideo	_CVPixelBufferLockBaseAddress	x	-	-	-	-
-CoreVideo	_CVPixelBufferUnlockBaseAddress	x	-	-	-	-
-CoreVideo	_kCVImageBufferPixelAspectRatioHorizontalSpacingKey	x	-	-	-	-
-CoreVideo	_kCVImageBufferPixelAspectRatioKey	x	-	-	-	-
-CoreVideo	_kCVImageBufferPixelAspectRatioVerticalSpacingKey	x	-	-	-	-
-CoreVideo	_kCVPixelBufferIOSurfacePropertiesKey	x	-	-	-	-
-CoreVideo	_kCVPixelBufferMetalCompatibilityKey	x	-	-	-	-
-CoreVideo	_kCVPixelBufferOpenGLCompatibilityKey	x	-	-	-	-
-CoreVideo	_kCVPixelBufferPixelFormatTypeKey	x	-	-	-	-
-ForceFeedback	_FFCreateDevice	-	-	x	-	-
-ForceFeedback	_FFDeviceCreateEffect	-	-	x	-	-
-ForceFeedback	_FFDeviceGetForceFeedbackCapabilities	-	-	x	-	-
-ForceFeedback	_FFDeviceGetForceFeedbackProperty	-	-	x	-	-
-ForceFeedback	_FFDeviceReleaseEffect	-	-	x	-	-
-ForceFeedback	_FFDeviceSendForceFeedbackCommand	-	-	x	-	-
-ForceFeedback	_FFDeviceSetForceFeedbackProperty	-	-	x	-	-
-ForceFeedback	_FFEffectGetEffectStatus	-	-	x	-	-
-ForceFeedback	_FFEffectSetParameters	-	-	x	-	-
-ForceFeedback	_FFEffectStart	-	-	x	-	-
-ForceFeedback	_FFEffectStop	-	-	x	-	-
-ForceFeedback	_FFIsForceFeedback	-	-	x	-	x
-ForceFeedback	_FFReleaseDevice	-	-	x	-	-
-Foundation	_NSAllocateMemoryPages	-	-	-	x	-
-Foundation	_NSClassFromString	x	x	x	-	-
-Foundation	_NSDeallocateMemoryPages	-	-	-	x	-
-Foundation	_NSFilePosixPermissions	x	-	-	-	-
-Foundation	_NSHomeDirectory	x	-	-	-	-
-Foundation	_NSKeyValueChangeNewKey	x	-	-	-	-
-Foundation	_NSLocalizedDescriptionKey	x	-	-	-	-
-Foundation	_NSLog	x	-	x	x	x
-Foundation	_NSMachErrorDomain	x	-	-	-	-
-Foundation	_NSMouseInRect	-	-	x	-	-
-Foundation	_NSPOSIXErrorDomain	x	-	-	-	-
-Foundation	_NSPointInRect	-	-	-	x	x
-Foundation	_NSSearchPathForDirectoriesInDomains	x	-	x	-	-
-Foundation	_NSSetUncaughtExceptionHandler	x	-	-	-	-
-Foundation	_NSStringFromSelector	x	-	-	-	-
-Foundation	_NSTemporaryDirectory	x	-	-	-	-
-Foundation	_NSURLErrorFailingURLPeerTrustErrorKey	x	-	-	-	-
-Foundation	_NSURLErrorFailingURLStringErrorKey	x	-	-	-	-
-Foundation	_NSUnderlyingErrorKey	x	-	-	-	-
-Foundation	_NSUserName	x	-	-	-	-
-Foundation	_NSZeroPoint	-	-	x	-	x
-Foundation	_NSZeroRect	x	-	-	-	-
-Foundation	_OBJC_CLASS_$_NSAssertionHandler	x	-	-	x	-
-Foundation	_OBJC_CLASS_$_NSAttributedString	-	-	x	-	x
-Foundation	_OBJC_CLASS_$_NSAutoreleasePool	x	-	x	x	x
-Foundation	_OBJC_CLASS_$_NSBundle	x	x	x	x	x
-Foundation	_OBJC_CLASS_$_NSError	x	-	-	-	-
-Foundation	_OBJC_CLASS_$_NSFileHandle	x	-	-	-	-
-Foundation	_OBJC_CLASS_$_NSFileManager	x	x	x	-	x
-Foundation	_OBJC_CLASS_$_NSNotificationCenter	x	x	x	x	x
-Foundation	_OBJC_CLASS_$_NSNumber	x	x	x	-	x
-Foundation	_OBJC_CLASS_$_NSNumberFormatter	-	x	-	-	-
-Foundation	_OBJC_CLASS_$_NSOperationQueue	x	-	-	-	-
-Foundation	_OBJC_CLASS_$_NSPipe	x	-	-	-	-
-Foundation	_OBJC_CLASS_$_NSProcessInfo	x	x	x	x	x
-Foundation	_OBJC_CLASS_$_NSPropertyListSerialization	-	x	-	-	-
-Foundation	_OBJC_CLASS_$_NSScanner	x	-	-	-	-
-Foundation	_OBJC_CLASS_$_NSSortDescriptor	-	x	-	-	-
-Foundation	_OBJC_CLASS_$_NSString	x	x	x	x	x
-Foundation	_OBJC_CLASS_$_NSTask	x	-	-	-	-
-Foundation	_OBJC_CLASS_$_NSThread	x	x	-	-	x
-Foundation	_OBJC_METACLASS_$_NSThread	x	-	-	-	-
-GameController	_GCControllerDidConnectNotification	x	x	-	-	-
-GameController	_GCControllerDidDisconnectNotification	x	x	-	-	-
-GameController	_GCHapticsLocalityAll	w	-	-	-	-
-GameController	_GCHapticsLocalityDefault	w	-	-	-	-
-GameController	_GCHapticsLocalityHandles	w	-	-	-	-
-GameController	_GCHapticsLocalityLeftHandle	w	-	-	-	-
-GameController	_GCHapticsLocalityLeftTrigger	w	-	-	-	-
-GameController	_GCHapticsLocalityRightHandle	w	-	-	-	-
-GameController	_GCHapticsLocalityRightTrigger	w	-	-	-	-
-GameController	_GCHapticsLocalityTriggers	w	-	-	-	-
-GameController	_GCInputButtonA	w	-	-	-	-
-GameController	_GCInputButtonB	w	-	-	-	-
-GameController	_GCInputButtonHome	w	-	-	-	-
-GameController	_GCInputButtonMenu	w	-	-	-	-
-GameController	_GCInputButtonOptions	w	-	-	-	-
-GameController	_GCInputButtonX	w	-	-	-	-
-GameController	_GCInputButtonY	w	-	-	-	-
-GameController	_GCInputDirectionPad	w	-	-	-	-
-GameController	_GCInputDirectionalCardinalDpad	w	-	-	-	-
-GameController	_GCInputDirectionalCenterButton	w	-	-	-	-
-GameController	_GCInputDirectionalDpad	w	-	-	-	-
-GameController	_GCInputDirectionalTouchSurfaceButton	w	-	-	-	-
-GameController	_GCInputDualShockTouchpadButton	w	-	-	-	-
-GameController	_GCInputDualShockTouchpadOne	w	-	-	-	-
-GameController	_GCInputDualShockTouchpadTwo	w	-	-	-	-
-GameController	_GCInputLeftShoulder	w	-	-	-	-
-GameController	_GCInputLeftThumbstick	w	-	-	-	-
-GameController	_GCInputLeftThumbstickButton	w	-	-	-	-
-GameController	_GCInputLeftTrigger	w	-	-	-	-
-GameController	_GCInputMicroGamepadButtonA	w	-	-	-	-
-GameController	_GCInputMicroGamepadButtonMenu	w	-	-	-	-
-GameController	_GCInputMicroGamepadButtonX	w	-	-	-	-
-GameController	_GCInputMicroGamepadDpad	w	-	-	-	-
-GameController	_GCInputRightShoulder	w	-	-	-	-
-GameController	_GCInputRightThumbstick	w	-	-	-	-
-GameController	_GCInputRightThumbstickButton	w	-	-	-	-
-GameController	_GCInputRightTrigger	w	-	-	-	-
-GameController	_GCInputXboxPaddleFour	w	-	-	-	-
-GameController	_GCInputXboxPaddleOne	w	-	-	-	-
-GameController	_GCInputXboxPaddleThree	w	-	-	-	-
-GameController	_GCInputXboxPaddleTwo	w	-	-	-	-
-GameController	_OBJC_CLASS_$_GCColor	w	-	-	-	-
-GameController	_OBJC_CLASS_$_GCController	x	x	-	-	-
-GameController	_OBJC_CLASS_$_GCDualSenseGamepad	w	-	-	-	-
-GameController	_OBJC_CLASS_$_GCDualShockGamepad	w	-	-	-	-
-GameController	_OBJC_CLASS_$_GCEventViewController	-	x	-	-	-
-GameController	_OBJC_CLASS_$_GCXboxGamepad	w	-	-	-	-
-GameController	_OBJC_METACLASS_$_GCEventViewController	-	x	-	-	-
-IOKit	_IOAllowPowerChange	x	-	-	x	-
-IOKit	_IOBSDNameMatching	x	-	-	-	-
-IOKit	_IOCancelPowerChange	x	-	-	-	-
-IOKit	_IOCreatePlugInInterfaceForService	-	-	-	x	-
-IOKit	_IODispatchCalloutFromMessage	-	-	x	-	-
-IOKit	_IODisplayCreateInfoDictionary	x	-	x	-	x
-IOKit	_IOHIDDeviceClose	-	-	x	-	-
-IOKit	_IOHIDDeviceCopyMatchingElements	x	-	x	-	x
-IOKit	_IOHIDDeviceGetProperty	x	-	x	-	x
-IOKit	_IOHIDDeviceGetReport	-	-	x	-	-
-IOKit	_IOHIDDeviceGetService	-	-	x	-	x
-IOKit	_IOHIDDeviceGetValue	-	-	x	-	x
-IOKit	_IOHIDDeviceOpen	-	-	x	-	-
-IOKit	_IOHIDDeviceRegisterInputReportCallback	x	-	x	-	-
-IOKit	_IOHIDDeviceRegisterRemovalCallback	-	-	x	-	x
-IOKit	_IOHIDDeviceScheduleWithRunLoop	-	-	x	-	x
-IOKit	_IOHIDDeviceSetProperty	x	-	-	-	-
-IOKit	_IOHIDDeviceSetReport	x	-	x	-	-
-IOKit	_IOHIDDeviceUnscheduleFromRunLoop	x	-	x	-	x
-IOKit	_IOHIDElementGetChildren	-	-	x	-	x
-IOKit	_IOHIDElementGetCookie	-	-	x	-	x
-IOKit	_IOHIDElementGetDevice	x	-	-	-	-
-IOKit	_IOHIDElementGetLogicalMax	x	-	x	-	x
-IOKit	_IOHIDElementGetLogicalMin	x	-	x	-	x
-IOKit	_IOHIDElementGetType	x	-	x	-	x
-IOKit	_IOHIDElementGetTypeID	-	-	x	-	x
-IOKit	_IOHIDElementGetUsage	x	-	x	-	x
-IOKit	_IOHIDElementGetUsagePage	x	-	x	-	x
-IOKit	_IOHIDManagerClose	x	-	x	-	x
-IOKit	_IOHIDManagerCopyDevices	x	-	x	-	-
-IOKit	_IOHIDManagerCreate	x	-	x	-	x
-IOKit	_IOHIDManagerOpen	x	-	x	-	x
-IOKit	_IOHIDManagerRegisterDeviceMatchingCallback	x	-	x	-	x
-IOKit	_IOHIDManagerRegisterDeviceRemovalCallback	x	-	-	-	-
-IOKit	_IOHIDManagerScheduleWithRunLoop	x	-	x	-	x
-IOKit	_IOHIDManagerSetDeviceMatching	-	-	x	-	-
-IOKit	_IOHIDManagerSetDeviceMatchingMultiple	x	-	x	-	x
-IOKit	_IOHIDManagerUnscheduleFromRunLoop	x	-	x	-	x
-IOKit	_IOHIDQueueAddElement	x	-	-	-	-
-IOKit	_IOHIDQueueContainsElement	x	-	-	-	-
-IOKit	_IOHIDQueueCopyNextValueWithTimeout	x	-	-	-	-
-IOKit	_IOHIDQueueCreate	x	-	-	-	-
-IOKit	_IOHIDQueueStart	x	-	-	-	-
-IOKit	_IOHIDQueueStop	x	-	-	-	-
-IOKit	_IOHIDValueGetElement	x	-	-	-	-
-IOKit	_IOHIDValueGetIntegerValue	x	-	x	-	x
-IOKit	_IOHIDValueGetLength	x	-	-	-	-
-IOKit	_IOIteratorIsValid	-	-	x	-	x
-IOKit	_IOIteratorNext	x	-	x	x	x
-IOKit	_IOMasterPort	x	-	-	x	-
-IOKit	_IONotificationPortCreate	-	-	x	-	-
-IOKit	_IONotificationPortDestroy	-	-	x	-	-
-IOKit	_IONotificationPortGetMachPort	-	-	x	-	-
-IOKit	_IONotificationPortGetRunLoopSource	x	-	-	x	-
-IOKit	_IOObjectIsEqualTo	-	-	x	-	x
-IOKit	_IOObjectRelease	x	-	x	x	x
-IOKit	_IOObjectRetain	-	-	x	-	x
-IOKit	_IOPMAssertionCreateWithDescription	-	-	w	-	x
-IOKit	_IOPMAssertionRelease	-	-	w	-	x
-IOKit	_IOPSCopyPowerSourcesInfo	x	-	x	-	-
-IOKit	_IOPSCopyPowerSourcesList	x	-	x	-	-
-IOKit	_IOPSGetPowerSourceDescription	-	-	x	-	-
-IOKit	_IORegisterForSystemPower	x	-	-	x	-
-IOKit	_IORegistryEntryCreateCFProperties	x	-	x	x	x
-IOKit	_IORegistryEntryCreateCFProperty	x	-	-	-	-
-IOKit	_IORegistryEntryCreateIterator	x	-	-	-	-
-IOKit	_IORegistryEntryFromPath	x	-	-	-	-
-IOKit	_IORegistryEntryGetParentEntry	x	-	x	x	x
-IOKit	_IORegistryEntrySearchCFProperty	x	-	-	-	-
-IOKit	_IOServiceAddMatchingNotification	-	-	x	-	-
-IOKit	_IOServiceGetMatchingService	x	-	-	-	-
-IOKit	_IOServiceGetMatchingServices	x	-	x	x	x
-IOKit	_IOServiceMatching	x	-	x	x	x
-IOKit	_kIOMasterPortDefault	x	-	x	-	x
-IOSurface	_IOSurfaceCreate	x	-	-	-	-
-IOSurface	_kIOSurfaceBytesPerElement	x	-	-	-	-
-IOSurface	_kIOSurfaceHeight	x	-	-	-	-
-IOSurface	_kIOSurfaceIsGlobal	x	-	-	-	-
-IOSurface	_kIOSurfaceWidth	x	-	-	-	-
-ImageIO	_CGImageDestinationAddImage	-	x	-	-	-
-ImageIO	_CGImageDestinationCreateWithDataConsumer	-	x	-	-	-
-ImageIO	_CGImageDestinationFinalize	-	x	-	-	-
-MediaToolbox	_MTAudioProcessingTapCreate	x	-	-	-	-
-MediaToolbox	_MTAudioProcessingTapGetSourceAudio	x	-	-	-	-
-MediaToolbox	_MTAudioProcessingTapGetStorage	x	-	-	-	-
-Metal	_MTLCopyAllDevices	-	x	-	-	-
-Metal	_MTLCreateSystemDefaultDevice	-	x	w	-	-
-Metal	_OBJC_CLASS_$_MTLDepthStencilDescriptor	-	x	-	-	-
-Metal	_OBJC_CLASS_$_MTLRenderPassDescriptor	-	x	w	-	-
-Metal	_OBJC_CLASS_$_MTLRenderPipelineDescriptor	-	x	w	-	-
-Metal	_OBJC_CLASS_$_MTLSamplerDescriptor	-	x	w	-	-
-Metal	_OBJC_CLASS_$_MTLStencilDescriptor	-	x	-	-	-
-Metal	_OBJC_CLASS_$_MTLTextureDescriptor	-	x	w	-	-
-Metal	_OBJC_CLASS_$_MTLVertexDescriptor	-	x	-	-	-
-MetalKit	_OBJC_CLASS_$_MTKView	-	x	-	-	-
-MetalKit	_OBJC_METACLASS_$_MTKView	-	x	-	-	-
-OpenGL	_CGLChoosePixelFormat	x	x	-	-	-
-OpenGL	_CGLCreateContext	x	x	-	-	-
-OpenGL	_CGLDescribeRenderer	x	-	-	-	-
-OpenGL	_CGLDestroyContext	x	-	-	-	-
-OpenGL	_CGLDestroyPixelFormat	x	-	-	-	-
-OpenGL	_CGLDestroyRendererInfo	x	-	-	-	-
-OpenGL	_CGLEnable	x	-	-	-	-
-OpenGL	_CGLErrorString	x	x	-	-	-
-OpenGL	_CGLFlushDrawable	x	-	-	-	-
-OpenGL	_CGLGetCurrentContext	x	x	-	-	-
-OpenGL	_CGLGetPixelFormat	x	-	-	-	-
-OpenGL	_CGLQueryRendererInfo	x	-	-	-	-
-OpenGL	_CGLReleaseContext	x	x	-	-	-
-OpenGL	_CGLReleasePixelFormat	-	x	-	-	-
-OpenGL	_CGLRetainContext	-	x	-	-	-
-OpenGL	_CGLSetCurrentContext	x	x	-	-	-
-OpenGL	_CGLSetParameter	x	-	-	x	-
-OpenGL	_glActiveTexture	-	x	-	-	x
-OpenGL	_glAttachShader	-	x	-	-	x
-OpenGL	_glBegin	-	-	-	x	-
-OpenGL	_glBindAttribLocation	-	-	-	-	x
-OpenGL	_glBindBuffer	-	x	-	-	-
-OpenGL	_glBindFramebuffer	-	x	-	-	x
-OpenGL	_glBindRenderbuffer	-	x	-	-	-
-OpenGL	_glBindTexture	-	x	x	x	x
-OpenGL	_glBindVertexArray	-	x	-	-	-
-OpenGL	_glBlendEquationSeparate	-	x	-	-	-
-OpenGL	_glBlendFunc	-	-	x	-	x
-OpenGL	_glBlendFuncSeparate	-	x	-	-	-
-OpenGL	_glBufferData	-	x	-	-	-
-OpenGL	_glBufferSubData	-	x	-	-	-
-OpenGL	_glCallList	-	-	-	x	-
-OpenGL	_glCheckFramebufferStatus	-	x	-	-	-
-OpenGL	_glClear	-	x	x	x	x
-OpenGL	_glClearColor	-	x	x	x	-
-OpenGL	_glClearDepth	-	-	-	-	x
-OpenGL	_glClearDepthf	-	x	-	-	-
-OpenGL	_glClearStencil	-	x	-	-	-
-OpenGL	_glClientActiveTexture	-	-	-	-	x
-OpenGL	_glClientWaitSync	x	-	-	-	-
-OpenGL	_glColorMask	-	x	x	-	x
-OpenGL	_glColorPointer	-	-	-	-	x
-OpenGL	_glCompileShader	-	x	-	-	x
-OpenGL	_glCompressedTexImage2D	-	x	-	-	x
-OpenGL	_glCreateProgram	-	x	-	-	x
-OpenGL	_glCreateShader	-	x	-	-	x
-OpenGL	_glCullFace	-	x	x	-	x
-OpenGL	_glDeleteBuffers	-	x	-	-	-
-OpenGL	_glDeleteFramebuffers	-	x	-	-	-
-OpenGL	_glDeleteLists	-	-	-	x	-
-OpenGL	_glDeleteProgram	-	x	-	-	-
-OpenGL	_glDeleteRenderbuffers	-	x	-	-	-
-OpenGL	_glDeleteShader	-	x	-	-	x
-OpenGL	_glDeleteSync	x	-	-	-	-
-OpenGL	_glDeleteTextures	-	x	x	x	x
-OpenGL	_glDeleteVertexArrays	-	x	-	-	-
-OpenGL	_glDepthFunc	-	x	x	-	x
-OpenGL	_glDepthMask	-	x	x	-	x
-OpenGL	_glDisable	-	x	x	x	x
-OpenGL	_glDrawArrays	-	x	-	-	x
-OpenGL	_glDrawElements	-	x	-	-	-
-OpenGL	_glEnable	-	x	x	x	x
-OpenGL	_glEnableClientState	-	-	-	-	x
-OpenGL	_glEnableVertexAttribArray	-	x	-	-	x
-OpenGL	_glEnd	-	-	-	x	-
-OpenGL	_glEndList	-	-	-	x	-
-OpenGL	_glFenceSync	x	-	-	-	-
-OpenGL	_glFinish	-	-	-	-	x
-OpenGL	_glFlush	x	-	-	-	-
-OpenGL	_glFramebufferRenderbuffer	-	x	-	-	-
-OpenGL	_glFramebufferTexture2D	-	x	-	-	x
-OpenGL	_glFrontFace	-	x	-	-	-
-OpenGL	_glGenBuffers	-	x	-	-	-
-OpenGL	_glGenFramebuffers	-	x	-	-	x
-OpenGL	_glGenLists	-	-	-	x	-
-OpenGL	_glGenRenderbuffers	-	x	-	-	-
-OpenGL	_glGenTextures	-	x	x	x	x
-OpenGL	_glGenVertexArrays	-	x	-	-	-
-OpenGL	_glGenerateMipmap	-	x	-	-	-
-OpenGL	_glGetActiveAttrib	-	x	-	-	-
-OpenGL	_glGetActiveUniform	-	x	-	-	-
-OpenGL	_glGetAttribLocation	-	x	-	-	-
-OpenGL	_glGetError	-	x	x	-	-
-OpenGL	_glGetIntegerv	-	x	x	x	x
-OpenGL	_glGetProgramiv	-	x	-	-	-
-OpenGL	_glGetShaderiv	-	x	-	-	-
-OpenGL	_glGetString	-	x	x	x	x
-OpenGL	_glGetStringi	-	x	-	-	-
-OpenGL	_glGetTexImage	-	x	-	-	-
-OpenGL	_glGetTexLevelParameteriv	-	x	-	-	-
-OpenGL	_glGetUniformLocation	-	x	-	-	x
-OpenGL	_glIsList	-	-	-	x	-
-OpenGL	_glLinkProgram	-	x	-	-	x
-OpenGL	_glLoadIdentity	-	-	-	x	x
-OpenGL	_glLoadMatrixf	-	-	-	-	x
-OpenGL	_glMatrixMode	-	-	-	x	x
-OpenGL	_glNewList	-	-	-	x	-
-OpenGL	_glPixelStorei	-	x	x	-	x
-OpenGL	_glPolygonMode	-	-	x	-	-
-OpenGL	_glReadPixels	-	-	-	-	x
-OpenGL	_glRenderbufferStorage	-	x	-	-	-
-OpenGL	_glScalef	-	-	-	-	x
-OpenGL	_glScissor	-	x	-	-	x
-OpenGL	_glShadeModel	-	-	-	x	-
-OpenGL	_glShaderSource	-	x	-	-	x
-OpenGL	_glStencilFuncSeparate	-	x	-	-	-
-OpenGL	_glStencilMask	-	-	-	-	x
-OpenGL	_glStencilOpSeparate	-	x	-	-	-
-OpenGL	_glTexCoord2f	-	-	-	x	-
-OpenGL	_glTexCoordPointer	-	-	-	-	x
-OpenGL	_glTexEnvf	-	-	-	-	x
-OpenGL	_glTexEnvi	-	-	-	-	x
-OpenGL	_glTexImage2D	-	x	x	x	x
-OpenGL	_glTexParameterf	-	x	-	-	-
-OpenGL	_glTexParameteri	-	x	x	x	x
-OpenGL	_glTexSubImage2D	-	-	x	x	x
-OpenGL	_glUniform1f	-	-	-	-	x
-OpenGL	_glUniform1fv	-	x	-	-	-
-OpenGL	_glUniform1i	-	x	-	-	x
-OpenGL	_glUniform1iv	-	x	-	-	-
-OpenGL	_glUniform2fv	-	x	-	-	x
-OpenGL	_glUniform2iv	-	x	-	-	-
-OpenGL	_glUniform3fv	-	x	-	-	-
-OpenGL	_glUniform3iv	-	x	-	-	-
-OpenGL	_glUniform4fv	-	x	-	-	x
-OpenGL	_glUniform4iv	-	x	-	-	-
-OpenGL	_glUniformMatrix3fv	-	x	-	-	-
-OpenGL	_glUniformMatrix4fv	-	x	-	-	-
-OpenGL	_glUseProgram	-	x	-	-	x
-OpenGL	_glVertex2f	-	-	-	x	-
-OpenGL	_glVertexAttrib4f	-	x	-	-	-
-OpenGL	_glVertexAttribPointer	-	x	-	-	x
-OpenGL	_glVertexPointer	-	-	-	-	x
-OpenGL	_glViewport	-	x	x	x	x
-OpenGL	_gluErrorString	-	-	x	-	-
-QuartzCore	_CATransform3DMakeScale	-	x	-	-	-
-QuartzCore	_OBJC_CLASS_$_CAMetalLayer	x	-	-	-	-
-QuartzCore	_OBJC_CLASS_$_CAOpenGLLayer	-	x	-	-	-
-QuartzCore	_OBJC_CLASS_$_CATransaction	-	x	-	-	-
-QuartzCore	_OBJC_METACLASS_$_CAOpenGLLayer	-	x	-	-	-
-QuartzCore	_kCAFilterNearest	x	-	-	-	-
-Security	_SSLClose	x	-	-	-	-
-Security	_SSLCopyPeerTrust	x	-	-	-	-
-Security	_SSLCreateContext	x	-	-	-	-
-Security	_SSLGetBufferedReadSize	x	-	-	-	-
-Security	_SSLGetNegotiatedCipher	x	-	-	-	-
-Security	_SSLGetNegotiatedProtocolVersion	x	-	-	-	-
-Security	_SSLGetNumberSupportedCiphers	x	-	-	-	-
-Security	_SSLGetSessionState	x	-	-	-	-
-Security	_SSLGetSupportedCiphers	x	-	-	-	-
-Security	_SSLHandshake	x	-	-	-	-
-Security	_SSLRead	x	-	-	-	-
-Security	_SSLSetCertificate	x	-	-	-	-
-Security	_SSLSetConnection	x	-	-	-	-
-Security	_SSLSetEnabledCiphers	x	-	-	-	-
-Security	_SSLSetIOFuncs	x	-	-	-	-
-Security	_SSLSetPeerDomainName	x	-	-	-	-
-Security	_SSLSetPeerID	x	-	-	-	-
-Security	_SSLSetProtocolVersionMax	x	-	-	-	-
-Security	_SSLSetProtocolVersionMin	x	-	-	-	-
-Security	_SSLSetSessionOption	x	-	-	-	-
-Security	_SSLWrite	x	-	-	-	-
-Security	_SecCertificateCopyCommonName	x	-	-	-	-
-Security	_SecCertificateCopyData	x	-	-	-	-
-Security	_SecCertificateCopyLongDescription	x	-	-	-	-
-Security	_SecCertificateCopyValues	x	-	-	-	-
-Security	_SecCertificateCreateWithData	x	-	-	-	-
-Security	_SecCertificateGetData	x	-	-	-	-
-Security	_SecCertificateGetTypeID	x	-	-	-	-
-Security	_SecIdentityCopyCertificate	x	-	-	-	-
-Security	_SecIdentityCreateWithCertificate	x	-	-	-	-
-Security	_SecItemAdd	x	-	-	-	-
-Security	_SecItemCopyMatching	x	-	-	-	-
-Security	_SecItemDelete	x	-	-	-	-
-Security	_SecItemExport	x	-	-	-	-
-Security	_SecItemImport	x	-	-	-	-
-Security	_SecKeyCopyAttributes	x	-	-	-	-
-Security	_SecKeyCopyExternalRepresentation	x	-	-	-	-
-Security	_SecKeychainItemCopyContent	x	-	-	-	-
-Security	_SecKeychainItemFreeContent	x	-	-	-	-
-Security	_SecKeychainOpen	x	-	-	-	-
-Security	_SecKeychainSearchCopyNext	x	-	-	-	-
-Security	_SecKeychainSearchCreateFromAttributes	x	-	-	-	-
-Security	_SecPolicyCopyProperties	x	-	-	-	-
-Security	_SecPolicyCreateBasicX509	x	-	-	-	-
-Security	_SecPolicyCreateSSL	x	-	-	-	-
-Security	_SecTrustCopyPublicKey	x	-	-	-	-
-Security	_SecTrustCreateWithCertificates	x	-	-	-	-
-Security	_SecTrustEvaluate	x	-	-	-	-
-Security	_SecTrustEvaluateWithError	w	-	-	-	-
-Security	_SecTrustGetCertificateAtIndex	x	-	-	-	-
-Security	_SecTrustGetCertificateCount	x	-	-	-	-
-Security	_SecTrustGetTrustResult	x	-	-	-	-
-Security	_SecTrustSetAnchorCertificates	x	-	-	-	-
-Security	_SecTrustSetAnchorCertificatesOnly	x	-	-	-	-
-Security	_SecTrustSettingsCopyCertificates	x	-	-	-	-
-Security	_SecTrustSettingsCopyTrustSettings	x	-	-	-	-
-Security	_kSecAttrAccount	x	-	-	-	-
-Security	_kSecAttrDescription	x	-	-	-	-
-Security	_kSecAttrKeySizeInBits	x	-	-	-	-
-Security	_kSecAttrKeyType	x	-	-	-	-
-Security	_kSecAttrKeyTypeECSECPrimeRandom	x	-	-	-	-
-Security	_kSecAttrKeyTypeRSA	x	-	-	-	-
-Security	_kSecAttrLabel	x	-	-	-	-
-Security	_kSecAttrService	x	-	-	-	-
-Security	_kSecAttrType	x	-	-	-	-
-Security	_kSecClass	x	-	-	-	-
-Security	_kSecClassGenericPassword	x	-	-	-	-
-Security	_kSecClassIdentity	x	-	-	-	-
-Security	_kSecImportItemIdentity	x	-	-	-	-
-Security	_kSecMatchLimit	x	-	-	-	-
-Security	_kSecMatchLimitAll	x	-	-	-	-
-Security	_kSecMatchLimitOne	x	-	-	-	-
-Security	_kSecMatchPolicy	x	-	-	-	-
-Security	_kSecOIDX509V1IssuerName	x	-	-	-	-
-Security	_kSecOIDX509V1SubjectName	x	-	-	-	-
-Security	_kSecPolicyAppleSSL	x	-	-	-	-
-Security	_kSecPolicyOid	x	-	-	-	-
-Security	_kSecPropertyKeyValue	x	-	-	-	-
-Security	_kSecReturnData	x	-	-	-	-
-Security	_kSecReturnRef	x	-	-	-	-
-Security	_kSecUseAuthenticationUI	x	-	-	-	-
-Security	_kSecUseAuthenticationUISkip	x	-	-	-	-
-Security	_kSecValueData	x	-	-	-	-
-SystemConfiguration	_SCDynamicStoreCopyComputerName	x	-	-	-	-
-SystemConfiguration	_SCDynamicStoreCopyProxies	x	-	-	-	-
-SystemConfiguration	_SCNetworkReachabilityCreateWithAddress	x	-	-	-	-
-SystemConfiguration	_SCNetworkReachabilityGetFlags	x	-	-	-	-
-libSystem	_CCCrypt	x	-	-	-	-
-libSystem	_CCRandomGenerateBytes	x	-	-	-	-
-libSystem	_CC_MD4	x	-	-	-	-
-libSystem	_CC_MD5	x	-	-	-	-
-libSystem	_CC_MD5_Final	x	-	-	-	-
-libSystem	_CC_MD5_Init	x	-	-	-	-
-libSystem	_CC_MD5_Update	x	-	-	-	-
-libSystem	_CC_SHA1	x	-	-	-	-
-libSystem	_CC_SHA1_Final	x	-	-	-	-
-libSystem	_CC_SHA1_Init	x	-	-	-	-
-libSystem	_CC_SHA1_Update	x	-	-	-	-
-libSystem	_CC_SHA256	x	-	-	-	-
-libSystem	_CC_SHA256_Final	x	-	-	-	-
-libSystem	_CC_SHA256_Init	x	-	-	-	-
-libSystem	_CC_SHA256_Update	x	-	-	-	-
-libSystem	_DNSServiceRefDeallocate	x	-	-	-	-
-libSystem	_DNSServiceRegister	x	-	-	-	-
-libSystem	_NDR_record	x	-	-	-	-
-libSystem	_OSAtomicAdd32Barrier	x	-	-	-	-
-libSystem	_OSAtomicAdd64	x	-	-	-	-
-libSystem	_OSAtomicAdd64Barrier	x	-	-	-	-
-libSystem	_OSAtomicCompareAndSwap32Barrier	x	-	x	-	x
-libSystem	_OSAtomicCompareAndSwap64	x	-	-	-	-
-libSystem	_OSAtomicCompareAndSwap64Barrier	-	-	x	-	-
-libSystem	_OSAtomicCompareAndSwapIntBarrier	x	-	-	-	-
-libSystem	_OSAtomicCompareAndSwapPtrBarrier	x	-	-	-	-
-libSystem	_OSAtomicDequeue	x	-	-	-	-
-libSystem	_OSAtomicEnqueue	x	-	-	-	-
-libSystem	_OSMemoryBarrier	x	-	-	-	-
-libSystem	_OSSpinLockLock	x	-	-	-	-
-libSystem	_OSSpinLockUnlock	x	-	-	-	-
-libSystem	__Block_copy	x	-	-	x	-
-libSystem	__Block_object_assign	x	x	x	-	-
-libSystem	__Block_object_dispose	x	x	x	-	-
-libSystem	__Block_release	x	-	-	-	-
-libSystem	__DefaultRuneLocale	x	x	x	x	x
-libSystem	__NSConcreteGlobalBlock	x	x	x	x	-
-libSystem	__NSConcreteStackBlock	x	x	x	-	-
-libSystem	__NSGetArgc	x	-	-	-	x
-libSystem	__NSGetArgv	x	-	-	-	x
-libSystem	__NSGetEnviron	x	-	-	-	-
-libSystem	__NSGetExecutablePath	x	-	-	-	-
-libSystem	__Unwind_Backtrace	x	-	-	-	-
-libSystem	__Unwind_GetIP	x	-	-	-	-
-libSystem	__Unwind_Resume	x	x	x	x	x
-libSystem	____chkstk_darwin	-	-	-	-	x
-libSystem	___assert_rtn	x	x	x	x	-
-libSystem	___bzero	x	x	x	x	x
-libSystem	___cxa_atexit	x	x	x	x	x
-libSystem	___darwin_check_fd_set_overflow	w	w	-	-	w
-libSystem	___divdc3	x	-	-	-	-
-libSystem	___divti3	-	x	-	-	-
-libSystem	___error	x	x	x	x	x
-libSystem	___exp10	x	x	-	-	-
-libSystem	___exp10f	x	x	-	-	x
-libSystem	___maskrune	x	x	x	x	x
-libSystem	___mb_cur_max	x	-	-	-	-
-libSystem	___memcpy_chk	x	x	-	x	x
-libSystem	___memmove_chk	x	-	-	-	x
-libSystem	___memset_chk	x	-	-	-	x
-libSystem	___muldc3	-	-	-	-	x
-libSystem	___sincos_stret	x	x	x	x	x
-libSystem	___sincosf_stret	x	x	-	-	x
-libSystem	___snprintf_chk	x	-	x	x	-
-libSystem	___sprintf_chk	x	x	x	-	x
-libSystem	___stack_chk_fail	x	x	x	x	x
-libSystem	___stack_chk_guard	x	x	x	x	x
-libSystem	___stderrp	x	x	x	x	x
-libSystem	___stdinp	x	x	x	-	x
-libSystem	___stdoutp	x	x	x	-	x
-libSystem	___strcat_chk	x	-	x	x	x
-libSystem	___strcpy_chk	x	-	x	x	x
-libSystem	___strlcpy_chk	-	-	-	x	-
-libSystem	___strncat_chk	x	-	x	-	x
-libSystem	___strncpy_chk	x	x	x	-	-
-libSystem	___tolower	x	x	x	x	x
-libSystem	___toupper	x	x	x	x	x
-libSystem	___udivmodti4	-	x	-	-	-
-libSystem	___udivti3	x	x	-	-	-
-libSystem	___vsnprintf_chk	-	-	x	x	-
-libSystem	___vsprintf_chk	-	-	x	-	-
-libSystem	__cpu_capabilities	-	-	-	x	-
-libSystem	__dispatch_main_q	x	x	-	-	-
-libSystem	__dispatch_source_type_timer	x	-	-	-	-
-libSystem	__dyld_get_image_header	x	-	-	-	-
-libSystem	__dyld_get_image_name	x	-	-	-	-
-libSystem	__dyld_image_count	x	-	-	-	-
-libSystem	__dyld_register_func_for_add_image	x	-	-	x	-
-libSystem	__dyld_register_func_for_remove_image	x	-	-	-	-
-libSystem	__exit	x	-	x	-	-
-libSystem	__longjmp	x	-	-	-	-
-libSystem	__setjmp	x	-	-	-	-
-libSystem	__tlv_atexit	-	-	-	-	x
-libSystem	__tlv_bootstrap	x	x	-	-	x
-libSystem	_abort	x	x	-	x	x
-libSystem	_accept	x	x	-	x	x
-libSystem	_access	x	-	-	x	-
-libSystem	_acos	x	x	x	-	x
-libSystem	_acosf	x	x	x	x	x
-libSystem	_alphasort$INODE64	-	-	-	-	x
-libSystem	_arc4random	x	-	-	-	-
-libSystem	_arc4random_uniform	-	x	-	-	-
-libSystem	_asctime	-	-	-	-	x
-libSystem	_asin	x	-	x	-	x
-libSystem	_asinf	x	x	x	-	x
-libSystem	_asl_log	x	-	-	-	-
-libSystem	_atan	x	-	x	x	x
-libSystem	_atan2	x	x	x	x	x
-libSystem	_atan2f	x	x	x	-	x
-libSystem	_atanf	x	-	x	-	x
-libSystem	_atexit	x	-	x	-	-
-libSystem	_atof	x	x	x	x	x
-libSystem	_atoi	x	x	x	x	x
-libSystem	_atol	x	-	-	-	x
-libSystem	_atoll	x	x	-	-	-
-libSystem	_backtrace	x	-	-	-	-
-libSystem	_backtrace_symbols	x	-	-	-	-
-libSystem	_basename	x	-	-	-	x
-libSystem	_bcopy	x	-	-	-	-
-libSystem	_bind	x	x	-	x	x
-libSystem	_bootstrap_look_up	x	-	-	-	x
-libSystem	_bootstrap_port	x	-	-	x	x
-libSystem	_bsearch	x	x	x	-	x
-libSystem	_bzero	x	-	-	-	-
-libSystem	_cabs	x	-	-	-	-
-libSystem	_calloc	x	x	x	x	x
-libSystem	_cbrtf	-	-	-	-	x
-libSystem	_ceil	x	-	x	x	-
-libSystem	_ceilf	x	-	x	-	-
-libSystem	_cfsetispeed	x	-	-	x	-
-libSystem	_cfsetospeed	x	-	-	x	-
-libSystem	_chdir	x	-	x	x	x
-libSystem	_chflags	x	-	-	-	-
-libSystem	_chmod	x	-	-	-	-
-libSystem	_clearerr	x	-	-	-	x
-libSystem	_clock	x	-	x	-	-
-libSystem	_clock_get_time	x	-	-	-	-
-libSystem	_clock_gettime	x	-	-	-	-
-libSystem	_clock_gettime_nsec_np	x	-	-	-	-
-libSystem	_clock_sleep	x	-	-	-	-
-libSystem	_close	x	x	-	x	x
-libSystem	_closedir	x	-	x	x	x
-libSystem	_closelog	x	-	-	-	-
-libSystem	_confstr	x	-	-	-	-
-libSystem	_connect	x	x	-	x	x
-libSystem	_connectx	x	-	-	-	-
-libSystem	_copyfile	-	-	-	-	x
-libSystem	_cos	x	x	x	x	x
-libSystem	_cosf	x	x	x	-	x
-libSystem	_cosh	x	-	-	-	x
-libSystem	_creat	x	-	-	-	-
-libSystem	_ctime	x	-	-	-	-
-libSystem	_difftime	x	-	-	-	-
-libSystem	_dirname	-	-	-	x	x
-libSystem	_dispatch_after	x	-	-	-	-
-libSystem	_dispatch_after_f	x	-	-	-	-
-libSystem	_dispatch_async	x	x	-	-	-
-libSystem	_dispatch_async_f	x	-	-	-	-
-libSystem	_dispatch_data_create	-	-	w	-	-
-libSystem	_dispatch_get_global_queue	x	-	x	-	-
-libSystem	_dispatch_once	x	x	-	-	-
-libSystem	_dispatch_once_f	w	w	w	-	-
-libSystem	_dispatch_queue_create	x	-	-	-	-
-libSystem	_dispatch_queue_create_with_target$V2	x	-	-	-	-
-libSystem	_dispatch_release	x	-	x	-	x
-libSystem	_dispatch_resume	x	-	-	-	-
-libSystem	_dispatch_semaphore_create	x	-	-	-	x
-libSystem	_dispatch_semaphore_signal	x	-	-	-	x
-libSystem	_dispatch_semaphore_wait	x	-	-	-	x
-libSystem	_dispatch_set_context	x	-	-	-	-
-libSystem	_dispatch_set_finalizer_f	x	-	-	-	-
-libSystem	_dispatch_source_cancel	x	-	-	-	-
-libSystem	_dispatch_source_create	x	-	-	-	-
-libSystem	_dispatch_source_set_event_handler	x	-	-	-	-
-libSystem	_dispatch_source_set_timer	x	-	-	-	-
-libSystem	_dispatch_sync_f	x	-	-	-	-
-libSystem	_dispatch_time	x	-	-	-	-
-libSystem	_div	x	-	-	-	-
-libSystem	_dladdr	x	-	-	-	-
-libSystem	_dlclose	x	x	x	x	x
-libSystem	_dlerror	x	-	x	x	x
-libSystem	_dlopen	x	x	x	x	x
-libSystem	_dlsym	x	x	x	x	x
-libSystem	_dup	x	-	-	-	-
-libSystem	_dup2	x	-	-	-	-
-libSystem	_endfsent	x	-	-	-	-
-libSystem	_endgrent	x	-	-	-	-
-libSystem	_endpwent	x	-	-	-	-
-libSystem	_endusershell	x	-	-	-	-
-libSystem	_environ	x	-	-	x	-
-libSystem	_exception_raise	x	-	-	-	-
-libSystem	_exception_raise_state	x	-	-	-	-
-libSystem	_exception_raise_state_identity	x	-	-	-	-
-libSystem	_execl	x	-	-	-	-
-libSystem	_execle	x	-	-	-	-
-libSystem	_execlp	-	-	-	x	-
-libSystem	_execv	x	-	-	-	-
-libSystem	_execve	x	-	-	-	-
-libSystem	_execvp	x	-	-	-	-
-libSystem	_exit	x	x	x	x	x
-libSystem	_exp	x	-	x	x	x
-libSystem	_exp2	x	-	-	x	-
-libSystem	_exp2f	x	x	x	-	x
-libSystem	_expf	x	x	x	-	x
-libSystem	_expm1	x	-	-	-	-
-libSystem	_fchmod	x	-	-	-	-
-libSystem	_fchmodat	x	-	-	-	-
-libSystem	_fclose	x	x	x	x	x
-libSystem	_fcntl	x	x	-	x	x
-libSystem	_fdopen	x	-	x	-	-
-libSystem	_feof	x	x	x	-	x
-libSystem	_ferror	x	-	x	x	x
-libSystem	_fflush	x	x	x	x	x
-libSystem	_fgetc	x	-	-	-	-
-libSystem	_fgetpos	x	-	-	-	-
-libSystem	_fgets	x	-	x	x	x
-libSystem	_fgetws	-	-	x	-	-
-libSystem	_fileno	x	x	-	x	x
-libSystem	_flock	x	-	-	-	-
-libSystem	_flockfile	x	-	-	-	-
-libSystem	_floor	x	x	x	x	-
-libSystem	_floorf	x	x	x	-	-
-libSystem	_fmaxl	-	x	-	-	-
-libSystem	_fmod	x	x	x	x	x
-libSystem	_fmodf	x	x	x	-	x
-libSystem	_fnmatch	x	-	-	-	x
-libSystem	_fopen	x	x	x	x	x
-libSystem	_fork	x	-	-	-	-
-libSystem	_fpathconf	x	-	-	-	-
-libSystem	_fprintf	x	x	x	x	x
-libSystem	_fputc	x	x	x	x	x
-libSystem	_fputs	x	-	-	x	x
-libSystem	_fputws	x	-	-	-	-
-libSystem	_fread	x	x	x	x	x
-libSystem	_free	x	x	x	x	x
-libSystem	_freeaddrinfo	x	x	-	-	x
-libSystem	_freeifaddrs	x	-	-	-	x
-libSystem	_freopen	x	-	-	-	x
-libSystem	_frexp	x	-	-	x	x
-libSystem	_fscanf	x	-	-	-	-
-libSystem	_fseek	x	x	x	x	x
-libSystem	_fseeko	x	x	-	x	x
-libSystem	_fsetpos	x	-	-	-	-
-libSystem	_fstat$INODE64	x	x	-	x	x
-libSystem	_fstatat$INODE64	x	-	-	-	-
-libSystem	_fstatvfs	x	-	-	-	-
-libSystem	_fsync	x	-	-	-	-
-libSystem	_ftell	x	x	x	x	x
-libSystem	_ftello	x	x	-	x	x
-libSystem	_ftruncate	x	-	-	x	x
-libSystem	_funlockfile	x	-	-	-	-
-libSystem	_futimens	w	-	-	-	-
-libSystem	_futimes	x	-	-	-	-
-libSystem	_fwrite	x	x	x	x	x
-libSystem	_gai_strerror	x	-	-	-	x
-libSystem	_get_end	x	-	-	-	-
-libSystem	_get_etext	x	-	-	-	-
-libSystem	_getaddrinfo	x	x	-	-	x
-libSystem	_getattrlistbulk	x	-	-	-	-
-libSystem	_getc	-	-	-	-	x
-libSystem	_getcontext	x	-	-	-	-
-libSystem	_getcwd	x	-	x	x	x
-libSystem	_getdomainname	x	-	-	-	-
-libSystem	_getdtablesize	x	-	-	-	-
-libSystem	_getegid	x	-	-	-	-
-libSystem	_getentropy	x	-	-	-	-
-libSystem	_getenv	x	x	x	x	x
-libSystem	_geteuid	x	-	-	-	-
-libSystem	_getfsent	x	-	-	-	-
-libSystem	_getfsfile	x	-	-	-	-
-libSystem	_getfsspec	x	-	-	-	-
-libSystem	_getfsstat$INODE64	x	-	-	-	-
-libSystem	_getgid	x	-	-	-	-
-libSystem	_getgrent	x	-	-	-	-
-libSystem	_getgrgid	x	-	-	-	-
-libSystem	_getgrgid_r	x	-	-	-	-
-libSystem	_getgrnam	x	-	-	-	-
-libSystem	_getgrnam_r	x	-	-	-	-
-libSystem	_gethostbyaddr	x	-	-	x	x
-libSystem	_gethostbyname	x	-	-	x	x
-libSystem	_gethostid	x	-	-	-	-
-libSystem	_gethostname	x	-	-	-	x
-libSystem	_getifaddrs	x	-	-	-	x
-libSystem	_getloadavg	x	-	-	-	-
-libSystem	_getlogin_r	x	-	-	-	-
-libSystem	_getnameinfo	x	-	-	-	x
-libSystem	_getpagesize	x	-	-	-	x
-libSystem	_getpeername	x	-	-	x	x
-libSystem	_getpid	x	-	-	-	x
-libSystem	_getpriority	x	-	-	-	-
-libSystem	_getprogname	x	-	-	-	-
-libSystem	_getprotobyname	x	-	-	-	-
-libSystem	_getpwent	x	-	-	-	-
-libSystem	_getpwnam	x	-	-	x	-
-libSystem	_getpwnam_r	x	-	-	-	-
-libSystem	_getpwuid	x	-	-	-	-
-libSystem	_getpwuid_r	x	-	-	-	-
-libSystem	_getrlimit	x	-	-	-	-
-libSystem	_getrusage	x	-	-	-	-
-libSystem	_getsectbynamefromheader_64	x	-	-	-	-
-libSystem	_getsockname	x	-	-	x	x
-libSystem	_getsockopt	x	x	-	-	x
-libSystem	_gettimeofday	x	x	x	x	x
-libSystem	_getuid	x	-	-	-	x
-libSystem	_gmtime	x	-	-	x	x
-libSystem	_gmtime_r	x	x	-	-	-
-libSystem	_h_errno	-	-	-	-	x
-libSystem	_herror	x	-	-	-	-
-libSystem	_host_get_clock_service	x	-	-	-	-
-libSystem	_host_info	x	-	-	-	-
-libSystem	_host_page_size	x	-	-	-	-
-libSystem	_host_statistics	x	-	-	-	-
-libSystem	_hstrerror	-	-	-	-	x
-libSystem	_hypot	-	-	-	-	x
-libSystem	_if_indextoname	x	-	-	-	-
-libSystem	_if_nametoindex	x	-	-	-	-
-libSystem	_in6addr_any	x	-	-	-	x
-libSystem	_in6addr_loopback	x	-	-	-	x
-libSystem	_inet_addr	x	-	-	x	-
-libSystem	_inet_aton	-	-	-	-	x
-libSystem	_inet_ntoa	x	-	-	x	x
-libSystem	_inet_ntop	x	-	-	-	x
-libSystem	_inet_pton	x	-	-	-	x
-libSystem	_initgroups	x	-	-	-	-
-libSystem	_ioctl	x	-	-	x	x
-libSystem	_isalpha	-	x	-	-	-
-libSystem	_isatty	x	-	-	-	-
-libSystem	_kevent	x	-	-	-	-
-libSystem	_kill	x	-	-	-	x
-libSystem	_kqueue	x	-	-	-	-
-libSystem	_launch_data_alloc	x	-	-	-	x
-libSystem	_launch_data_dict_insert	x	-	-	-	x
-libSystem	_launch_data_free	x	-	-	-	x
-libSystem	_launch_data_new_string	x	-	-	-	x
-libSystem	_launch_msg	x	-	-	-	x
-libSystem	_ldexp	x	x	x	x	x
-libSystem	_ldexpf	x	x	x	-	-
-libSystem	_link	x	-	-	-	-
-libSystem	_listen	x	x	-	x	x
-libSystem	_localeconv	x	-	-	-	x
-libSystem	_localtime	x	x	x	x	x
-libSystem	_localtime_r	x	x	-	-	-
-libSystem	_lockf	x	-	-	-	-
-libSystem	_log	x	x	x	x	x
-libSystem	_log10	x	-	x	-	x
-libSystem	_log10f	x	x	x	-	x
-libSystem	_log2	x	-	-	-	-
-libSystem	_log2f	x	-	-	-	x
-libSystem	_logb	x	-	-	-	-
-libSystem	_logbl	-	x	-	-	-
-libSystem	_logf	x	x	x	x	x
-libSystem	_longjmp	x	x	x	x	x
-libSystem	_lrint	x	-	-	-	-
-libSystem	_lround	x	-	-	x	-
-libSystem	_lseek	x	-	-	x	x
-libSystem	_lstat$INODE64	x	-	-	-	-
-libSystem	_lutimes	x	-	-	-	-
-libSystem	_mach_absolute_time	x	x	x	-	x
-libSystem	_mach_host_self	x	-	-	-	-
-libSystem	_mach_make_memory_entry_64	x	-	-	-	-
-libSystem	_mach_msg	x	-	x	-	x
-libSystem	_mach_msg_destroy	x	-	-	-	-
-libSystem	_mach_port_allocate	x	-	-	-	x
-libSystem	_mach_port_deallocate	x	-	-	-	x
-libSystem	_mach_port_insert_right	x	-	-	-	-
-libSystem	_mach_port_mod_refs	x	-	-	-	x
-libSystem	_mach_port_move_member	x	-	-	-	-
-libSystem	_mach_port_request_notification	x	-	-	-	-
-libSystem	_mach_port_type	-	-	-	-	x
-libSystem	_mach_task_self_	x	x	-	-	x
-libSystem	_mach_thread_self	x	-	-	-	-
-libSystem	_mach_timebase_info	x	x	x	-	x
-libSystem	_mach_vm_allocate	x	-	-	-	-
-libSystem	_mach_vm_deallocate	x	-	-	-	-
-libSystem	_mach_vm_map	x	-	-	-	-
-libSystem	_mach_vm_read_overwrite	x	-	-	-	-
-libSystem	_madvise	x	-	-	-	-
-libSystem	_makecontext	x	-	-	-	-
-libSystem	_malloc	x	x	x	x	x
-libSystem	_malloc_size	x	-	-	-	-
-libSystem	_mbsrtowcs	x	-	-	-	-
-libSystem	_mbstowcs	x	-	-	-	-
-libSystem	_mbtowc	x	-	-	-	-
-libSystem	_memchr	x	x	x	x	x
-libSystem	_memcmp	x	x	x	x	x
-libSystem	_memcpy	x	x	x	x	x
-libSystem	_memmove	x	x	x	x	x
-libSystem	_memset	x	x	x	x	x
-libSystem	_memset_pattern16	x	x	x	x	x
-libSystem	_mig_dealloc_reply_port	x	-	-	-	-
-libSystem	_mig_get_reply_port	x	-	-	-	-
-libSystem	_mig_put_reply_port	x	-	-	-	-
-libSystem	_mincore	x	-	-	-	-
-libSystem	_mkdir	x	-	x	x	x
-libSystem	_mkdtemp	x	-	-	-	-
-libSystem	_mknod	x	-	-	-	-
-libSystem	_mkstemp	x	-	-	-	-
-libSystem	_mktime	x	-	-	-	-
-libSystem	_mlock	x	-	-	-	-
-libSystem	_mmap	x	-	-	-	x
-libSystem	_modf	x	x	-	x	x
-libSystem	_modff	-	x	-	-	-
-libSystem	_mprotect	x	-	-	x	-
-libSystem	_msync	x	-	-	-	-
-libSystem	_munlock	x	-	-	-	-
-libSystem	_munmap	x	-	-	-	x
-libSystem	_nan	x	-	-	-	-
-libSystem	_nanosleep	x	x	x	x	x
-libSystem	_nearbyintf	x	-	-	-	-
-libSystem	_notify_cancel	x	-	-	-	-
-libSystem	_open	x	-	-	x	x
-libSystem	_opendir$INODE64	x	-	x	x	x
-libSystem	_openlog	x	-	-	-	-
-libSystem	_pathconf	x	-	-	-	-
-libSystem	_pause	x	-	-	-	-
-libSystem	_pclose	x	-	-	-	-
-libSystem	_perror	x	-	-	x	x
-libSystem	_pipe	x	-	-	-	x
-libSystem	_poll	x	-	-	-	x
-libSystem	_popen	x	-	-	-	-
-libSystem	_posix_madvise	x	-	-	-	-
-libSystem	_posix_memalign	x	-	-	-	x
-libSystem	_posix_spawn	x	-	-	-	-
-libSystem	_posix_spawn_file_actions_addchdir_np	w	-	-	-	-
-libSystem	_posix_spawn_file_actions_adddup2	x	-	-	-	-
-libSystem	_posix_spawn_file_actions_destroy	x	-	-	-	-
-libSystem	_posix_spawn_file_actions_init	x	-	-	-	-
-libSystem	_posix_spawnattr_destroy	x	-	-	-	-
-libSystem	_posix_spawnattr_init	x	-	-	-	-
-libSystem	_posix_spawnattr_setflags	x	-	-	-	-
-libSystem	_pow	x	x	x	x	x
-libSystem	_powf	x	x	x	x	x
-libSystem	_pread	x	-	-	-	-
-libSystem	_printf	x	x	x	x	-
-libSystem	_proc_name	x	-	-	-	-
-libSystem	_proc_pidpath	x	-	-	-	x
-libSystem	_psignal	x	-	-	-	-
-libSystem	_pthread_atfork	x	-	-	-	-
-libSystem	_pthread_attr_destroy	x	x	-	x	-
-libSystem	_pthread_attr_getdetachstate	x	-	-	-	-
-libSystem	_pthread_attr_getinheritsched	x	-	-	-	-
-libSystem	_pthread_attr_getschedparam	x	-	-	-	x
-libSystem	_pthread_attr_getstacksize	x	-	-	-	-
-libSystem	_pthread_attr_init	x	x	x	x	x
-libSystem	_pthread_attr_setdetachstate	x	x	x	x	x
-libSystem	_pthread_attr_setinheritsched	x	-	-	-	-
-libSystem	_pthread_attr_setschedparam	x	x	-	-	x
-libSystem	_pthread_attr_setschedpolicy	x	x	-	-	x
-libSystem	_pthread_attr_setstacksize	x	x	x	-	x
-libSystem	_pthread_cancel	x	-	-	x	-
-libSystem	_pthread_cond_broadcast	x	x	x	x	-
-libSystem	_pthread_cond_destroy	x	x	x	x	x
-libSystem	_pthread_cond_init	x	x	x	x	x
-libSystem	_pthread_cond_signal	x	x	x	x	x
-libSystem	_pthread_cond_timedwait	x	x	x	x	x
-libSystem	_pthread_cond_timedwait_relative_np	x	-	-	-	-
-libSystem	_pthread_cond_wait	x	x	x	x	-
-libSystem	_pthread_condattr_destroy	x	-	-	-	-
-libSystem	_pthread_condattr_init	x	-	-	-	-
-libSystem	_pthread_create	x	x	x	x	x
-libSystem	_pthread_detach	x	x	x	-	-
-libSystem	_pthread_equal	x	-	-	-	-
-libSystem	_pthread_exit	x	x	x	x	-
-libSystem	_pthread_get_stackaddr_np	x	-	-	-	-
-libSystem	_pthread_get_stacksize_np	x	-	-	-	-
-libSystem	_pthread_getname_np	x	-	-	-	-
-libSystem	_pthread_getschedparam	x	-	x	-	-
-libSystem	_pthread_getspecific	x	x	x	-	x
-libSystem	_pthread_join	x	x	x	x	x
-libSystem	_pthread_key_create	x	x	x	-	x
-libSystem	_pthread_key_delete	x	-	-	-	-
-libSystem	_pthread_kill	x	-	-	-	-
-libSystem	_pthread_mach_thread_np	x	-	-	x	-
-libSystem	_pthread_main_np	x	-	-	-	-
-libSystem	_pthread_mutex_destroy	x	x	x	x	x
-libSystem	_pthread_mutex_init	x	x	x	x	x
-libSystem	_pthread_mutex_lock	x	x	x	x	x
-libSystem	_pthread_mutex_trylock	x	x	x	x	-
-libSystem	_pthread_mutex_unlock	x	x	x	x	x
-libSystem	_pthread_mutexattr_destroy	x	x	-	-	x
-libSystem	_pthread_mutexattr_init	x	x	x	x	x
-libSystem	_pthread_mutexattr_setpolicy_np	x	-	-	-	-
-libSystem	_pthread_mutexattr_setprotocol	x	-	-	-	-
-libSystem	_pthread_mutexattr_settype	x	x	x	x	x
-libSystem	_pthread_once	x	x	-	-	x
-libSystem	_pthread_rwlock_destroy	x	x	-	-	-
-libSystem	_pthread_rwlock_init	x	x	-	-	-
-libSystem	_pthread_rwlock_rdlock	x	x	-	-	-
-libSystem	_pthread_rwlock_tryrdlock	-	x	-	-	-
-libSystem	_pthread_rwlock_trywrlock	-	x	-	-	-
-libSystem	_pthread_rwlock_unlock	x	x	-	-	-
-libSystem	_pthread_rwlock_wrlock	x	x	-	-	-
-libSystem	_pthread_self	x	x	x	x	x
-libSystem	_pthread_setcancelstate	x	-	-	-	-
-libSystem	_pthread_setcanceltype	-	-	x	x	x
-libSystem	_pthread_setname_np	x	-	-	-	x
-libSystem	_pthread_setschedparam	x	-	x	-	x
-libSystem	_pthread_setspecific	x	x	x	-	x
-libSystem	_pthread_sigmask	x	-	x	x	x
-libSystem	_putc	x	-	-	-	-
-libSystem	_putchar	x	-	x	x	-
-libSystem	_putenv	-	-	-	x	-
-libSystem	_puts	x	x	x	x	x
-libSystem	_pwrite	x	-	-	-	-
-libSystem	_qsort	x	x	x	x	x
-libSystem	_raise	x	-	-	x	x
-libSystem	_rand	x	x	x	x	x
-libSystem	_random	-	-	-	x	-
-libSystem	_read	x	-	-	x	x
-libSystem	_readdir$INODE64	x	-	x	x	x
-libSystem	_readdir_r$INODE64	x	-	-	-	-
-libSystem	_readlink	x	-	-	-	x
-libSystem	_readlinkat	x	-	-	-	-
-libSystem	_readv	x	-	-	-	-
-libSystem	_realloc	x	x	x	x	x
-libSystem	_realpath$DARWIN_EXTSN	x	-	x	-	x
-libSystem	_recv	x	x	-	x	x
-libSystem	_recvfrom	x	-	-	x	x
-libSystem	_recvmsg	x	-	-	-	x
-libSystem	_remove	x	-	x	x	x
-libSystem	_removefile	x	-	-	-	-
-libSystem	_rename	x	-	-	x	x
-libSystem	_rewind	x	x	x	-	x
-libSystem	_rewinddir$INODE64	x	-	-	-	-
-libSystem	_rindex	x	-	-	-	x
-libSystem	_rint	-	-	x	x	-
-libSystem	_rintf	-	x	x	x	-
-libSystem	_rmdir	x	-	x	x	x
-libSystem	_roundf	x	-	-	-	-
-libSystem	_scalbn	-	-	x	-	-
-libSystem	_scalbnf	-	-	x	-	-
-libSystem	_scalbnl	-	x	-	-	-
-libSystem	_scandir$INODE64	-	-	-	-	x
-libSystem	_sched_get_priority_max	x	-	x	-	-
-libSystem	_sched_get_priority_min	x	-	x	-	x
-libSystem	_sched_yield	x	x	-	-	x
-libSystem	_seekdir$INODE64	x	-	-	-	-
-libSystem	_select$1050	x	x	-	x	x
-libSystem	_semaphore_create	x	x	-	-	x
-libSystem	_semaphore_destroy	x	x	-	-	x
-libSystem	_semaphore_signal	x	x	-	-	x
-libSystem	_semaphore_signal_all	x	-	-	-	-
-libSystem	_semaphore_timedwait	x	-	-	-	-
-libSystem	_semaphore_wait	x	x	-	-	x
-libSystem	_send	x	x	-	x	x
-libSystem	_sendmsg	x	-	-	-	x
-libSystem	_sendto	x	-	-	x	x
-libSystem	_setbuf	x	-	-	-	x
-libSystem	_setcontext	x	-	-	-	-
-libSystem	_setdomainname	x	-	-	-	-
-libSystem	_setenv	x	-	x	-	x
-libSystem	_setfsent	x	-	-	-	-
-libSystem	_setgid	x	-	-	-	-
-libSystem	_setgrent	x	-	-	-	-
-libSystem	_setgroups	x	-	-	-	-
-libSystem	_sethostid	x	-	-	-	-
-libSystem	_sethostname	x	-	-	-	-
-libSystem	_setjmp	x	x	x	x	x
-libSystem	_setlocale	x	-	x	-	-
-libSystem	_setpgid	x	-	-	-	-
-libSystem	_setpriority	x	-	-	-	-
-libSystem	_setpwent	x	-	-	-	-
-libSystem	_setrlimit	x	-	-	-	-
-libSystem	_setsockopt	x	x	-	x	x
-libSystem	_settimeofday	x	-	-	-	-
-libSystem	_setuid	x	-	-	-	-
-libSystem	_setusershell	x	-	-	-	-
-libSystem	_setvbuf	x	-	-	-	x
-libSystem	_shutdown	x	x	-	-	x
-libSystem	_sigaction	x	-	x	x	x
-libSystem	_sigaltstack	x	-	-	-	-
-libSystem	_signal	x	-	x	x	x
-libSystem	_sigprocmask	x	-	-	-	-
-libSystem	_sin	x	x	x	x	x
-libSystem	_sinf	x	x	x	-	x
-libSystem	_sinh	x	-	-	-	x
-libSystem	_sinhf	-	-	-	-	x
-libSystem	_sleep	x	-	-	-	-
-libSystem	_snprintf	x	x	x	x	x
-libSystem	_socket	x	x	-	x	x
-libSystem	_socketpair	x	-	-	-	-
-libSystem	_sprintf	x	x	x	x	x
-libSystem	_srand	x	x	x	-	x
-libSystem	_srandom	-	-	-	x	-
-libSystem	_sscanf	x	x	x	x	x
-libSystem	_stat$INODE64	x	x	x	x	x
-libSystem	_statfs$INODE64	x	-	-	-	-
-libSystem	_statvfs	x	-	-	-	-
-libSystem	_stpcpy	x	-	-	-	-
-libSystem	_strcasecmp	x	x	x	x	x
-libSystem	_strcat	x	x	x	x	x
-libSystem	_strchr	x	x	x	x	x
-libSystem	_strcmp	x	x	x	x	x
-libSystem	_strcoll	-	-	x	-	x
-libSystem	_strcpy	x	x	x	x	x
-libSystem	_strcspn	x	x	x	x	x
-libSystem	_strdup	x	x	x	x	x
-libSystem	_strerror	x	-	x	x	x
-libSystem	_strerror_r	x	-	-	-	-
-libSystem	_strftime	x	x	x	-	x
-libSystem	_strlcat	-	-	x	-	-
-libSystem	_strlcpy	x	-	x	-	x
-libSystem	_strlen	x	x	x	x	x
-libSystem	_strncasecmp	x	x	x	x	x
-libSystem	_strncat	x	x	x	x	x
-libSystem	_strncmp	x	x	x	x	x
-libSystem	_strncpy	x	x	x	x	x
-libSystem	_strnlen	x	-	-	-	-
-libSystem	_strpbrk	x	x	x	x	x
-libSystem	_strrchr	x	x	x	x	x
-libSystem	_strspn	x	x	-	x	x
-libSystem	_strstr	x	x	x	x	x
-libSystem	_strtod	x	x	x	x	x
-libSystem	_strtof	x	x	-	-	x
-libSystem	_strtok	x	-	x	x	x
-libSystem	_strtok_r	x	-	-	-	-
-libSystem	_strtol	x	x	x	x	x
-libSystem	_strtoll	x	-	x	-	x
-libSystem	_strtoul	x	x	x	-	x
-libSystem	_strtoull	x	-	x	-	-
-libSystem	_swab	x	-	-	-	-
-libSystem	_symlink	x	-	-	-	-
-libSystem	_sync	x	-	-	-	-
-libSystem	_sysconf	x	-	x	-	x
-libSystem	_sysctl	x	-	x	-	-
-libSystem	_sysctlbyname	x	x	x	-	x
-libSystem	_syslog	x	-	-	-	-
-libSystem	_syslog$DARWIN_EXTSN	x	-	-	-	-
-libSystem	_system	x	-	-	x	x
-libSystem	_tan	x	x	x	x	x
-libSystem	_tanf	x	x	x	-	x
-libSystem	_tanh	x	-	-	-	x
-libSystem	_tanhf	x	-	-	-	-
-libSystem	_task_for_pid	x	-	-	-	-
-libSystem	_task_get_exception_ports	x	-	-	-	-
-libSystem	_task_info	x	-	-	-	-
-libSystem	_task_swap_exception_ports	x	-	-	-	-
-libSystem	_task_threads	x	-	-	-	-
-libSystem	_tcflush	x	-	-	x	-
-libSystem	_tcgetattr	x	-	-	x	-
-libSystem	_tcsendbreak	x	-	-	-	-
-libSystem	_tcsetattr	x	-	-	x	-
-libSystem	_telldir$INODE64	x	-	-	-	-
-libSystem	_tempnam	x	-	-	-	-
-libSystem	_thread_abort	x	-	-	-	-
-libSystem	_thread_abort_safely	x	-	-	-	-
-libSystem	_thread_get_exception_ports	x	-	-	-	-
-libSystem	_thread_get_state	x	-	-	-	-
-libSystem	_thread_info	x	-	-	x	-
-libSystem	_thread_policy_set	x	-	-	x	-
-libSystem	_thread_resume	x	-	-	-	-
-libSystem	_thread_set_state	x	-	-	-	-
-libSystem	_thread_suspend	x	-	-	-	-
-libSystem	_thread_swap_exception_ports	x	-	-	-	-
-libSystem	_time	x	x	x	x	x
-libSystem	_timegm	x	x	-	-	-
-libSystem	_timelocal	-	x	-	-	-
-libSystem	_tmpfile	x	-	-	-	-
-libSystem	_tolower	-	x	-	-	-
-libSystem	_truncate	x	-	-	-	-
-libSystem	_ttyname	x	-	-	-	-
-libSystem	_ttyname_r	x	-	-	-	-
-libSystem	_tzset	x	-	-	-	-
-libSystem	_uname	x	-	-	-	-
-libSystem	_ungetc	x	-	-	-	-
-libSystem	_unlink	x	-	-	x	x
-libSystem	_unsetenv	x	-	-	-	-
-libSystem	_usleep	x	x	x	-	x
-libSystem	_utime	x	-	-	-	-
-libSystem	_utimensat	w	-	-	-	-
-libSystem	_utimes	x	-	-	-	-
-libSystem	_uuid_generate	x	x	-	-	-
-libSystem	_vasprintf	x	-	-	-	-
-libSystem	_vfprintf	x	x	x	-	x
-libSystem	_vm_allocate	x	-	-	-	-
-libSystem	_vm_deallocate	x	-	-	-	-
-libSystem	_vm_page_mask	x	-	-	-	-
-libSystem	_vm_page_size	x	-	-	-	-
-libSystem	_voucher_mach_msg_set	w	-	-	-	-
-libSystem	_vprintf	x	-	-	-	-
-libSystem	_vsnprintf	x	x	x	x	x
-libSystem	_vsprintf	x	-	-	x	x
-libSystem	_vsscanf	-	x	x	-	x
-libSystem	_vswprintf	x	-	-	-	-
-libSystem	_vsyslog	x	-	-	-	-
-libSystem	_wait	x	-	-	-	-
-libSystem	_wait3	x	-	-	-	-
-libSystem	_waitid	x	-	-	-	-
-libSystem	_waitpid	x	-	-	-	-
-libSystem	_wcscmp	x	-	x	-	-
-libSystem	_wcscpy	-	-	x	-	-
-libSystem	_wcslen	x	-	x	-	x
-libSystem	_wcsncat	x	-	-	-	-
-libSystem	_wcsncpy	x	-	-	-	-
-libSystem	_wcsrtombs	x	-	-	-	-
-libSystem	_wcstombs	x	-	-	-	-
-libSystem	_wctomb	x	-	-	-	-
-libSystem	_wmemcmp	x	-	-	-	-
-libSystem	_wmemset	x	-	-	-	-
-libSystem	_write	x	-	-	x	x
-libSystem	_writev	x	-	-	-	-
-libSystem	dyld_stub_binder	x	x	x	x	x
-libc++	__ZNKSt11logic_error4whatEv	x	-	-	-	-
-libc++	__ZNKSt13bad_exception4whatEv	x	-	-	-	-
-libc++	__ZNKSt13runtime_error4whatEv	x	-	-	-	-
-libc++	__ZNKSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE2atEm	-	-	-	-	x
-libc++	__ZNKSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE4findEPKcmm	x	-	-	-	-
-libc++	__ZNKSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE4findEcm	x	-	-	x	x
-libc++	__ZNKSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE5rfindEcm	x	-	-	x	x
-libc++	__ZNKSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE7compareEPKc	x	-	-	-	x
-libc++	__ZNKSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE7compareEmmPKcm	x	-	x	x	-
-libc++	__ZNKSt3__112basic_stringIwNS_11char_traitsIwEENS_9allocatorIwEEE4findEPKwmm	x	-	-	-	-
-libc++	__ZNKSt3__112basic_stringIwNS_11char_traitsIwEENS_9allocatorIwEEE5rfindEPKwmm	x	-	-	-	-
-libc++	__ZNKSt3__114__codecvt_utf8IwE10do_unshiftER11__mbstate_tPcS4_RS4_	x	-	-	-	-
-libc++	__ZNKSt3__114__codecvt_utf8IwE11do_encodingEv	x	-	-	-	-
-libc++	__ZNKSt3__114__codecvt_utf8IwE13do_max_lengthEv	x	-	-	-	-
-libc++	__ZNKSt3__114__codecvt_utf8IwE16do_always_noconvEv	x	-	-	-	-
-libc++	__ZNKSt3__114__codecvt_utf8IwE5do_inER11__mbstate_tPKcS5_RS5_PwS7_RS7_	x	-	-	-	-
-libc++	__ZNKSt3__114__codecvt_utf8IwE6do_outER11__mbstate_tPKwS5_RS5_PcS7_RS7_	x	-	-	-	-
-libc++	__ZNKSt3__114__codecvt_utf8IwE9do_lengthER11__mbstate_tPKcS5_m	x	-	-	-	-
-libc++	__ZNKSt3__119__shared_weak_count13__get_deleterERKSt9type_info	x	-	-	-	-
-libc++	__ZNKSt3__120__vector_base_commonILb1EE20__throw_length_errorEv	x	x	x	x	-
-libc++	__ZNKSt3__120__vector_base_commonILb1EE20__throw_out_of_rangeEv	x	x	-	-	-
-libc++	__ZNKSt3__121__basic_string_commonILb1EE20__throw_length_errorEv	x	-	x	x	-
-libc++	__ZNKSt3__123__match_any_but_newlineIcE6__execERNS_7__stateIcEE	x	-	-	-	-
-libc++	__ZNKSt3__16locale4nameEv	x	-	-	-	-
-libc++	__ZNKSt3__16locale9has_facetERNS0_2idE	x	-	-	x	x
-libc++	__ZNKSt3__16locale9use_facetERNS0_2idE	x	x	-	x	x
-libc++	__ZNKSt3__16localeeqERKS0_	x	-	-	-	-
-libc++	__ZNKSt3__18ios_base6getlocEv	x	x	-	x	x
-libc++	__ZNKSt9bad_alloc4whatEv	x	-	-	-	-
-libc++	__ZNKSt9exception4whatEv	x	-	-	-	-
-libc++	__ZNSt11logic_errorC1EPKc	x	-	-	-	-
-libc++	__ZNSt11logic_errorC2EPKc	x	-	x	x	x
-libc++	__ZNSt11logic_errorC2ERKS_	x	-	-	-	-
-libc++	__ZNSt11logic_errorD1Ev	x	-	-	-	-
-libc++	__ZNSt11logic_errorD2Ev	x	-	-	-	-
-libc++	__ZNSt11range_errorD1Ev	x	-	-	-	-
-libc++	__ZNSt12domain_errorD1Ev	-	-	-	-	x
-libc++	__ZNSt12length_errorD1Ev	x	-	x	x	x
-libc++	__ZNSt12length_errorD2Ev	x	-	-	-	-
-libc++	__ZNSt12out_of_rangeD1Ev	-	-	-	-	x
-libc++	__ZNSt13bad_exceptionD2Ev	x	-	-	-	-
-libc++	__ZNSt13exception_ptrC1ERKS_	x	-	-	-	-
-libc++	__ZNSt13exception_ptrD1Ev	x	-	-	-	-
-libc++	__ZNSt13runtime_errorC1EPKc	x	-	-	-	x
-libc++	__ZNSt13runtime_errorC1ERKNSt3__112basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEE	x	-	-	-	-
-libc++	__ZNSt13runtime_errorC2EPKc	x	-	-	-	x
-libc++	__ZNSt13runtime_errorC2ERKNSt3__112basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEE	x	-	-	-	-
-libc++	__ZNSt13runtime_errorC2ERKS_	x	-	-	-	-
-libc++	__ZNSt13runtime_errorD1Ev	x	-	-	-	x
-libc++	__ZNSt13runtime_errorD2Ev	x	-	-	-	-
-libc++	__ZNSt13runtime_erroraSERKS_	x	-	-	-	-
-libc++	__ZNSt14overflow_errorD1Ev	-	-	-	-	x
-libc++	__ZNSt16invalid_argumentD1Ev	x	-	-	-	-
-libc++	__ZNSt16invalid_argumentD2Ev	x	-	-	-	-
-libc++	__ZNSt20bad_array_new_lengthC1Ev	-	-	-	-	x
-libc++	__ZNSt20bad_array_new_lengthD1Ev	-	-	-	-	x
-libc++	__ZNSt3__111__call_onceERVmPvPFvS2_E	x	-	-	-	x
-libc++	__ZNSt3__111regex_errorC1ENS_15regex_constants10error_typeE	x	-	-	-	-
-libc++	__ZNSt3__111regex_errorD1Ev	x	-	-	-	-
-libc++	__ZNSt3__111this_thread9sleep_forERKNS_6chrono8durationIxNS_5ratioILl1ELl1000000000EEEEE	x	-	-	-	x
-libc++	__ZNSt3__112__next_primeEm	x	x	-	-	-
-libc++	__ZNSt3__112bad_weak_ptrD1Ev	x	-	-	-	-
-libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE2atEm	x	-	-	-	-
-libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE5eraseEmm	x	-	-	x	x
-libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE6__initEPKcm	x	-	-	-	-
-libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE6__initEPKcmm	x	-	-	-	-
-libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE6appendEPKc	x	-	x	x	x
-libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE6appendEPKcm	x	-	x	x	x
-libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE6appendERKS5_mm	x	-	-	-	-
-libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE6appendEmc	x	-	-	-	x
-libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE6assignEPKc	x	-	x	x	x
-libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE6assignEPKcm	x	-	-	-	-
-libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE6assignERKS5_mm	-	-	-	x	-
-libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE6assignEmc	x	-	-	-	-
-libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE6insertENS_11__wrap_iterIPKcEEc	x	-	-	-	x
-libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE6insertEmPKc	x	-	x	-	x
-libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE6insertEmPKcm	x	-	-	x	x
-libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE6insertEmmc	x	-	-	-	-
-libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE6resizeEmc	x	-	-	x	x
-libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE7replaceEmmPKc	-	-	-	x	-
-libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE7replaceEmmPKcm	x	-	-	x	-
-libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE7reserveEm	x	-	-	-	x
-libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE9__grow_byEmmmmmm	x	-	-	-	x
-libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE9push_backEc	x	-	-	x	x
-libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEEC1ERKS5_	x	-	x	x	-
-libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEEC1ERKS5_mmRKS4_	x	-	x	x	-
-libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEEC2ERKS5_	x	-	-	-	-
-libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev	x	-	x	x	x
-libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED2Ev	x	-	-	-	-
-libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEEaSERKS5_	x	-	x	x	x
-libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEEaSEc	x	-	-	x	-
-libc++	__ZNSt3__112basic_stringIwNS_11char_traitsIwEENS_9allocatorIwEEE5eraseEmm	x	-	-	-	-
-libc++	__ZNSt3__112basic_stringIwNS_11char_traitsIwEENS_9allocatorIwEEE6appendEPKwm	x	-	-	-	-
-libc++	__ZNSt3__112basic_stringIwNS_11char_traitsIwEENS_9allocatorIwEEE6appendEmw	x	-	-	-	-
-libc++	__ZNSt3__112basic_stringIwNS_11char_traitsIwEENS_9allocatorIwEEE6assignEPKw	x	-	-	-	-
-libc++	__ZNSt3__112basic_stringIwNS_11char_traitsIwEENS_9allocatorIwEEE6assignEPKwm	x	-	-	-	-
-libc++	__ZNSt3__112basic_stringIwNS_11char_traitsIwEENS_9allocatorIwEEE6assignEmw	x	-	-	-	-
-libc++	__ZNSt3__112basic_stringIwNS_11char_traitsIwEENS_9allocatorIwEEE6insertEmPKwm	x	-	-	-	-
-libc++	__ZNSt3__112basic_stringIwNS_11char_traitsIwEENS_9allocatorIwEEE6resizeEmw	x	-	-	-	-
-libc++	__ZNSt3__112basic_stringIwNS_11char_traitsIwEENS_9allocatorIwEEE7reserveEm	x	-	-	-	-
-libc++	__ZNSt3__112basic_stringIwNS_11char_traitsIwEENS_9allocatorIwEEE9__grow_byEmmmmmm	x	-	-	-	-
-libc++	__ZNSt3__112basic_stringIwNS_11char_traitsIwEENS_9allocatorIwEEE9push_backEw	x	-	-	-	-
-libc++	__ZNSt3__112basic_stringIwNS_11char_traitsIwEENS_9allocatorIwEEEC1ERKS5_	x	-	-	-	-
-libc++	__ZNSt3__112basic_stringIwNS_11char_traitsIwEENS_9allocatorIwEEEC1ERKS5_mmRKS4_	x	-	-	-	-
-libc++	__ZNSt3__112basic_stringIwNS_11char_traitsIwEENS_9allocatorIwEEED1Ev	x	-	-	-	-
-libc++	__ZNSt3__112basic_stringIwNS_11char_traitsIwEENS_9allocatorIwEEEaSERKS5_	x	-	-	-	-
-libc++	__ZNSt3__112future_errorC1ENS_10error_codeE	x	-	-	-	-
-libc++	__ZNSt3__112future_errorD1Ev	x	-	-	-	-
-libc++	__ZNSt3__112system_errorC1ENS_10error_codeE	-	-	-	-	x
-libc++	__ZNSt3__112system_errorD1Ev	-	-	-	-	x
-libc++	__ZNSt3__113basic_istreamIcNS_11char_traitsIcEEE3getEv	x	-	-	-	x
-libc++	__ZNSt3__113basic_istreamIcNS_11char_traitsIcEEE4peekEv	-	-	-	-	x
-libc++	__ZNSt3__113basic_istreamIcNS_11char_traitsIcEEE4readEPcl	x	-	-	x	x
-libc++	__ZNSt3__113basic_istreamIcNS_11char_traitsIcEEE5seekgENS_4fposI11__mbstate_tEE	x	-	-	-	-
-libc++	__ZNSt3__113basic_istreamIcNS_11char_traitsIcEEE5seekgExNS_8ios_base7seekdirE	-	-	-	x	-
-libc++	__ZNSt3__113basic_istreamIcNS_11char_traitsIcEEE5tellgEv	x	-	-	x	x
-libc++	__ZNSt3__113basic_istreamIcNS_11char_traitsIcEEE6ignoreEli	x	-	-	-	x
-libc++	__ZNSt3__113basic_istreamIcNS_11char_traitsIcEEE6sentryC1ERS3_b	x	-	-	x	x
-libc++	__ZNSt3__113basic_istreamIcNS_11char_traitsIcEEE7getlineEPclc	x	-	-	x	-
-libc++	__ZNSt3__113basic_istreamIcNS_11char_traitsIcEEED0Ev	x	-	-	x	x
-libc++	__ZNSt3__113basic_istreamIcNS_11char_traitsIcEEED1Ev	x	-	-	x	x
-libc++	__ZNSt3__113basic_istreamIcNS_11char_traitsIcEEED2Ev	x	-	-	x	x
-libc++	__ZNSt3__113basic_istreamIcNS_11char_traitsIcEEErsERd	x	-	-	x	-
-libc++	__ZNSt3__113basic_istreamIcNS_11char_traitsIcEEErsERf	x	-	-	-	x
-libc++	__ZNSt3__113basic_istreamIcNS_11char_traitsIcEEErsERi	-	-	-	x	x
-libc++	__ZNSt3__113basic_istreamIcNS_11char_traitsIcEEErsERj	-	-	-	-	x
-libc++	__ZNSt3__113basic_istreamIcNS_11char_traitsIcEEErsERl	x	-	-	-	-
-libc++	__ZNSt3__113basic_istreamIcNS_11char_traitsIcEEErsERm	-	-	-	x	x
-libc++	__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEE3putEc	x	-	-	x	x
-libc++	__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEE5flushEv	x	-	-	-	x
-libc++	__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEE5writeEPKcl	x	-	-	-	-
-libc++	__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEE6sentryC1ERS3_	x	x	-	x	x
-libc++	__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEE6sentryD1Ev	x	x	-	x	x
-libc++	__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEED0Ev	x	-	-	x	x
-libc++	__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEED1Ev	x	-	-	x	x
-libc++	__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEED2Ev	x	-	-	x	x
-libc++	__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEPKv	-	-	-	-	x
-libc++	__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEPNS_15basic_streambufIcS2_EE	x	-	-	-	-
-libc++	__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEb	x	-	-	x	x
-libc++	__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEd	x	-	-	x	-
-libc++	__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEf	-	-	-	-	x
-libc++	__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEi	x	-	-	x	x
-libc++	__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEj	x	-	-	x	x
-libc++	__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEl	-	-	-	-	x
-libc++	__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEm	x	-	-	x	x
-libc++	__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEt	x	-	-	-	x
-libc++	__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEx	x	x	-	-	-
-libc++	__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEy	x	-	-	-	x
-libc++	__ZNSt3__114__shared_countD2Ev	x	-	-	-	-
-libc++	__ZNSt3__114basic_iostreamIcNS_11char_traitsIcEEED0Ev	x	-	-	-	x
-libc++	__ZNSt3__114basic_iostreamIcNS_11char_traitsIcEEED1Ev	x	-	-	-	x
-libc++	__ZNSt3__114basic_iostreamIcNS_11char_traitsIcEEED2Ev	x	-	-	-	x
-libc++	__ZNSt3__115__get_classnameEPKcb	x	-	-	-	-
-libc++	__ZNSt3__115__thread_structC1Ev	x	x	-	-	x
-libc++	__ZNSt3__115__thread_structD1Ev	x	x	-	-	x
-libc++	__ZNSt3__115basic_streambufIcNS_11char_traitsIcEEE4syncEv	x	-	-	x	x
-libc++	__ZNSt3__115basic_streambufIcNS_11char_traitsIcEEE5imbueERKNS_6localeE	x	-	-	x	x
-libc++	__ZNSt3__115basic_streambufIcNS_11char_traitsIcEEE5uflowEv	x	-	-	x	x
-libc++	__ZNSt3__115basic_streambufIcNS_11char_traitsIcEEE6setbufEPcl	x	-	-	x	x
-libc++	__ZNSt3__115basic_streambufIcNS_11char_traitsIcEEE6xsgetnEPcl	x	-	-	x	x
-libc++	__ZNSt3__115basic_streambufIcNS_11char_traitsIcEEE6xsputnEPKcl	x	-	-	x	x
-libc++	__ZNSt3__115basic_streambufIcNS_11char_traitsIcEEE7seekoffExNS_8ios_base7seekdirEj	x	-	-	-	-
-libc++	__ZNSt3__115basic_streambufIcNS_11char_traitsIcEEE7seekposENS_4fposI11__mbstate_tEEj	x	-	-	-	-
-libc++	__ZNSt3__115basic_streambufIcNS_11char_traitsIcEEE8overflowEi	x	-	-	-	x
-libc++	__ZNSt3__115basic_streambufIcNS_11char_traitsIcEEE9pbackfailEi	x	-	-	-	x
-libc++	__ZNSt3__115basic_streambufIcNS_11char_traitsIcEEE9showmanycEv	x	-	-	x	x
-libc++	__ZNSt3__115basic_streambufIcNS_11char_traitsIcEEE9underflowEv	x	-	-	-	-
-libc++	__ZNSt3__115basic_streambufIcNS_11char_traitsIcEEEC2Ev	x	-	-	x	-
-libc++	__ZNSt3__115basic_streambufIcNS_11char_traitsIcEEED2Ev	x	-	-	x	-
-libc++	__ZNSt3__115future_categoryEv	x	-	-	-	-
-libc++	__ZNSt3__115recursive_mutex4lockEv	x	x	-	-	x
-libc++	__ZNSt3__115recursive_mutex6unlockEv	x	x	-	-	x
-libc++	__ZNSt3__115recursive_mutexC1Ev	x	x	-	-	x
-libc++	__ZNSt3__115recursive_mutexD1Ev	x	x	-	-	x
-libc++	__ZNSt3__116generic_categoryEv	-	-	-	-	x
-libc++	__ZNSt3__117__assoc_sub_state10__sub_waitERNS_11unique_lockINS_5mutexEEE	x	-	-	-	-
-libc++	__ZNSt3__117__assoc_sub_state13set_exceptionESt13exception_ptr	x	-	-	-	-
-libc++	__ZNSt3__117__assoc_sub_state9__executeEv	x	-	-	-	-
-libc++	__ZNSt3__118condition_variable10notify_allEv	x	-	-	-	-
-libc++	__ZNSt3__118condition_variable10notify_oneEv	x	-	-	-	-
-libc++	__ZNSt3__118condition_variable15__do_timed_waitERNS_11unique_lockINS_5mutexEEENS_6chrono10time_pointINS5_12system_clockENS5_8durationIxNS_5ratioILl1ELl1000000000EEEEEEE	x	-	-	-	-
-libc++	__ZNSt3__118condition_variable4waitERNS_11unique_lockINS_5mutexEEE	x	-	-	-	-
-libc++	__ZNSt3__118condition_variableD1Ev	x	-	-	-	-
-libc++	__ZNSt3__119__shared_weak_count14__release_weakEv	x	x	-	-	-
-libc++	__ZNSt3__119__shared_weak_count4lockEv	x	-	-	-	-
-libc++	__ZNSt3__119__shared_weak_countD2Ev	x	x	-	-	-
-libc++	__ZNSt3__119__thread_local_dataEv	x	x	-	-	x
-libc++	__ZNSt3__120__get_collation_nameEPKc	x	-	-	-	-
-libc++	__ZNSt3__120__throw_system_errorEiPKc	x	x	-	-	x
-libc++	__ZNSt3__14cerrE	x	-	-	-	-
-libc++	__ZNSt3__14coutE	x	-	-	-	-
-libc++	__ZNSt3__15ctypeIcE2idE	x	x	-	x	x
-libc++	__ZNSt3__15mutex4lockEv	x	x	-	-	x
-libc++	__ZNSt3__15mutex6unlockEv	x	x	-	-	x
-libc++	__ZNSt3__15mutex8try_lockEv	x	x	-	-	-
-libc++	__ZNSt3__15mutexD1Ev	x	x	-	-	x
-libc++	__ZNSt3__16__sortIRNS_6__lessIddEEPdEEvT0_S5_T_	x	-	-	-	-
-libc++	__ZNSt3__16__sortIRNS_6__lessIffEEPfEEvT0_S5_T_	x	-	-	-	-
-libc++	__ZNSt3__16__sortIRNS_6__lessIiiEEPiEEvT0_S5_T_	x	-	-	-	-
-libc++	__ZNSt3__16__sortIRNS_6__lessIjjEEPjEEvT0_S5_T_	x	-	-	-	-
-libc++	__ZNSt3__16__sortIRNS_6__lessIxxEEPxEEvT0_S5_T_	x	-	-	-	-
-libc++	__ZNSt3__16__sortIRNS_6__lessIyyEEPyEEvT0_S5_T_	x	-	-	-	-
-libc++	__ZNSt3__16chrono12steady_clock3nowEv	x	-	-	-	x
-libc++	__ZNSt3__16chrono12system_clock3nowEv	x	-	-	-	-
-libc++	__ZNSt3__16locale14__install_ctorERKS0_PNS0_5facetEl	x	-	-	-	-
-libc++	__ZNSt3__16locale2id5__getEv	x	-	-	-	-
-libc++	__ZNSt3__16locale5facet16__on_zero_sharedEv	x	-	-	-	-
-libc++	__ZNSt3__16locale7classicEv	x	-	-	-	-
-libc++	__ZNSt3__16localeC1ERKS0_	x	-	-	x	x
-libc++	__ZNSt3__16localeC1Ev	x	-	-	-	x
-libc++	__ZNSt3__16localeD1Ev	x	x	-	x	x
-libc++	__ZNSt3__16localeaSERKS0_	x	-	-	-	x
-libc++	__ZNSt3__16thread4joinEv	x	-	-	-	x
-libc++	__ZNSt3__16thread6detachEv	x	x	-	-	-
-libc++	__ZNSt3__16threadD1Ev	x	x	-	-	x
-libc++	__ZNSt3__16threadD2Ev	x	-	-	-	-
-libc++	__ZNSt3__17codecvtIcc11__mbstate_tE2idE	x	-	-	x	x
-libc++	__ZNSt3__17codecvtIwc11__mbstate_tE2idE	x	-	-	-	-
-libc++	__ZNSt3__17codecvtIwc11__mbstate_tEC2Em	x	-	-	-	-
-libc++	__ZNSt3__17codecvtIwc11__mbstate_tED2Ev	x	-	-	-	-
-libc++	__ZNSt3__17collateIcE2idE	x	-	-	-	-
-libc++	__ZNSt3__18ios_base33__set_badbit_and_consider_rethrowEv	x	-	-	x	x
-libc++	__ZNSt3__18ios_base4initEPv	x	-	-	x	x
-libc++	__ZNSt3__18ios_base4swapERS0_	-	-	-	-	x
-libc++	__ZNSt3__18ios_base5clearEj	x	x	-	x	x
-libc++	__ZNSt3__18ios_base6binaryE	-	-	-	-	x
-libc++	__ZNSt3__18messagesIcE2idE	x	-	-	-	-
-libc++	__ZNSt3__18numpunctIcE2idE	x	-	-	-	-
-libc++	__ZNSt3__19basic_iosIcNS_11char_traitsIcEEED2Ev	x	-	-	x	x
-libc++	__ZNSt3__19to_stringEd	x	-	-	-	-
-libc++	__ZNSt3__19to_stringEi	x	-	-	-	x
-libc++	__ZNSt3__19to_stringEj	x	-	-	-	x
-libc++	__ZNSt3__19to_stringEx	x	-	-	-	-
-libc++	__ZNSt3__19to_stringEy	x	-	-	-	-
-libc++	__ZNSt3__1plIcNS_11char_traitsIcEENS_9allocatorIcEEEENS_12basic_stringIT_T0_T1_EEPKS6_RKS9_	x	-	x	x	x
-libc++	__ZNSt8bad_castC1Ev	x	-	-	x	x
-libc++	__ZNSt8bad_castC2Ev	x	-	-	-	-
-libc++	__ZNSt8bad_castD1Ev	x	-	-	x	x
-libc++	__ZNSt8bad_castD2Ev	x	-	-	-	-
-libc++	__ZNSt9bad_allocC1Ev	x	-	-	-	x
-libc++	__ZNSt9bad_allocC2Ev	x	-	-	-	-
-libc++	__ZNSt9bad_allocD1Ev	x	-	x	-	x
-libc++	__ZNSt9bad_allocD2Ev	x	-	-	-	-
-libc++	__ZNSt9exceptionD2Ev	x	-	-	-	x
-libc++	__ZSt17current_exceptionv	x	-	-	-	-
-libc++	__ZSt17rethrow_exceptionSt13exception_ptr	x	-	-	-	-
-libc++	__ZSt7nothrow	x	-	-	-	x
-libc++	__ZSt9terminatev	x	x	x	x	x
-libc++	__ZTINSt3__111regex_errorE	x	-	-	-	-
-libc++	__ZTINSt3__112bad_weak_ptrE	x	-	-	-	-
-libc++	__ZTINSt3__112system_errorE	-	-	-	-	x
-libc++	__ZTINSt3__113basic_istreamIcNS_11char_traitsIcEEEE	x	-	-	x	x
-libc++	__ZTINSt3__113basic_ostreamIcNS_11char_traitsIcEEEE	x	-	-	x	x
-libc++	__ZTINSt3__114__codecvt_utf8IwEE	x	-	-	-	-
-libc++	__ZTINSt3__114basic_iostreamIcNS_11char_traitsIcEEEE	x	-	-	-	x
-libc++	__ZTINSt3__115basic_streambufIcNS_11char_traitsIcEEEE	x	-	-	x	x
-libc++	__ZTINSt3__119__shared_weak_countE	x	x	-	-	-
-libc++	__ZTINSt3__17codecvtIwc11__mbstate_tEE	x	-	-	-	-
-libc++	__ZTINSt3__18ios_base7failureE	x	-	-	-	-
-libc++	__ZTIPKc	-	-	-	x	-
-libc++	__ZTIPc	-	-	-	x	-
-libc++	__ZTISt11logic_error	x	-	-	-	-
-libc++	__ZTISt11range_error	w	-	-	-	-
-libc++	__ZTISt12domain_error	-	-	-	-	x
-libc++	__ZTISt12length_error	w	-	w	w	x
-libc++	__ZTISt12out_of_range	-	-	-	-	x
-libc++	__ZTISt13bad_exception	x	-	-	-	-
-libc++	__ZTISt13runtime_error	x	-	-	-	x
-libc++	__ZTISt14overflow_error	-	-	-	-	x
-libc++	__ZTISt16invalid_argument	w	-	-	-	-
-libc++	__ZTISt20bad_array_new_length	-	-	-	-	x
-libc++	__ZTISt8bad_cast	x	-	-	x	x
-libc++	__ZTISt9bad_alloc	x	-	x	-	x
-libc++	__ZTISt9exception	x	-	-	-	x
-libc++	__ZTIc	x	-	-	-	-
-libc++	__ZTIf	x	-	-	-	-
-libc++	__ZTIh	x	-	-	-	-
-libc++	__ZTIi	-	-	-	x	-
-libc++	__ZTIj	x	-	-	-	-
-libc++	__ZTIt	x	-	-	-	-
-libc++	__ZTIy	x	-	-	-	-
-libc++	__ZTVN10__cxxabiv117__class_type_infoE	x	x	x	x	x
-libc++	__ZTVN10__cxxabiv119__pointer_type_infoE	x	-	-	-	-
-libc++	__ZTVN10__cxxabiv120__function_type_infoE	x	-	-	-	-
-libc++	__ZTVN10__cxxabiv120__si_class_type_infoE	x	x	x	x	x
-libc++	__ZTVN10__cxxabiv121__vmi_class_type_infoE	x	x	x	x	x
-libc++	__ZTVNSt3__112bad_weak_ptrE	x	-	-	-	-
-libc++	__ZTVNSt3__112future_errorE	x	-	-	-	-
-libc++	__ZTVNSt3__113basic_istreamIcNS_11char_traitsIcEEEE	x	-	-	-	-
-libc++	__ZTVNSt3__115basic_streambufIcNS_11char_traitsIcEEEE	-	-	-	-	x
-libc++	__ZTVNSt3__117__assoc_sub_stateE	x	-	-	-	-
-libc++	__ZTVSt11range_error	x	-	-	-	-
-libc++	__ZTVSt12domain_error	-	-	-	-	x
-libc++	__ZTVSt12length_error	x	-	x	x	x
-libc++	__ZTVSt12out_of_range	-	-	-	-	x
-libc++	__ZTVSt14overflow_error	-	-	-	-	x
-libc++	__ZTVSt16invalid_argument	x	-	-	-	-
-libc++	__ZTVSt9bad_alloc	-	-	x	-	-
-libc++	__ZThn16_NSt3__114basic_iostreamIcNS_11char_traitsIcEEED0Ev	x	-	-	-	x
-libc++	__ZThn16_NSt3__114basic_iostreamIcNS_11char_traitsIcEEED1Ev	x	-	-	-	x
-libc++	__ZTv0_n24_NSt3__113basic_istreamIcNS_11char_traitsIcEEED0Ev	x	-	-	x	x
-libc++	__ZTv0_n24_NSt3__113basic_istreamIcNS_11char_traitsIcEEED1Ev	x	-	-	x	x
-libc++	__ZTv0_n24_NSt3__113basic_ostreamIcNS_11char_traitsIcEEED0Ev	x	-	-	x	x
-libc++	__ZTv0_n24_NSt3__113basic_ostreamIcNS_11char_traitsIcEEED1Ev	x	-	-	x	x
-libc++	__ZTv0_n24_NSt3__114basic_iostreamIcNS_11char_traitsIcEEED0Ev	x	-	-	-	x
-libc++	__ZTv0_n24_NSt3__114basic_iostreamIcNS_11char_traitsIcEEED1Ev	x	-	-	-	x
-libc++	__ZdaPv	w	w	w	w	x
-libc++	__ZdlPv	w	w	w	w	x
-libc++	__Znam	w	w	w	w	x
-libc++	__Znwm	w	w	w	w	x
-libc++	__ZnwmRKSt9nothrow_t	w	-	-	-	x
-libc++	___cxa_allocate_exception	x	-	x	x	x
-libc++	___cxa_bad_typeid	x	-	-	-	-
-libc++	___cxa_begin_catch	x	x	x	x	x
-libc++	___cxa_call_unexpected	x	-	x	x	-
-libc++	___cxa_demangle	x	-	-	-	-
-libc++	___cxa_end_catch	x	-	x	x	x
-libc++	___cxa_free_exception	x	-	x	x	x
-libc++	___cxa_get_exception_ptr	-	-	x	-	-
-libc++	___cxa_guard_abort	x	x	x	-	x
-libc++	___cxa_guard_acquire	x	x	x	-	x
-libc++	___cxa_guard_release	x	x	x	-	x
-libc++	___cxa_pure_virtual	x	x	x	x	x
-libc++	___cxa_rethrow	x	-	-	x	x
-libc++	___cxa_throw	x	-	x	x	x
-libc++	___dynamic_cast	x	x	-	x	-
-libc++	___gxx_personality_v0	x	x	x	x	x
-libcharset	_locale_charset	x	-	-	-	-
-libcurl	_curl_easy_cleanup	-	x	-	-	-
-libcurl	_curl_easy_escape	-	x	-	-	-
-libcurl	_curl_easy_getinfo	-	x	-	-	-
-libcurl	_curl_easy_init	-	x	-	-	-
-libcurl	_curl_easy_perform	-	x	-	-	-
-libcurl	_curl_easy_setopt	-	x	-	-	-
-libcurl	_curl_easy_strerror	-	x	-	-	-
-libcurl	_curl_free	-	x	-	-	-
-libcurl	_curl_global_init	-	x	-	-	-
-libcurl	_curl_slist_append	-	x	-	-	-
-libcurl	_curl_slist_free_all	-	x	-	-	-
-libiconv	_iconv	x	-	-	-	-
-libiconv	_iconv_close	x	-	-	-	-
-libiconv	_iconv_open	x	-	-	-	-
-libobjc	_OBJC_CLASS_$_NSObject	x	x	-	x	x
-libobjc	_OBJC_METACLASS_$_NSObject	x	x	-	x	x
-libobjc	___objc_personality_v0	x	x	x	-	x
-libobjc	__objc_empty_cache	x	x	x	x	x
-libobjc	__objc_empty_vtable	-	-	x	x	-
-libobjc	_class_addMethod	x	-	-	x	-
-libobjc	_class_getInstanceMethod	-	-	-	x	-
-libobjc	_class_getInstanceSize	x	-	-	x	-
-libobjc	_class_getInstanceVariable	-	-	-	x	-
-libobjc	_class_getIvarLayout	-	-	-	x	-
-libobjc	_class_getSuperclass	-	-	-	x	-
-libobjc	_ivar_getName	-	-	-	x	-
-libobjc	_ivar_getOffset	-	-	-	x	-
-libobjc	_objc_alloc	x	x	-	-	x
-libobjc	_objc_allocateClassPair	x	-	-	-	-
-libobjc	_objc_assign_strongCast	-	-	-	x	-
-libobjc	_objc_autorelease	x	x	-	-	x
-libobjc	_objc_autoreleasePoolPop	x	x	-	-	x
-libobjc	_objc_autoreleasePoolPush	x	x	-	-	x
-libobjc	_objc_autoreleaseReturnValue	x	x	-	-	x
-libobjc	_objc_begin_catch	x	-	x	-	x
-libobjc	_objc_constructInstance	x	-	-	-	-
-libobjc	_objc_copyWeak	x	x	-	-	-
-libobjc	_objc_destroyWeak	x	x	-	-	x
-libobjc	_objc_destructInstance	x	-	-	-	-
-libobjc	_objc_end_catch	x	-	x	-	x
-libobjc	_objc_enumerationMutation	x	x	x	-	x
-libobjc	_objc_getClass	x	-	-	-	-
-libobjc	_objc_getProperty	x	-	-	-	-
-libobjc	_objc_initWeak	x	x	-	-	-
-libobjc	_objc_loadWeakRetained	x	x	-	-	x
-libobjc	_objc_msgSend	x	x	x	x	x
-libobjc	_objc_msgSendSuper	x	-	-	-	-
-libobjc	_objc_msgSendSuper2	x	x	x	x	x
-libobjc	_objc_msgSend_fixup	-	-	-	x	-
-libobjc	_objc_msgSend_stret	x	x	x	x	x
-libobjc	_objc_registerClassPair	x	-	-	-	-
-libobjc	_objc_release	x	x	-	w	x
-libobjc	_objc_retain	x	x	-	w	x
-libobjc	_objc_retainAutorelease	x	x	-	w	-
-libobjc	_objc_retainAutoreleaseReturnValue	x	x	-	-	-
-libobjc	_objc_retainAutoreleasedReturnValue	x	x	-	w	-
-libobjc	_objc_retainBlock	x	-	-	-	-
-libobjc	_objc_setProperty	-	-	x	-	-
-libobjc	_objc_setProperty_atomic	x	-	-	-	-
-libobjc	_objc_storeStrong	x	x	-	-	-
-libobjc	_objc_storeWeak	x	x	-	-	x
-libobjc	_objc_sync_enter	x	-	x	-	x
-libobjc	_objc_sync_exit	x	-	x	-	x
-libobjc	_objc_unsafeClaimAutoreleasedReturnValue	x	x	-	-	-
-libobjc	_object_getClass	-	-	-	x	-
-libobjc	_object_setClass	x	-	-	-	-
-libobjc	_object_setIvar	-	-	-	x	-
-libobjc	_protocol_getMethodDescription	-	-	-	x	-
-libobjc	_sel_registerName	x	-	-	-	-
-libz	_adler32	-	-	-	x	-
-libz	_crc32	x	-	-	x	-
-libz	_deflate	x	x	-	x	-
-libz	_deflateEnd	x	x	-	x	-
-libz	_deflateInit2_	x	x	-	x	-
-libz	_deflateReset	-	-	-	x	-
-libz	_get_crc_table	x	-	-	-	-
-libz	_inflate	x	x	-	x	-
-libz	_inflateEnd	x	x	-	x	-
-libz	_inflateInit2_	x	x	-	x	-
-libz	_inflateReset	-	x	-	x	-
-libz	_inflateReset2	-	-	-	x	-
+library	symbol	pathfinder	monkey-island	grim-fandango	pool-of-radiance	baldurs-gate	original-sin-2
+AVFoundation	_AVAudioTimePitchAlgorithmSpectral	x	-	-	-	-	-
+AVFoundation	_AVAudioTimePitchAlgorithmTimeDomain	x	-	-	-	-	-
+AVFoundation	_AVAudioTimePitchAlgorithmVarispeed	x	-	-	-	-	-
+AVFoundation	_AVCaptureSessionPreset1280x720	x	-	-	-	-	-
+AVFoundation	_AVCaptureSessionPreset320x240	x	-	-	-	-	-
+AVFoundation	_AVCaptureSessionPreset640x480	x	-	-	-	-	-
+AVFoundation	_AVCaptureSessionPreset960x540	x	-	-	-	-	-
+AVFoundation	_AVCaptureSessionPresetLow	x	-	-	-	-	-
+AVFoundation	_AVCaptureSessionPresetMedium	x	-	-	-	-	-
+AVFoundation	_AVMediaTypeAudio	x	-	-	-	-	-
+AVFoundation	_AVMediaTypeVideo	x	-	-	-	-	-
+AVFoundation	_AVPlayerItemDidPlayToEndTimeNotification	x	-	-	-	-	-
+AVFoundation	_AVPlayerItemFailedToPlayToEndTimeErrorKey	x	-	-	-	-	-
+AVFoundation	_AVPlayerItemFailedToPlayToEndTimeNotification	x	-	-	-	-	-
+AVFoundation	_AVPlayerItemPlaybackStalledNotification	x	-	-	-	-	-
+AVFoundation	_AVURLAssetPreferPreciseDurationAndTimingKey	x	-	-	-	-	-
+AVFoundation	_OBJC_CLASS_$_AVCaptureDevice	x	-	-	-	-	-
+AVFoundation	_OBJC_CLASS_$_AVCaptureDeviceInput	x	-	-	-	-	-
+AVFoundation	_OBJC_CLASS_$_AVCaptureSession	x	-	-	-	-	-
+AVFoundation	_OBJC_CLASS_$_AVCaptureVideoDataOutput	x	-	-	-	-	-
+AVFoundation	_OBJC_CLASS_$_AVMutableAudioMix	x	-	-	-	-	-
+AVFoundation	_OBJC_CLASS_$_AVMutableAudioMixInputParameters	x	-	-	-	-	-
+AVFoundation	_OBJC_CLASS_$_AVMutableComposition	x	-	-	-	-	-
+AVFoundation	_OBJC_CLASS_$_AVPlayer	x	-	-	-	-	-
+AVFoundation	_OBJC_CLASS_$_AVPlayerItem	x	-	-	-	-	-
+AVFoundation	_OBJC_CLASS_$_AVPlayerItemVideoOutput	x	-	-	-	-	-
+AVFoundation	_OBJC_CLASS_$_AVURLAsset	x	-	-	-	-	-
+Accelerate	_vImageBuffer_Init	-	-	-	-	-	x
+Accelerate	_vImageConvert_RGB888toRGBA8888	-	-	-	-	-	x
+AppKit	_NSApp	x	-	x	x	x	x
+AppKit	_NSAppKitVersionNumber	-	-	x	-	x	-
+AppKit	_NSApplicationDidBecomeActiveNotification	x	x	x	-	x	x
+AppKit	_NSApplicationDidChangeScreenParametersNotification	x	-	-	-	-	x
+AppKit	_NSApplicationDidHideNotification	-	-	-	x	-	-
+AppKit	_NSApplicationDidResignActiveNotification	-	-	-	-	-	x
+AppKit	_NSApplicationDidUnhideNotification	-	-	-	x	-	-
+AppKit	_NSApplicationMain	x	x	-	x	-	x
+AppKit	_NSApplicationWillResignActiveNotification	-	x	-	-	-	-
+AppKit	_NSApplicationWillUnhideNotification	-	-	-	x	-	-
+AppKit	_NSBackingPropertyOldScaleFactorKey	-	-	w	-	x	-
+AppKit	_NSCalibratedRGBColorSpace	x	-	-	-	-	-
+AppKit	_NSDeviceIsScreen	-	x	-	-	-	-
+AppKit	_NSDeviceRGBColorSpace	-	x	x	x	x	-
+AppKit	_NSDeviceWhiteColorSpace	-	-	-	x	-	-
+AppKit	_NSEventTrackingRunLoopMode	x	-	-	-	-	-
+AppKit	_NSFilenamesPboardType	-	-	x	-	x	-
+AppKit	_NSFontAttributeName	-	-	-	-	-	x
+AppKit	_NSImageNameStatusAvailable	-	-	-	-	-	x
+AppKit	_NSImageNameStatusUnavailable	-	-	-	-	-	x
+AppKit	_NSModalPanelRunLoopMode	x	-	-	-	-	-
+AppKit	_NSPasteboardTypeFileURL	-	x	-	-	-	-
+AppKit	_NSPasteboardTypeString	x	x	x	-	x	-
+AppKit	_NSRectFill	-	-	x	-	x	-
+AppKit	_NSRunCriticalAlertPanel	-	-	-	-	-	x
+AppKit	_NSRunInformationalAlertPanel	-	-	-	-	-	x
+AppKit	_NSStringPboardType	-	-	-	-	x	-
+AppKit	_NSTextInputContextKeyboardSelectionDidChangeNotification	x	-	-	-	-	-
+AppKit	_NSTouchBarItemIdentifierOtherItemsProxy	-	-	-	-	-	w
+AppKit	_NSWindowDidBecomeKeyNotification	-	x	x	-	x	-
+AppKit	_NSWindowDidBecomeMainNotification	-	x	-	-	-	-
+AppKit	_NSWindowDidChangeBackingPropertiesNotification	-	-	w	-	x	-
+AppKit	_NSWindowDidDeminiaturizeNotification	-	x	x	-	x	-
+AppKit	_NSWindowDidEnterFullScreenNotification	-	-	w	-	x	-
+AppKit	_NSWindowDidExitFullScreenNotification	-	-	w	-	x	-
+AppKit	_NSWindowDidExposeNotification	-	-	x	-	x	-
+AppKit	_NSWindowDidMiniaturizeNotification	-	x	x	-	x	-
+AppKit	_NSWindowDidMoveNotification	-	x	x	-	x	-
+AppKit	_NSWindowDidResignKeyNotification	-	x	x	-	x	-
+AppKit	_NSWindowDidResignMainNotification	-	x	-	-	-	-
+AppKit	_NSWindowDidResizeNotification	-	x	x	-	x	-
+AppKit	_NSWindowWillCloseNotification	-	-	x	-	x	-
+AppKit	_NSWindowWillEnterFullScreenNotification	-	-	w	-	x	-
+AppKit	_NSWindowWillExitFullScreenNotification	-	-	w	-	x	-
+AppKit	_OBJC_CLASS_$_NSAlert	-	x	x	-	x	-
+AppKit	_OBJC_CLASS_$_NSApplication	x	x	x	x	x	x
+AppKit	_OBJC_CLASS_$_NSBezierPath	-	-	x	-	x	-
+AppKit	_OBJC_CLASS_$_NSBitmapImageRep	x	x	x	x	x	-
+AppKit	_OBJC_CLASS_$_NSButton	-	-	-	-	-	x
+AppKit	_OBJC_CLASS_$_NSColor	x	x	x	-	x	x
+AppKit	_OBJC_CLASS_$_NSCursor	x	x	x	x	x	x
+AppKit	_OBJC_CLASS_$_NSCustomTouchBarItem	-	-	-	-	-	w
+AppKit	_OBJC_CLASS_$_NSEvent	x	-	x	x	x	x
+AppKit	_OBJC_CLASS_$_NSFont	x	-	-	-	-	-
+AppKit	_OBJC_CLASS_$_NSFontManager	-	-	-	-	-	x
+AppKit	_OBJC_CLASS_$_NSGraphicsContext	-	-	x	x	x	x
+AppKit	_OBJC_CLASS_$_NSImage	x	x	x	x	x	x
+AppKit	_OBJC_CLASS_$_NSInputManager	x	-	-	-	-	-
+AppKit	_OBJC_CLASS_$_NSMenu	-	-	x	x	x	-
+AppKit	_OBJC_CLASS_$_NSMenuItem	-	-	x	x	x	-
+AppKit	_OBJC_CLASS_$_NSOpenGLContext	x	-	x	x	x	-
+AppKit	_OBJC_CLASS_$_NSOpenGLPixelFormat	-	-	x	x	x	-
+AppKit	_OBJC_CLASS_$_NSOpenPanel	-	-	-	-	-	x
+AppKit	_OBJC_CLASS_$_NSPasteboard	x	x	x	-	x	x
+AppKit	_OBJC_CLASS_$_NSResponder	-	-	x	-	x	-
+AppKit	_OBJC_CLASS_$_NSRunningApplication	x	-	-	-	-	-
+AppKit	_OBJC_CLASS_$_NSScreen	x	x	x	x	x	x
+AppKit	_OBJC_CLASS_$_NSStoryboard	-	x	-	-	-	-
+AppKit	_OBJC_CLASS_$_NSTextView	-	-	-	x	-	-
+AppKit	_OBJC_CLASS_$_NSTouchBar	-	-	-	-	-	w
+AppKit	_OBJC_CLASS_$_NSTrackingArea	x	x	-	-	-	x
+AppKit	_OBJC_CLASS_$_NSView	x	x	x	x	x	x
+AppKit	_OBJC_CLASS_$_NSViewController	x	x	-	-	-	-
+AppKit	_OBJC_CLASS_$_NSWindow	x	x	x	x	x	x
+AppKit	_OBJC_CLASS_$_NSWindowController	-	x	-	-	-	x
+AppKit	_OBJC_CLASS_$_NSWorkspace	x	-	-	-	-	x
+AppKit	_OBJC_METACLASS_$_NSApplication	x	x	x	-	x	x
+AppKit	_OBJC_METACLASS_$_NSOpenGLContext	-	-	x	-	x	-
+AppKit	_OBJC_METACLASS_$_NSResponder	-	-	x	-	x	-
+AppKit	_OBJC_METACLASS_$_NSTextView	-	-	-	x	-	-
+AppKit	_OBJC_METACLASS_$_NSView	x	x	x	x	x	x
+AppKit	_OBJC_METACLASS_$_NSViewController	x	-	-	-	-	-
+AppKit	_OBJC_METACLASS_$_NSWindow	x	x	x	x	x	x
+AppKit	_OBJC_METACLASS_$_NSWindowController	-	x	-	-	-	x
+ApplicationServices	_CGAcquireDisplayFadeReservation	-	-	x	-	-	-
+ApplicationServices	_CGAssociateMouseAndMouseCursorPosition	-	-	x	-	-	-
+ApplicationServices	_CGCaptureAllDisplays	-	-	x	-	-	-
+ApplicationServices	_CGColorGetConstantColor	-	-	x	-	-	-
+ApplicationServices	_CGDisplayBounds	-	-	x	-	-	-
+ApplicationServices	_CGDisplayCapture	-	-	x	-	-	-
+ApplicationServices	_CGDisplayCopyAllDisplayModes	-	-	x	-	-	-
+ApplicationServices	_CGDisplayCopyDisplayMode	-	-	x	-	-	-
+ApplicationServices	_CGDisplayFade	-	-	x	-	-	-
+ApplicationServices	_CGDisplayIDToOpenGLDisplayMask	-	-	x	-	-	-
+ApplicationServices	_CGDisplayIOServicePort	-	-	x	-	-	-
+ApplicationServices	_CGDisplayIsMain	-	-	x	-	-	-
+ApplicationServices	_CGDisplayMirrorsDisplay	-	-	x	-	-	-
+ApplicationServices	_CGDisplayModeCopyPixelEncoding	-	-	x	-	-	-
+ApplicationServices	_CGDisplayModeGetHeight	-	-	x	-	-	-
+ApplicationServices	_CGDisplayModeGetRefreshRate	-	-	x	-	-	-
+ApplicationServices	_CGDisplayModeGetWidth	-	-	x	-	-	-
+ApplicationServices	_CGDisplayModeRelease	-	-	x	-	-	-
+ApplicationServices	_CGDisplayModeRetain	-	-	x	-	-	-
+ApplicationServices	_CGDisplayMoveCursorToPoint	-	-	x	-	-	-
+ApplicationServices	_CGDisplayPixelsHigh	-	-	x	-	-	-
+ApplicationServices	_CGDisplayPixelsWide	-	-	x	-	-	-
+ApplicationServices	_CGDisplayRelease	-	-	x	-	-	-
+ApplicationServices	_CGDisplayScreenSize	-	-	x	-	-	-
+ApplicationServices	_CGDisplaySetDisplayMode	-	-	x	-	-	-
+ApplicationServices	_CGGetDisplayTransferByTable	-	-	x	-	-	-
+ApplicationServices	_CGGetOnlineDisplayList	-	-	x	-	-	-
+ApplicationServices	_CGMainDisplayID	-	-	x	-	-	-
+ApplicationServices	_CGReleaseAllDisplays	-	-	x	-	-	-
+ApplicationServices	_CGReleaseDisplayFadeReservation	-	-	x	-	-	-
+ApplicationServices	_CGSetDisplayTransferByTable	-	-	x	-	-	-
+ApplicationServices	_CGShieldingWindowLevel	-	-	x	-	-	-
+ApplicationServices	_CGWarpMouseCursorPosition	-	-	x	-	-	-
+ApplicationServices	_kCGColorBlack	-	-	x	-	-	-
+AudioToolbox	_AUGraphAddNode	x	-	-	x	-	x
+AudioToolbox	_AUGraphClose	x	-	-	-	-	x
+AudioToolbox	_AUGraphConnectNodeInput	x	-	-	x	-	x
+AudioToolbox	_AUGraphInitialize	x	-	-	x	-	x
+AudioToolbox	_AUGraphNodeInfo	x	-	-	x	-	x
+AudioToolbox	_AUGraphOpen	x	-	-	x	-	x
+AudioToolbox	_AUGraphSetNodeInputCallback	x	-	-	-	-	x
+AudioToolbox	_AUGraphStart	x	-	-	x	-	x
+AudioToolbox	_AUGraphStop	x	-	-	x	-	x
+AudioToolbox	_AudioConverterDispose	x	-	-	-	-	-
+AudioToolbox	_AudioConverterFillComplexBuffer	x	-	-	-	-	-
+AudioToolbox	_AudioConverterNew	x	-	-	-	-	-
+AudioToolbox	_AudioFileClose	x	-	-	-	-	-
+AudioToolbox	_AudioFileGetProperty	x	-	-	-	-	-
+AudioToolbox	_AudioFileGetPropertyInfo	x	-	-	-	-	-
+AudioToolbox	_AudioFileOpenWithCallbacks	x	-	-	-	-	-
+AudioToolbox	_AudioFileReadPacketData	x	-	-	-	-	-
+AudioToolbox	_AudioOutputUnitStart	-	-	-	x	-	-
+AudioToolbox	_AudioOutputUnitStop	-	-	-	x	-	x
+AudioToolbox	_AudioQueueAllocateBuffer	x	-	x	-	-	x
+AudioToolbox	_AudioQueueAllocateBufferWithPacketDescriptions	x	-	-	-	-	-
+AudioToolbox	_AudioQueueDispose	x	-	x	-	-	x
+AudioToolbox	_AudioQueueEnqueueBuffer	-	-	x	-	-	x
+AudioToolbox	_AudioQueueEnqueueBufferWithParameters	x	-	-	-	-	-
+AudioToolbox	_AudioQueueFlush	x	-	-	-	-	-
+AudioToolbox	_AudioQueueNewInput	-	-	x	-	-	-
+AudioToolbox	_AudioQueueNewOutput	x	-	x	-	-	x
+AudioToolbox	_AudioQueueOfflineRender	x	-	-	-	-	-
+AudioToolbox	_AudioQueuePause	-	-	-	-	-	x
+AudioToolbox	_AudioQueueSetOfflineRenderFormat	x	-	-	-	-	-
+AudioToolbox	_AudioQueueSetProperty	x	-	x	-	-	x
+AudioToolbox	_AudioQueueStart	x	-	x	-	-	x
+AudioToolbox	_AudioQueueStop	x	-	-	-	-	-
+AudioToolbox	_AudioUnitInitialize	-	-	-	x	-	-
+AudioToolbox	_AudioUnitSetParameter	-	-	-	-	-	x
+AudioToolbox	_AudioUnitSetProperty	-	-	-	x	-	x
+AudioToolbox	_AudioUnitUninitialize	-	-	-	-	-	x
+AudioToolbox	_DisposeAUGraph	x	-	-	x	-	x
+AudioToolbox	_NewAUGraph	x	-	-	x	-	x
+AudioUnit	_AudioComponentFindNext	x	x	-	x	x	-
+AudioUnit	_AudioComponentInstanceDispose	x	x	-	x	x	-
+AudioUnit	_AudioComponentInstanceNew	x	x	-	x	x	-
+AudioUnit	_AudioOutputUnitStart	x	x	-	x	x	-
+AudioUnit	_AudioOutputUnitStop	x	x	-	x	x	-
+AudioUnit	_AudioUnitGetProperty	x	x	-	-	x	-
+AudioUnit	_AudioUnitInitialize	x	x	-	x	x	-
+AudioUnit	_AudioUnitRender	x	x	-	-	x	-
+AudioUnit	_AudioUnitSetParameter	x	-	-	-	-	-
+AudioUnit	_AudioUnitSetProperty	x	x	-	x	x	-
+AudioUnit	_AudioUnitUninitialize	x	x	-	-	x	-
+AudioUnit	_MusicDeviceMIDIEvent	-	-	-	x	-	-
+AudioUnit	_MusicDeviceSysEx	-	-	-	x	-	-
+CFNetwork	_CFNetworkCopyProxiesForURL	x	-	-	-	-	-
+CFNetwork	_CFNetworkCopySystemProxySettings	x	-	-	-	-	-
+CFNetwork	_NSURLAuthenticationMethodServerTrust	x	-	-	-	-	-
+CFNetwork	_OBJC_CLASS_$_NSMutableURLRequest	x	-	-	-	-	-
+CFNetwork	_OBJC_CLASS_$_NSURLConnection	x	-	-	-	-	-
+CFNetwork	_kCFProxyHostNameKey	x	-	-	-	-	-
+CFNetwork	_kCFProxyPasswordKey	x	-	-	-	-	-
+CFNetwork	_kCFProxyPortNumberKey	x	-	-	-	-	-
+CFNetwork	_kCFProxyUsernameKey	x	-	-	-	-	-
+Carbon	_GetCurrentEventTime	x	-	-	-	-	-
+Carbon	_KBGetLayoutType	-	-	x	-	x	-
+Carbon	_LMGetKbdType	x	-	x	x	x	-
+Carbon	_TISCopyCurrentASCIICapableKeyboardLayoutInputSource	x	-	-	-	-	-
+Carbon	_TISCopyCurrentKeyboardInputSource	x	-	-	-	-	-
+Carbon	_TISCopyCurrentKeyboardLayoutInputSource	x	-	x	x	x	-
+Carbon	_TISGetInputSourceProperty	x	-	x	x	x	-
+Carbon	_kTISNotifySelectedKeyboardInputSourceChanged	x	-	-	-	-	-
+Carbon	_kTISPropertyInputSourceID	x	-	-	-	-	-
+Carbon	_kTISPropertyInputSourceType	x	-	-	-	-	-
+Carbon	_kTISPropertyUnicodeKeyLayoutData	x	-	x	x	x	-
+Carbon	_kTISTypeKeyboardLayout	x	-	-	-	-	-
+CoreAudio	_AudioConvertHostTimeToNanos	x	-	-	-	-	-
+CoreAudio	_AudioDeviceCreateIOProcID	x	-	-	-	-	-
+CoreAudio	_AudioDeviceDestroyIOProcID	x	-	-	-	-	-
+CoreAudio	_AudioDeviceGetProperty	x	-	-	-	-	-
+CoreAudio	_AudioDeviceGetPropertyInfo	x	-	-	-	-	-
+CoreAudio	_AudioDeviceSetProperty	x	-	-	-	-	-
+CoreAudio	_AudioDeviceStart	x	-	-	-	-	-
+CoreAudio	_AudioDeviceStop	x	-	-	-	-	-
+CoreAudio	_AudioGetCurrentHostTime	x	-	-	-	-	-
+CoreAudio	_AudioHardwareAddPropertyListener	x	-	-	-	-	-
+CoreAudio	_AudioHardwareGetProperty	x	-	-	-	-	-
+CoreAudio	_AudioHardwareGetPropertyInfo	x	-	-	-	-	-
+CoreAudio	_AudioHardwareUnload	x	-	-	-	-	-
+CoreAudio	_AudioObjectAddPropertyListener	x	x	x	-	x	x
+CoreAudio	_AudioObjectGetPropertyData	x	x	x	-	x	x
+CoreAudio	_AudioObjectGetPropertyDataSize	x	x	x	-	x	x
+CoreAudio	_AudioObjectHasProperty	x	-	-	-	-	-
+CoreAudio	_AudioObjectIsPropertySettable	x	-	-	-	-	-
+CoreAudio	_AudioObjectRemovePropertyListener	x	x	x	-	x	x
+CoreAudio	_AudioObjectSetPropertyData	x	-	-	-	-	x
+CoreFoundation	_CFAbsoluteTimeGetCurrent	-	x	-	-	-	-
+CoreFoundation	_CFArrayAppendValue	x	-	-	-	-	-
+CoreFoundation	_CFArrayApplyFunction	-	-	x	x	x	-
+CoreFoundation	_CFArrayCreate	x	-	x	-	x	-
+CoreFoundation	_CFArrayCreateMutable	x	-	-	-	-	-
+CoreFoundation	_CFArrayGetCount	x	-	x	x	x	x
+CoreFoundation	_CFArrayGetTypeID	-	-	-	x	-	-
+CoreFoundation	_CFArrayGetValueAtIndex	x	-	x	x	x	x
+CoreFoundation	_CFArraySortValues	x	-	-	-	-	-
+CoreFoundation	_CFBundleCopyBundleURL	-	-	-	x	-	-
+CoreFoundation	_CFBundleCopyExecutableURL	x	x	-	-	-	-
+CoreFoundation	_CFBundleCopyPrivateFrameworksURL	x	x	-	-	-	-
+CoreFoundation	_CFBundleCopyResourceURL	-	-	-	-	x	-
+CoreFoundation	_CFBundleCreate	x	x	-	-	-	-
+CoreFoundation	_CFBundleGetIdentifier	x	-	-	-	x	-
+CoreFoundation	_CFBundleGetInfoDictionary	-	-	-	x	-	-
+CoreFoundation	_CFBundleGetMainBundle	x	x	-	x	x	-
+CoreFoundation	_CFBundleGetVersionNumber	x	x	x	-	-	-
+CoreFoundation	_CFCopyDescription	x	-	-	-	-	-
+CoreFoundation	_CFDataCreate	x	-	-	x	-	-
+CoreFoundation	_CFDataCreateMutable	-	-	-	-	-	x
+CoreFoundation	_CFDataCreateWithBytesNoCopy	x	-	-	-	-	x
+CoreFoundation	_CFDataGetBytePtr	x	x	x	x	x	x
+CoreFoundation	_CFDataGetLength	x	-	-	-	-	x
+CoreFoundation	_CFDataGetTypeID	x	-	-	-	-	-
+CoreFoundation	_CFDictionaryAddValue	x	-	-	-	-	-
+CoreFoundation	_CFDictionaryApplyFunction	x	-	-	-	-	-
+CoreFoundation	_CFDictionaryContainsKey	x	-	-	-	-	-
+CoreFoundation	_CFDictionaryCreate	x	-	x	-	x	-
+CoreFoundation	_CFDictionaryCreateMutable	x	-	-	-	-	-
+CoreFoundation	_CFDictionaryGetTypeID	x	-	-	x	-	-
+CoreFoundation	_CFDictionaryGetValue	x	-	x	x	x	-
+CoreFoundation	_CFDictionaryGetValueIfPresent	x	-	x	-	-	-
+CoreFoundation	_CFDictionarySetValue	x	-	-	-	-	-
+CoreFoundation	_CFEqual	x	-	-	-	-	-
+CoreFoundation	_CFGetTypeID	x	-	x	x	x	x
+CoreFoundation	_CFHash	x	x	-	-	-	-
+CoreFoundation	_CFLocaleCopyCurrent	x	-	-	-	-	-
+CoreFoundation	_CFLocaleGetIdentifier	x	-	-	-	-	-
+CoreFoundation	_CFLocaleGetValue	x	-	-	-	-	-
+CoreFoundation	_CFMakeCollectable	-	-	x	-	-	-
+CoreFoundation	_CFNotificationCenterAddObserver	x	-	-	-	-	-
+CoreFoundation	_CFNotificationCenterGetDistributedCenter	x	-	-	-	-	-
+CoreFoundation	_CFNumberCreate	x	-	x	-	x	-
+CoreFoundation	_CFNumberGetTypeID	x	-	x	-	-	x
+CoreFoundation	_CFNumberGetValue	x	-	x	x	x	x
+CoreFoundation	_CFPreferencesCopyAppValue	x	-	-	-	-	-
+CoreFoundation	_CFPreferencesGetAppBooleanValue	x	-	-	-	x	-
+CoreFoundation	_CFPreferencesGetAppIntegerValue	x	-	-	-	-	-
+CoreFoundation	_CFPropertyListCreateFromXMLData	-	-	-	x	-	-
+CoreFoundation	_CFRelease	x	x	x	x	x	x
+CoreFoundation	_CFRetain	x	-	x	-	-	x
+CoreFoundation	_CFRunLoopAddObserver	-	x	-	-	-	-
+CoreFoundation	_CFRunLoopAddSource	x	-	x	x	-	-
+CoreFoundation	_CFRunLoopCopyCurrentMode	x	-	-	-	-	-
+CoreFoundation	_CFRunLoopGetCurrent	x	-	x	x	x	x
+CoreFoundation	_CFRunLoopGetMain	-	-	x	-	-	-
+CoreFoundation	_CFRunLoopGetTypeID	-	-	-	-	-	x
+CoreFoundation	_CFRunLoopObserverCreateWithHandler	-	x	-	-	-	-
+CoreFoundation	_CFRunLoopRemoveSource	x	-	-	-	-	-
+CoreFoundation	_CFRunLoopRun	x	-	-	-	-	x
+CoreFoundation	_CFRunLoopRunInMode	-	-	x	-	x	-
+CoreFoundation	_CFRunLoopSourceCreate	x	-	x	-	-	-
+CoreFoundation	_CFRunLoopSourceSignal	x	-	x	-	-	-
+CoreFoundation	_CFRunLoopStop	x	-	x	-	-	x
+CoreFoundation	_CFRunLoopWakeUp	x	-	x	-	-	-
+CoreFoundation	_CFSetApplyFunction	x	-	-	-	-	x
+CoreFoundation	_CFSetGetCount	x	-	x	-	-	-
+CoreFoundation	_CFSetGetValues	x	-	x	-	-	-
+CoreFoundation	_CFStringCompare	x	-	x	x	x	-
+CoreFoundation	_CFStringCreateWithBytes	x	-	-	-	-	x
+CoreFoundation	_CFStringCreateWithBytesNoCopy	-	-	-	-	-	x
+CoreFoundation	_CFStringCreateWithCString	x	x	x	-	x	x
+CoreFoundation	_CFStringCreateWithCharacters	x	-	-	x	-	-
+CoreFoundation	_CFStringGetBytes	x	-	x	-	-	x
+CoreFoundation	_CFStringGetCString	x	x	x	x	x	-
+CoreFoundation	_CFStringGetCStringPtr	x	-	-	x	-	x
+CoreFoundation	_CFStringGetCharacterAtIndex	x	-	-	-	-	-
+CoreFoundation	_CFStringGetLength	x	-	x	-	x	x
+CoreFoundation	_CFStringGetMaximumSizeForEncoding	x	-	x	-	x	x
+CoreFoundation	_CFStringGetSystemEncoding	-	-	x	x	x	-
+CoreFoundation	_CFStringHasPrefix	x	-	-	-	-	-
+CoreFoundation	_CFStringHasSuffix	x	-	-	x	-	-
+CoreFoundation	_CFURLCopyFileSystemPath	x	-	-	-	-	-
+CoreFoundation	_CFURLCreateCopyDeletingLastPathComponent	-	-	-	x	-	-
+CoreFoundation	_CFURLCreateDataAndPropertiesFromResource	x	-	-	-	-	-
+CoreFoundation	_CFURLCreateFromFileSystemRepresentation	x	-	-	x	-	x
+CoreFoundation	_CFURLCreateWithBytes	x	-	-	-	-	-
+CoreFoundation	_CFURLCreateWithFileSystemPath	x	x	-	-	-	-
+CoreFoundation	_CFURLGetFileSystemRepresentation	x	x	-	x	x	-
+CoreFoundation	_CFUUIDCreate	x	-	-	-	-	x
+CoreFoundation	_CFUUIDCreateFromUUIDBytes	x	-	-	-	-	-
+CoreFoundation	_CFUUIDGetConstantUUIDWithBytes	-	-	x	x	-	x
+CoreFoundation	_CFUUIDGetUUIDBytes	x	-	-	x	-	x
+CoreFoundation	_CFUserNotificationCreate	x	-	-	-	-	-
+CoreFoundation	_CFUserNotificationDisplayAlert	x	-	-	-	-	x
+CoreFoundation	_CFUserNotificationReceiveResponse	x	-	-	-	-	-
+CoreFoundation	_NSDefaultRunLoopMode	x	-	x	x	x	x
+CoreFoundation	_NSRunLoopCommonModes	x	-	-	-	-	-
+CoreFoundation	_NSURLContentModificationDateKey	-	-	-	-	-	x
+CoreFoundation	_NSURLEffectiveIconKey	-	-	-	-	-	x
+CoreFoundation	_NSURLIsAliasFileKey	-	-	x	-	x	-
+CoreFoundation	_NSURLIsDirectoryKey	-	-	-	-	-	x
+CoreFoundation	_NSURLIsHiddenKey	-	-	-	-	-	x
+CoreFoundation	_NSURLIsRegularFileKey	-	-	-	-	-	x
+CoreFoundation	_NSURLNameKey	-	-	-	-	-	x
+CoreFoundation	_NSURLPathKey	-	-	-	-	-	x
+CoreFoundation	_NSURLUbiquitousItemIsDownloadedKey	-	-	-	-	-	x
+CoreFoundation	_NSURLUbiquitousItemIsUploadedKey	-	-	-	-	-	x
+CoreFoundation	_OBJC_CLASS_$_NSArray	x	x	x	x	x	x
+CoreFoundation	_OBJC_CLASS_$_NSData	x	x	x	-	x	x
+CoreFoundation	_OBJC_CLASS_$_NSDate	x	-	x	x	x	x
+CoreFoundation	_OBJC_CLASS_$_NSDictionary	x	x	x	x	x	x
+CoreFoundation	_OBJC_CLASS_$_NSException	x	-	-	-	-	-
+CoreFoundation	_OBJC_CLASS_$_NSInputStream	x	-	-	-	-	-
+CoreFoundation	_OBJC_CLASS_$_NSLocale	x	x	x	-	x	-
+CoreFoundation	_OBJC_CLASS_$_NSMutableArray	x	-	x	x	x	x
+CoreFoundation	_OBJC_CLASS_$_NSMutableData	x	-	-	-	-	-
+CoreFoundation	_OBJC_CLASS_$_NSMutableDictionary	x	x	-	x	-	x
+CoreFoundation	_OBJC_CLASS_$_NSMutableSet	x	-	-	-	-	-
+CoreFoundation	_OBJC_CLASS_$_NSNull	x	-	-	-	-	-
+CoreFoundation	_OBJC_CLASS_$_NSObject	-	-	x	x	-	-
+CoreFoundation	_OBJC_CLASS_$_NSRunLoop	x	x	-	-	-	-
+CoreFoundation	_OBJC_CLASS_$_NSSet	-	-	-	-	-	x
+CoreFoundation	_OBJC_CLASS_$_NSTimer	x	x	-	-	-	-
+CoreFoundation	_OBJC_CLASS_$_NSURL	x	x	x	-	x	x
+CoreFoundation	_OBJC_CLASS_$_NSUserDefaults	x	-	x	-	x	x
+CoreFoundation	_OBJC_EHTYPE_$_NSException	x	-	x	-	x	-
+CoreFoundation	_OBJC_METACLASS_$_NSObject	-	-	x	x	-	-
+CoreFoundation	___CFConstantStringClassReference	x	x	x	x	x	x
+CoreFoundation	___NSArray0__	x	-	-	-	-	-
+CoreFoundation	___NSDictionary0__	x	x	-	-	-	-
+CoreFoundation	_kCFAllocatorDefault	x	x	x	x	x	x
+CoreFoundation	_kCFAllocatorNull	x	-	-	-	-	x
+CoreFoundation	_kCFBooleanFalse	-	-	x	-	-	-
+CoreFoundation	_kCFBooleanTrue	x	-	x	x	-	-
+CoreFoundation	_kCFBundleVersionKey	x	-	-	-	-	-
+CoreFoundation	_kCFCopyStringDictionaryKeyCallBacks	x	-	-	-	-	-
+CoreFoundation	_kCFLocaleCountryCode	x	-	-	-	-	-
+CoreFoundation	_kCFLocaleLanguageCode	x	-	-	-	-	-
+CoreFoundation	_kCFLocaleScriptCode	x	-	-	-	-	-
+CoreFoundation	_kCFRunLoopCommonModes	-	x	-	-	-	x
+CoreFoundation	_kCFRunLoopDefaultMode	x	-	x	x	-	x
+CoreFoundation	_kCFTypeArrayCallBacks	x	-	x	-	x	-
+CoreFoundation	_kCFTypeDictionaryKeyCallBacks	x	-	x	-	x	-
+CoreFoundation	_kCFTypeDictionaryValueCallBacks	x	-	x	-	x	-
+CoreFoundation	_kCFUserNotificationAlertHeaderKey	x	-	-	-	-	-
+CoreFoundation	_kCFUserNotificationAlertMessageKey	x	-	-	-	-	-
+CoreFoundation	_kCFUserNotificationDefaultButtonTitleKey	x	-	-	-	-	-
+CoreGraphics	_CGAcquireDisplayFadeReservation	-	-	-	x	x	x
+CoreGraphics	_CGAssociateMouseAndMouseCursorPosition	x	-	-	x	x	-
+CoreGraphics	_CGBitmapContextCreate	-	-	-	x	-	-
+CoreGraphics	_CGBitmapContextCreateImage	-	-	-	x	-	-
+CoreGraphics	_CGCaptureAllDisplays	-	-	-	x	x	-
+CoreGraphics	_CGColorSpaceCreateDeviceRGB	-	x	-	x	-	x
+CoreGraphics	_CGColorSpaceCreateWithName	x	-	-	-	-	x
+CoreGraphics	_CGColorSpaceGetModel	-	x	-	-	-	-
+CoreGraphics	_CGColorSpaceRelease	x	x	-	x	-	x
+CoreGraphics	_CGContextDrawImage	-	-	-	x	-	-
+CoreGraphics	_CGContextFlush	-	-	-	x	-	-
+CoreGraphics	_CGContextRelease	-	-	-	x	-	-
+CoreGraphics	_CGDataConsumerCreate	-	x	-	-	-	-
+CoreGraphics	_CGDataConsumerRelease	-	x	-	-	-	-
+CoreGraphics	_CGDataProviderCopyData	-	x	-	-	-	-
+CoreGraphics	_CGDataProviderCreateWithCFData	-	-	-	-	-	x
+CoreGraphics	_CGDataProviderCreateWithData	-	x	-	-	-	-
+CoreGraphics	_CGDataProviderRelease	-	x	-	-	-	x
+CoreGraphics	_CGDisplayBounds	x	-	-	-	x	-
+CoreGraphics	_CGDisplayCapture	-	-	-	x	x	-
+CoreGraphics	_CGDisplayCopyAllDisplayModes	x	-	-	x	x	x
+CoreGraphics	_CGDisplayCopyDisplayMode	x	-	-	x	x	x
+CoreGraphics	_CGDisplayFade	-	-	-	x	x	x
+CoreGraphics	_CGDisplayHideCursor	x	-	-	-	-	-
+CoreGraphics	_CGDisplayIDToOpenGLDisplayMask	x	-	-	x	x	-
+CoreGraphics	_CGDisplayIOServicePort	x	-	-	-	x	x
+CoreGraphics	_CGDisplayIsCaptured	-	-	-	x	-	-
+CoreGraphics	_CGDisplayIsMain	-	-	-	-	x	-
+CoreGraphics	_CGDisplayMirrorsDisplay	-	-	-	-	x	-
+CoreGraphics	_CGDisplayModeCopyPixelEncoding	x	-	-	x	x	-
+CoreGraphics	_CGDisplayModeGetHeight	x	-	-	x	x	x
+CoreGraphics	_CGDisplayModeGetIOFlags	-	-	-	-	-	x
+CoreGraphics	_CGDisplayModeGetPixelHeight	x	-	-	-	-	-
+CoreGraphics	_CGDisplayModeGetPixelWidth	x	-	-	-	-	-
+CoreGraphics	_CGDisplayModeGetRefreshRate	x	-	-	-	x	x
+CoreGraphics	_CGDisplayModeGetWidth	x	-	-	x	x	x
+CoreGraphics	_CGDisplayModeIsUsableForDesktopGUI	-	-	-	-	-	x
+CoreGraphics	_CGDisplayModeRelease	x	-	-	x	x	x
+CoreGraphics	_CGDisplayModeRetain	-	-	-	x	x	x
+CoreGraphics	_CGDisplayMoveCursorToPoint	-	-	-	-	x	x
+CoreGraphics	_CGDisplayPixelsHigh	-	-	-	x	x	-
+CoreGraphics	_CGDisplayRegisterReconfigurationCallback	x	-	-	-	-	-
+CoreGraphics	_CGDisplayRelease	-	-	-	-	x	-
+CoreGraphics	_CGDisplayRestoreColorSyncSettings	-	-	-	x	-	-
+CoreGraphics	_CGDisplayScreenSize	x	-	-	-	-	-
+CoreGraphics	_CGDisplaySetDisplayMode	-	-	-	x	x	x
+CoreGraphics	_CGDisplayShowCursor	x	-	-	x	-	-
+CoreGraphics	_CGEventCreate	-	-	-	-	-	x
+CoreGraphics	_CGEventCreateMouseEvent	-	-	-	-	-	x
+CoreGraphics	_CGEventGetLocation	-	-	-	-	-	x
+CoreGraphics	_CGEventPost	-	-	-	-	-	x
+CoreGraphics	_CGEventSourceButtonState	x	-	-	-	-	-
+CoreGraphics	_CGEventSourceFlagsState	x	-	-	-	-	x
+CoreGraphics	_CGEventSourceKeyState	x	-	-	-	-	-
+CoreGraphics	_CGGetActiveDisplayList	x	-	-	-	-	-
+CoreGraphics	_CGGetDisplayTransferByFormula	-	-	-	x	-	x
+CoreGraphics	_CGGetDisplayTransferByTable	-	-	-	x	x	-
+CoreGraphics	_CGGetLastMouseDelta	x	-	-	x	-	-
+CoreGraphics	_CGGetOnlineDisplayList	-	-	-	-	x	-
+CoreGraphics	_CGImageCreate	-	x	-	-	-	x
+CoreGraphics	_CGImageCreateWithJPEGDataProvider	-	x	-	-	-	-
+CoreGraphics	_CGImageCreateWithPNGDataProvider	-	x	-	-	-	-
+CoreGraphics	_CGImageGetBitmapInfo	-	x	-	-	-	-
+CoreGraphics	_CGImageGetBitsPerPixel	-	x	-	-	-	-
+CoreGraphics	_CGImageGetBytesPerRow	-	x	-	-	-	-
+CoreGraphics	_CGImageGetColorSpace	-	x	-	-	-	-
+CoreGraphics	_CGImageGetDataProvider	-	x	-	-	-	-
+CoreGraphics	_CGImageGetHeight	-	x	-	-	-	-
+CoreGraphics	_CGImageGetWidth	-	x	-	-	-	-
+CoreGraphics	_CGImageRelease	-	x	-	x	-	x
+CoreGraphics	_CGMainDisplayID	x	-	-	x	x	x
+CoreGraphics	_CGRectGetMidX	x	-	-	-	-	-
+CoreGraphics	_CGRectGetMidY	x	-	-	-	-	-
+CoreGraphics	_CGReleaseAllDisplays	-	-	-	x	x	-
+CoreGraphics	_CGReleaseDisplayFadeReservation	-	-	-	x	x	x
+CoreGraphics	_CGRestorePermanentDisplayConfiguration	-	-	-	-	-	x
+CoreGraphics	_CGSetDisplayTransferByFormula	-	-	-	x	-	x
+CoreGraphics	_CGSetDisplayTransferByTable	-	-	-	x	x	-
+CoreGraphics	_CGSetLocalEventsSuppressionInterval	-	-	-	-	x	-
+CoreGraphics	_CGShieldingWindowLevel	-	-	-	x	x	x
+CoreGraphics	_CGSizeZero	x	-	-	-	-	-
+CoreGraphics	_CGWarpMouseCursorPosition	x	-	-	x	x	x
+CoreGraphics	_CGWindowListCopyWindowInfo	-	-	-	-	-	x
+CoreGraphics	_CPSEnableForegroundOperation	-	-	-	x	-	-
+CoreGraphics	_CPSGetCurrentProcess	-	-	-	x	-	-
+CoreGraphics	_CPSSetFrontProcess	-	-	-	x	-	-
+CoreGraphics	_kCGColorSpaceDisplayP3	-	-	-	-	-	x
+CoreGraphics	_kCGColorSpaceExtendedLinearSRGB	x	-	-	-	-	-
+CoreGraphics	_kCGColorSpaceExtendedSRGB	x	-	-	-	-	-
+CoreGraphics	_kCGColorSpaceSRGB	x	-	-	-	-	-
+CoreGraphics	_kCGDisplayShowDuplicateLowResolutionModes	-	-	-	-	-	x
+CoreGraphics	_kCGWindowOwnerName	-	-	-	-	-	x
+CoreHaptics	_CHHapticDynamicParameterIDHapticIntensityControl	w	-	-	-	-	-
+CoreHaptics	_CHHapticEventParameterIDHapticIntensity	w	-	-	-	-	-
+CoreHaptics	_CHHapticEventTypeHapticContinuous	w	-	-	-	-	-
+CoreHaptics	_OBJC_CLASS_$_CHHapticDynamicParameter	w	-	-	-	-	-
+CoreHaptics	_OBJC_CLASS_$_CHHapticEvent	w	-	-	-	-	-
+CoreHaptics	_OBJC_CLASS_$_CHHapticEventParameter	w	-	-	-	-	-
+CoreHaptics	_OBJC_CLASS_$_CHHapticPattern	w	-	-	-	-	-
+CoreImage	_OBJC_CLASS_$_CIFilter	-	-	-	-	-	x
+CoreMIDI	_MIDIClientCreate	-	-	-	x	-	-
+CoreMIDI	_MIDIClientDispose	-	-	-	x	-	-
+CoreMIDI	_MIDIEndpointDispose	-	-	-	x	-	-
+CoreMIDI	_MIDIGetDestination	-	-	-	x	-	-
+CoreMIDI	_MIDIGetNumberOfDestinations	-	-	-	x	-	-
+CoreMIDI	_MIDIObjectGetStringProperty	-	-	-	x	-	-
+CoreMIDI	_MIDIOutputPortCreate	-	-	-	x	-	-
+CoreMIDI	_MIDIPacketListAdd	-	-	-	x	-	-
+CoreMIDI	_MIDIPacketListInit	-	-	-	x	-	-
+CoreMIDI	_MIDIPortDispose	-	-	-	x	-	-
+CoreMIDI	_MIDISend	-	-	-	x	-	-
+CoreMIDI	_kMIDIPropertyDisplayName	-	-	-	x	-	-
+CoreMedia	_CMAudioFormatDescriptionGetRichestDecodableFormat	x	-	-	-	-	-
+CoreMedia	_CMFormatDescriptionGetExtension	x	-	-	-	-	-
+CoreMedia	_CMFormatDescriptionGetMediaSubType	x	-	-	-	-	-
+CoreMedia	_CMSampleBufferGetImageBuffer	x	-	-	-	-	-
+CoreMedia	_CMTimeCompare	x	-	-	-	-	-
+CoreMedia	_CMTimeGetSeconds	x	-	-	-	-	-
+CoreMedia	_CMTimeMake	x	-	-	-	-	-
+CoreMedia	_CMTimeMakeWithSeconds	x	-	-	-	-	-
+CoreMedia	_CMTimeMultiply	x	-	-	-	-	-
+CoreMedia	_CMTimeMultiplyByFloat64	x	-	-	-	-	-
+CoreMedia	_CMTimeRangeMake	x	-	-	-	-	-
+CoreMedia	_CMVideoFormatDescriptionGetDimensions	x	-	-	-	-	-
+CoreMedia	_CMVideoFormatDescriptionGetPresentationDimensions	x	-	-	-	-	-
+CoreMedia	_kCMFormatDescriptionExtension_Depth	x	-	-	-	-	-
+CoreMedia	_kCMTimeInvalid	x	-	-	-	-	-
+CoreMedia	_kCMTimeNegativeInfinity	x	-	-	-	-	-
+CoreMedia	_kCMTimePositiveInfinity	x	-	-	-	-	-
+CoreMedia	_kCMTimeZero	x	-	-	-	-	-
+CoreServices	_AbsoluteToNanoseconds	-	-	-	-	-	x
+CoreServices	_CloseComponent	-	-	-	x	x	-
+CoreServices	_DisposePtr	-	-	-	x	-	-
+CoreServices	_FSCloseFork	-	-	-	x	-	-
+CoreServices	_FSCloseIterator	-	-	-	x	-	-
+CoreServices	_FSEjectVolumeSync	-	-	-	x	-	-
+CoreServices	_FSGetCatalogInfoBulk	-	-	-	x	-	-
+CoreServices	_FSGetDataForkName	-	-	-	x	-	-
+CoreServices	_FSGetForkPosition	-	-	-	x	-	-
+CoreServices	_FSGetForkSize	-	-	-	x	-	-
+CoreServices	_FSGetVolumeInfo	-	-	-	x	-	-
+CoreServices	_FSOpenFork	-	-	-	x	-	-
+CoreServices	_FSOpenIterator	-	-	-	x	-	-
+CoreServices	_FSReadFork	-	-	-	x	-	-
+CoreServices	_FSSetForkPosition	-	-	-	x	-	-
+CoreServices	_FindNextComponent	-	-	-	x	x	-
+CoreServices	_Gestalt	x	-	-	x	-	-
+CoreServices	_GetComponentInfo	-	-	-	x	-	-
+CoreServices	_GetMacOSStatusCommentString	-	-	-	-	x	-
+CoreServices	_GetMacOSStatusErrorString	-	-	-	-	x	-
+CoreServices	_MPCreateCriticalRegion	-	-	-	-	-	x
+CoreServices	_MPCreateSemaphore	-	-	-	-	-	x
+CoreServices	_MPDeleteCriticalRegion	-	-	-	-	-	x
+CoreServices	_MPDeleteSemaphore	-	-	-	-	-	x
+CoreServices	_MPEnterCriticalRegion	-	-	-	-	-	x
+CoreServices	_MPExitCriticalRegion	-	-	-	-	-	x
+CoreServices	_MPSignalSemaphore	-	-	-	-	-	x
+CoreServices	_MPWaitOnSemaphore	-	-	-	-	-	x
+CoreServices	_NewPtr	-	-	-	x	-	-
+CoreServices	_NewPtrClear	-	-	-	x	-	-
+CoreServices	_OpenAComponent	-	-	-	x	x	-
+CoreServices	_PBMakeFSRefUnicodeSync	-	-	-	x	-	-
+CoreServices	_UCKeyTranslate	x	-	x	x	x	-
+CoreServices	_UpdateSystemActivity	x	-	x	x	x	-
+CoreServices	_exp2	x	-	-	-	-	-
+CoreServices	_kUTTypeBMP	-	-	-	-	-	x
+CoreServices	_kUTTypeFileURL	-	-	x	-	x	-
+CoreServices	_kUTTypeJPEG	-	x	-	-	-	x
+CoreServices	_kUTTypePNG	-	x	-	-	-	x
+CoreServices	_kUTTypeTIFF	-	-	-	-	-	x
+CoreServices	_modff	x	-	-	-	-	-
+CoreVideo	_CVBufferRelease	x	-	-	-	-	-
+CoreVideo	_CVDisplayLinkCreateWithActiveCGDisplays	x	-	-	-	-	-
+CoreVideo	_CVDisplayLinkCreateWithCGDisplay	x	-	x	-	x	-
+CoreVideo	_CVDisplayLinkGetActualOutputVideoRefreshPeriod	x	-	-	-	-	-
+CoreVideo	_CVDisplayLinkGetNominalOutputVideoRefreshPeriod	x	-	x	-	x	-
+CoreVideo	_CVDisplayLinkRelease	x	-	x	-	x	-
+CoreVideo	_CVDisplayLinkSetCurrentCGDisplay	x	-	-	-	-	-
+CoreVideo	_CVDisplayLinkSetOutputCallback	x	-	-	-	-	-
+CoreVideo	_CVDisplayLinkStart	x	-	-	-	-	-
+CoreVideo	_CVDisplayLinkStop	x	-	-	-	-	-
+CoreVideo	_CVMetalTextureCacheCreate	x	-	-	-	-	-
+CoreVideo	_CVMetalTextureCacheCreateTextureFromImage	x	-	-	-	-	-
+CoreVideo	_CVMetalTextureCacheFlush	x	-	-	-	-	-
+CoreVideo	_CVMetalTextureGetTexture	x	-	-	-	-	-
+CoreVideo	_CVOpenGLTextureCacheCreate	x	-	-	-	-	-
+CoreVideo	_CVOpenGLTextureCacheCreateTextureFromImage	x	-	-	-	-	-
+CoreVideo	_CVOpenGLTextureCacheFlush	x	-	-	-	-	-
+CoreVideo	_CVOpenGLTextureCacheRelease	x	-	-	-	-	-
+CoreVideo	_CVOpenGLTextureGetName	x	-	-	-	-	-
+CoreVideo	_CVOpenGLTextureGetTarget	x	-	-	-	-	-
+CoreVideo	_CVPixelBufferGetBaseAddress	x	-	-	-	-	-
+CoreVideo	_CVPixelBufferGetBytesPerRow	x	-	-	-	-	-
+CoreVideo	_CVPixelBufferGetHeight	x	-	-	-	-	-
+CoreVideo	_CVPixelBufferGetWidth	x	-	-	-	-	-
+CoreVideo	_CVPixelBufferLockBaseAddress	x	-	-	-	-	-
+CoreVideo	_CVPixelBufferUnlockBaseAddress	x	-	-	-	-	-
+CoreVideo	_kCVImageBufferPixelAspectRatioHorizontalSpacingKey	x	-	-	-	-	-
+CoreVideo	_kCVImageBufferPixelAspectRatioKey	x	-	-	-	-	-
+CoreVideo	_kCVImageBufferPixelAspectRatioVerticalSpacingKey	x	-	-	-	-	-
+CoreVideo	_kCVPixelBufferIOSurfacePropertiesKey	x	-	-	-	-	-
+CoreVideo	_kCVPixelBufferMetalCompatibilityKey	x	-	-	-	-	-
+CoreVideo	_kCVPixelBufferOpenGLCompatibilityKey	x	-	-	-	-	-
+CoreVideo	_kCVPixelBufferPixelFormatTypeKey	x	-	-	-	-	-
+ForceFeedback	_FFCreateDevice	-	-	x	-	-	x
+ForceFeedback	_FFDeviceCreateEffect	-	-	x	-	-	x
+ForceFeedback	_FFDeviceGetForceFeedbackCapabilities	-	-	x	-	-	x
+ForceFeedback	_FFDeviceGetForceFeedbackProperty	-	-	x	-	-	-
+ForceFeedback	_FFDeviceReleaseEffect	-	-	x	-	-	x
+ForceFeedback	_FFDeviceSendForceFeedbackCommand	-	-	x	-	-	-
+ForceFeedback	_FFDeviceSetForceFeedbackProperty	-	-	x	-	-	-
+ForceFeedback	_FFEffectGetEffectStatus	-	-	x	-	-	-
+ForceFeedback	_FFEffectSetParameters	-	-	x	-	-	x
+ForceFeedback	_FFEffectStart	-	-	x	-	-	-
+ForceFeedback	_FFEffectStop	-	-	x	-	-	-
+ForceFeedback	_FFIsForceFeedback	-	-	x	-	x	-
+ForceFeedback	_FFReleaseDevice	-	-	x	-	-	x
+Foundation	_NSAllocateMemoryPages	-	-	-	x	-	-
+Foundation	_NSClassFromString	x	x	x	-	-	x
+Foundation	_NSDeallocateMemoryPages	-	-	-	x	-	-
+Foundation	_NSEqualRects	-	-	-	-	-	x
+Foundation	_NSEqualSizes	-	-	-	-	-	x
+Foundation	_NSFileModificationDate	-	-	-	-	-	x
+Foundation	_NSFilePosixPermissions	x	-	-	-	-	-
+Foundation	_NSHomeDirectory	x	-	-	-	-	x
+Foundation	_NSIsEmptyRect	-	-	-	-	-	x
+Foundation	_NSKeyValueChangeNewKey	x	-	-	-	-	-
+Foundation	_NSLocalizedDescriptionKey	x	-	-	-	-	-
+Foundation	_NSLog	x	-	x	x	x	x
+Foundation	_NSMachErrorDomain	x	-	-	-	-	-
+Foundation	_NSMetadataItemFSNameKey	-	-	-	-	-	x
+Foundation	_NSMetadataItemURLKey	-	-	-	-	-	x
+Foundation	_NSMetadataQueryDidFinishGatheringNotification	-	-	-	-	-	x
+Foundation	_NSMetadataQueryDidStartGatheringNotification	-	-	-	-	-	x
+Foundation	_NSMetadataQueryDidUpdateNotification	-	-	-	-	-	x
+Foundation	_NSMetadataQueryGatheringProgressNotification	-	-	-	-	-	x
+Foundation	_NSMetadataQueryUbiquitousDocumentsScope	-	-	-	-	-	x
+Foundation	_NSMouseInRect	-	-	x	-	-	-
+Foundation	_NSPOSIXErrorDomain	x	-	-	-	-	-
+Foundation	_NSPointInRect	-	-	-	x	x	-
+Foundation	_NSSearchPathForDirectoriesInDomains	x	-	x	-	-	x
+Foundation	_NSSetUncaughtExceptionHandler	x	-	-	-	-	-
+Foundation	_NSStringFromSelector	x	-	-	-	-	-
+Foundation	_NSTemporaryDirectory	x	-	-	-	-	-
+Foundation	_NSURLErrorFailingURLPeerTrustErrorKey	x	-	-	-	-	-
+Foundation	_NSURLErrorFailingURLStringErrorKey	x	-	-	-	-	-
+Foundation	_NSUnderlyingErrorKey	x	-	-	-	-	-
+Foundation	_NSUserName	x	-	-	-	-	-
+Foundation	_NSZeroPoint	-	-	x	-	x	-
+Foundation	_NSZeroRect	x	-	-	-	-	x
+Foundation	_OBJC_CLASS_$_NSAssertionHandler	x	-	-	x	-	-
+Foundation	_OBJC_CLASS_$_NSAttributedString	-	-	x	-	x	x
+Foundation	_OBJC_CLASS_$_NSAutoreleasePool	x	-	x	x	x	x
+Foundation	_OBJC_CLASS_$_NSBundle	x	x	x	x	x	x
+Foundation	_OBJC_CLASS_$_NSError	x	-	-	-	-	-
+Foundation	_OBJC_CLASS_$_NSFileHandle	x	-	-	-	-	-
+Foundation	_OBJC_CLASS_$_NSFileManager	x	x	x	-	x	x
+Foundation	_OBJC_CLASS_$_NSMetadataQuery	-	-	-	-	-	x
+Foundation	_OBJC_CLASS_$_NSMutableAttributedString	-	-	-	-	-	x
+Foundation	_OBJC_CLASS_$_NSMutableString	-	-	-	-	-	x
+Foundation	_OBJC_CLASS_$_NSNotification	-	-	-	-	-	x
+Foundation	_OBJC_CLASS_$_NSNotificationCenter	x	x	x	x	x	x
+Foundation	_OBJC_CLASS_$_NSNumber	x	x	x	-	x	x
+Foundation	_OBJC_CLASS_$_NSNumberFormatter	-	x	-	-	-	x
+Foundation	_OBJC_CLASS_$_NSOperationQueue	x	-	-	-	-	-
+Foundation	_OBJC_CLASS_$_NSPipe	x	-	-	-	-	x
+Foundation	_OBJC_CLASS_$_NSPredicate	-	-	-	-	-	x
+Foundation	_OBJC_CLASS_$_NSProcessInfo	x	x	x	x	x	-
+Foundation	_OBJC_CLASS_$_NSPropertyListSerialization	-	x	-	-	-	x
+Foundation	_OBJC_CLASS_$_NSScanner	x	-	-	-	-	-
+Foundation	_OBJC_CLASS_$_NSSortDescriptor	-	x	-	-	-	-
+Foundation	_OBJC_CLASS_$_NSString	x	x	x	x	x	x
+Foundation	_OBJC_CLASS_$_NSTask	x	-	-	-	-	x
+Foundation	_OBJC_CLASS_$_NSThread	x	x	-	-	x	-
+Foundation	_OBJC_METACLASS_$_NSThread	x	-	-	-	-	-
+GameController	_GCControllerDidConnectNotification	x	x	-	-	-	x
+GameController	_GCControllerDidDisconnectNotification	x	x	-	-	-	x
+GameController	_GCHapticsLocalityAll	w	-	-	-	-	-
+GameController	_GCHapticsLocalityDefault	w	-	-	-	-	-
+GameController	_GCHapticsLocalityHandles	w	-	-	-	-	-
+GameController	_GCHapticsLocalityLeftHandle	w	-	-	-	-	-
+GameController	_GCHapticsLocalityLeftTrigger	w	-	-	-	-	-
+GameController	_GCHapticsLocalityRightHandle	w	-	-	-	-	-
+GameController	_GCHapticsLocalityRightTrigger	w	-	-	-	-	-
+GameController	_GCHapticsLocalityTriggers	w	-	-	-	-	-
+GameController	_GCInputButtonA	w	-	-	-	-	-
+GameController	_GCInputButtonB	w	-	-	-	-	-
+GameController	_GCInputButtonHome	w	-	-	-	-	-
+GameController	_GCInputButtonMenu	w	-	-	-	-	-
+GameController	_GCInputButtonOptions	w	-	-	-	-	-
+GameController	_GCInputButtonX	w	-	-	-	-	-
+GameController	_GCInputButtonY	w	-	-	-	-	-
+GameController	_GCInputDirectionPad	w	-	-	-	-	-
+GameController	_GCInputDirectionalCardinalDpad	w	-	-	-	-	-
+GameController	_GCInputDirectionalCenterButton	w	-	-	-	-	-
+GameController	_GCInputDirectionalDpad	w	-	-	-	-	-
+GameController	_GCInputDirectionalTouchSurfaceButton	w	-	-	-	-	-
+GameController	_GCInputDualShockTouchpadButton	w	-	-	-	-	-
+GameController	_GCInputDualShockTouchpadOne	w	-	-	-	-	-
+GameController	_GCInputDualShockTouchpadTwo	w	-	-	-	-	-
+GameController	_GCInputLeftShoulder	w	-	-	-	-	-
+GameController	_GCInputLeftThumbstick	w	-	-	-	-	-
+GameController	_GCInputLeftThumbstickButton	w	-	-	-	-	-
+GameController	_GCInputLeftTrigger	w	-	-	-	-	-
+GameController	_GCInputMicroGamepadButtonA	w	-	-	-	-	-
+GameController	_GCInputMicroGamepadButtonMenu	w	-	-	-	-	-
+GameController	_GCInputMicroGamepadButtonX	w	-	-	-	-	-
+GameController	_GCInputMicroGamepadDpad	w	-	-	-	-	-
+GameController	_GCInputRightShoulder	w	-	-	-	-	-
+GameController	_GCInputRightThumbstick	w	-	-	-	-	-
+GameController	_GCInputRightThumbstickButton	w	-	-	-	-	-
+GameController	_GCInputRightTrigger	w	-	-	-	-	-
+GameController	_GCInputXboxPaddleFour	w	-	-	-	-	-
+GameController	_GCInputXboxPaddleOne	w	-	-	-	-	-
+GameController	_GCInputXboxPaddleThree	w	-	-	-	-	-
+GameController	_GCInputXboxPaddleTwo	w	-	-	-	-	-
+GameController	_OBJC_CLASS_$_GCColor	w	-	-	-	-	-
+GameController	_OBJC_CLASS_$_GCController	x	x	-	-	-	x
+GameController	_OBJC_CLASS_$_GCDualSenseGamepad	w	-	-	-	-	-
+GameController	_OBJC_CLASS_$_GCDualShockGamepad	w	-	-	-	-	-
+GameController	_OBJC_CLASS_$_GCEventViewController	-	x	-	-	-	-
+GameController	_OBJC_CLASS_$_GCXboxGamepad	w	-	-	-	-	-
+GameController	_OBJC_METACLASS_$_GCEventViewController	-	x	-	-	-	-
+IOKit	_IOAllowPowerChange	x	-	-	x	-	-
+IOKit	_IOBSDNameMatching	x	-	-	-	-	-
+IOKit	_IOCancelPowerChange	x	-	-	-	-	-
+IOKit	_IOCreatePlugInInterfaceForService	-	-	-	x	-	-
+IOKit	_IODispatchCalloutFromMessage	-	-	x	-	-	-
+IOKit	_IODisplayCreateInfoDictionary	x	-	x	-	x	x
+IOKit	_IOHIDDeviceClose	-	-	x	-	-	-
+IOKit	_IOHIDDeviceCopyMatchingElements	x	-	x	-	x	x
+IOKit	_IOHIDDeviceGetProperty	x	-	x	-	x	x
+IOKit	_IOHIDDeviceGetReport	-	-	x	-	-	x
+IOKit	_IOHIDDeviceGetService	-	-	x	-	x	x
+IOKit	_IOHIDDeviceGetValue	-	-	x	-	x	x
+IOKit	_IOHIDDeviceOpen	-	-	x	-	-	-
+IOKit	_IOHIDDeviceRegisterInputReportCallback	x	-	x	-	-	-
+IOKit	_IOHIDDeviceRegisterInputValueCallback	-	-	-	-	-	x
+IOKit	_IOHIDDeviceRegisterRemovalCallback	-	-	x	-	x	-
+IOKit	_IOHIDDeviceScheduleWithRunLoop	-	-	x	-	x	-
+IOKit	_IOHIDDeviceSetInputValueMatchingMultiple	-	-	-	-	-	x
+IOKit	_IOHIDDeviceSetProperty	x	-	-	-	-	-
+IOKit	_IOHIDDeviceSetReport	x	-	x	-	-	x
+IOKit	_IOHIDDeviceUnscheduleFromRunLoop	x	-	x	-	x	-
+IOKit	_IOHIDElementGetChildren	-	-	x	-	x	-
+IOKit	_IOHIDElementGetCookie	-	-	x	-	x	x
+IOKit	_IOHIDElementGetDevice	x	-	-	-	-	-
+IOKit	_IOHIDElementGetLogicalMax	x	-	x	-	x	-
+IOKit	_IOHIDElementGetLogicalMin	x	-	x	-	x	-
+IOKit	_IOHIDElementGetPhysicalMax	-	-	-	-	-	x
+IOKit	_IOHIDElementGetPhysicalMin	-	-	-	-	-	x
+IOKit	_IOHIDElementGetProperty	-	-	-	-	-	x
+IOKit	_IOHIDElementGetReportCount	-	-	-	-	-	x
+IOKit	_IOHIDElementGetType	x	-	x	-	x	x
+IOKit	_IOHIDElementGetTypeID	-	-	x	-	x	-
+IOKit	_IOHIDElementGetUsage	x	-	x	-	x	x
+IOKit	_IOHIDElementGetUsagePage	x	-	x	-	x	x
+IOKit	_IOHIDElementHasPreferredState	-	-	-	-	-	x
+IOKit	_IOHIDElementIsArray	-	-	-	-	-	x
+IOKit	_IOHIDElementIsRelative	-	-	-	-	-	x
+IOKit	_IOHIDElementSetProperty	-	-	-	-	-	x
+IOKit	_IOHIDManagerClose	x	-	x	-	x	x
+IOKit	_IOHIDManagerCopyDevices	x	-	x	-	-	x
+IOKit	_IOHIDManagerCreate	x	-	x	-	x	x
+IOKit	_IOHIDManagerGetProperty	-	-	-	-	-	x
+IOKit	_IOHIDManagerOpen	x	-	x	-	x	x
+IOKit	_IOHIDManagerRegisterDeviceMatchingCallback	x	-	x	-	x	x
+IOKit	_IOHIDManagerRegisterDeviceRemovalCallback	x	-	-	-	-	x
+IOKit	_IOHIDManagerScheduleWithRunLoop	x	-	x	-	x	x
+IOKit	_IOHIDManagerSetDeviceMatching	-	-	x	-	-	-
+IOKit	_IOHIDManagerSetDeviceMatchingMultiple	x	-	x	-	x	x
+IOKit	_IOHIDManagerSetProperty	-	-	-	-	-	x
+IOKit	_IOHIDManagerUnscheduleFromRunLoop	x	-	x	-	x	x
+IOKit	_IOHIDQueueAddElement	x	-	-	-	-	-
+IOKit	_IOHIDQueueContainsElement	x	-	-	-	-	-
+IOKit	_IOHIDQueueCopyNextValueWithTimeout	x	-	-	-	-	-
+IOKit	_IOHIDQueueCreate	x	-	-	-	-	-
+IOKit	_IOHIDQueueStart	x	-	-	-	-	-
+IOKit	_IOHIDQueueStop	x	-	-	-	-	-
+IOKit	_IOHIDValueGetElement	x	-	-	-	-	x
+IOKit	_IOHIDValueGetIntegerValue	x	-	x	-	x	-
+IOKit	_IOHIDValueGetLength	x	-	-	-	-	x
+IOKit	_IOHIDValueGetScaledValue	-	-	-	-	-	x
+IOKit	_IOIteratorIsValid	-	-	x	-	x	-
+IOKit	_IOIteratorNext	x	-	x	x	x	-
+IOKit	_IOMasterPort	x	-	-	x	-	-
+IOKit	_IONotificationPortCreate	-	-	x	-	-	-
+IOKit	_IONotificationPortDestroy	-	-	x	-	-	-
+IOKit	_IONotificationPortGetMachPort	-	-	x	-	-	-
+IOKit	_IONotificationPortGetRunLoopSource	x	-	-	x	-	-
+IOKit	_IOObjectIsEqualTo	-	-	x	-	x	-
+IOKit	_IOObjectRelease	x	-	x	x	x	-
+IOKit	_IOObjectRetain	-	-	x	-	x	-
+IOKit	_IOPMAssertionCreateWithDescription	-	-	w	-	x	-
+IOKit	_IOPMAssertionCreateWithName	-	-	-	-	-	x
+IOKit	_IOPMAssertionRelease	-	-	w	-	x	x
+IOKit	_IOPSCopyPowerSourcesInfo	x	-	x	-	-	-
+IOKit	_IOPSCopyPowerSourcesList	x	-	x	-	-	-
+IOKit	_IOPSGetPowerSourceDescription	-	-	x	-	-	-
+IOKit	_IORegisterForSystemPower	x	-	-	x	-	-
+IOKit	_IORegistryEntryCreateCFProperties	x	-	x	x	x	-
+IOKit	_IORegistryEntryCreateCFProperty	x	-	-	-	-	-
+IOKit	_IORegistryEntryCreateIterator	x	-	-	-	-	-
+IOKit	_IORegistryEntryFromPath	x	-	-	-	-	-
+IOKit	_IORegistryEntryGetParentEntry	x	-	x	x	x	-
+IOKit	_IORegistryEntrySearchCFProperty	x	-	-	-	-	-
+IOKit	_IOServiceAddMatchingNotification	-	-	x	-	-	-
+IOKit	_IOServiceGetMatchingService	x	-	-	-	-	-
+IOKit	_IOServiceGetMatchingServices	x	-	x	x	x	-
+IOKit	_IOServiceMatching	x	-	x	x	x	-
+IOKit	_kIOMasterPortDefault	x	-	x	-	x	-
+IOSurface	_IOSurfaceCreate	x	-	-	-	-	-
+IOSurface	_kIOSurfaceBytesPerElement	x	-	-	-	-	-
+IOSurface	_kIOSurfaceHeight	x	-	-	-	-	-
+IOSurface	_kIOSurfaceIsGlobal	x	-	-	-	-	-
+IOSurface	_kIOSurfaceWidth	x	-	-	-	-	-
+ImageIO	_CGImageDestinationAddImage	-	x	-	-	-	x
+ImageIO	_CGImageDestinationCreateWithData	-	-	-	-	-	x
+ImageIO	_CGImageDestinationCreateWithDataConsumer	-	x	-	-	-	-
+ImageIO	_CGImageDestinationCreateWithURL	-	-	-	-	-	x
+ImageIO	_CGImageDestinationFinalize	-	x	-	-	-	x
+MediaToolbox	_MTAudioProcessingTapCreate	x	-	-	-	-	-
+MediaToolbox	_MTAudioProcessingTapGetSourceAudio	x	-	-	-	-	-
+MediaToolbox	_MTAudioProcessingTapGetStorage	x	-	-	-	-	-
+Metal	_MTLCopyAllDevices	-	x	-	-	-	x
+Metal	_MTLCreateSystemDefaultDevice	-	x	w	-	-	x
+Metal	_OBJC_CLASS_$_MTLDepthStencilDescriptor	-	x	-	-	-	x
+Metal	_OBJC_CLASS_$_MTLRenderPassDescriptor	-	x	w	-	-	x
+Metal	_OBJC_CLASS_$_MTLRenderPipelineDescriptor	-	x	w	-	-	x
+Metal	_OBJC_CLASS_$_MTLSamplerDescriptor	-	x	w	-	-	x
+Metal	_OBJC_CLASS_$_MTLStencilDescriptor	-	x	-	-	-	-
+Metal	_OBJC_CLASS_$_MTLTextureDescriptor	-	x	w	-	-	x
+Metal	_OBJC_CLASS_$_MTLVertexDescriptor	-	x	-	-	-	x
+MetalKit	_OBJC_CLASS_$_MTKView	-	x	-	-	-	-
+MetalKit	_OBJC_METACLASS_$_MTKView	-	x	-	-	-	-
+OpenGL	_CGLChoosePixelFormat	x	x	-	-	-	-
+OpenGL	_CGLCreateContext	x	x	-	-	-	-
+OpenGL	_CGLDescribeRenderer	x	-	-	-	-	-
+OpenGL	_CGLDestroyContext	x	-	-	-	-	-
+OpenGL	_CGLDestroyPixelFormat	x	-	-	-	-	-
+OpenGL	_CGLDestroyRendererInfo	x	-	-	-	-	-
+OpenGL	_CGLEnable	x	-	-	-	-	-
+OpenGL	_CGLErrorString	x	x	-	-	-	-
+OpenGL	_CGLFlushDrawable	x	-	-	-	-	-
+OpenGL	_CGLGetCurrentContext	x	x	-	-	-	-
+OpenGL	_CGLGetPixelFormat	x	-	-	-	-	-
+OpenGL	_CGLQueryRendererInfo	x	-	-	-	-	-
+OpenGL	_CGLReleaseContext	x	x	-	-	-	-
+OpenGL	_CGLReleasePixelFormat	-	x	-	-	-	-
+OpenGL	_CGLRetainContext	-	x	-	-	-	-
+OpenGL	_CGLSetCurrentContext	x	x	-	-	-	-
+OpenGL	_CGLSetParameter	x	-	-	x	-	-
+OpenGL	_glActiveTexture	-	x	-	-	x	-
+OpenGL	_glAttachShader	-	x	-	-	x	-
+OpenGL	_glBegin	-	-	-	x	-	-
+OpenGL	_glBindAttribLocation	-	-	-	-	x	-
+OpenGL	_glBindBuffer	-	x	-	-	-	-
+OpenGL	_glBindFramebuffer	-	x	-	-	x	-
+OpenGL	_glBindRenderbuffer	-	x	-	-	-	-
+OpenGL	_glBindTexture	-	x	x	x	x	-
+OpenGL	_glBindVertexArray	-	x	-	-	-	-
+OpenGL	_glBlendEquationSeparate	-	x	-	-	-	-
+OpenGL	_glBlendFunc	-	-	x	-	x	-
+OpenGL	_glBlendFuncSeparate	-	x	-	-	-	-
+OpenGL	_glBufferData	-	x	-	-	-	-
+OpenGL	_glBufferSubData	-	x	-	-	-	-
+OpenGL	_glCallList	-	-	-	x	-	-
+OpenGL	_glCheckFramebufferStatus	-	x	-	-	-	-
+OpenGL	_glClear	-	x	x	x	x	-
+OpenGL	_glClearColor	-	x	x	x	-	-
+OpenGL	_glClearDepth	-	-	-	-	x	-
+OpenGL	_glClearDepthf	-	x	-	-	-	-
+OpenGL	_glClearStencil	-	x	-	-	-	-
+OpenGL	_glClientActiveTexture	-	-	-	-	x	-
+OpenGL	_glClientWaitSync	x	-	-	-	-	-
+OpenGL	_glColorMask	-	x	x	-	x	-
+OpenGL	_glColorPointer	-	-	-	-	x	-
+OpenGL	_glCompileShader	-	x	-	-	x	-
+OpenGL	_glCompressedTexImage2D	-	x	-	-	x	-
+OpenGL	_glCreateProgram	-	x	-	-	x	-
+OpenGL	_glCreateShader	-	x	-	-	x	-
+OpenGL	_glCullFace	-	x	x	-	x	-
+OpenGL	_glDeleteBuffers	-	x	-	-	-	-
+OpenGL	_glDeleteFramebuffers	-	x	-	-	-	-
+OpenGL	_glDeleteLists	-	-	-	x	-	-
+OpenGL	_glDeleteProgram	-	x	-	-	-	-
+OpenGL	_glDeleteRenderbuffers	-	x	-	-	-	-
+OpenGL	_glDeleteShader	-	x	-	-	x	-
+OpenGL	_glDeleteSync	x	-	-	-	-	-
+OpenGL	_glDeleteTextures	-	x	x	x	x	-
+OpenGL	_glDeleteVertexArrays	-	x	-	-	-	-
+OpenGL	_glDepthFunc	-	x	x	-	x	-
+OpenGL	_glDepthMask	-	x	x	-	x	-
+OpenGL	_glDisable	-	x	x	x	x	-
+OpenGL	_glDrawArrays	-	x	-	-	x	-
+OpenGL	_glDrawElements	-	x	-	-	-	-
+OpenGL	_glEnable	-	x	x	x	x	-
+OpenGL	_glEnableClientState	-	-	-	-	x	-
+OpenGL	_glEnableVertexAttribArray	-	x	-	-	x	-
+OpenGL	_glEnd	-	-	-	x	-	-
+OpenGL	_glEndList	-	-	-	x	-	-
+OpenGL	_glFenceSync	x	-	-	-	-	-
+OpenGL	_glFinish	-	-	-	-	x	-
+OpenGL	_glFlush	x	-	-	-	-	-
+OpenGL	_glFramebufferRenderbuffer	-	x	-	-	-	-
+OpenGL	_glFramebufferTexture2D	-	x	-	-	x	-
+OpenGL	_glFrontFace	-	x	-	-	-	-
+OpenGL	_glGenBuffers	-	x	-	-	-	-
+OpenGL	_glGenFramebuffers	-	x	-	-	x	-
+OpenGL	_glGenLists	-	-	-	x	-	-
+OpenGL	_glGenRenderbuffers	-	x	-	-	-	-
+OpenGL	_glGenTextures	-	x	x	x	x	-
+OpenGL	_glGenVertexArrays	-	x	-	-	-	-
+OpenGL	_glGenerateMipmap	-	x	-	-	-	-
+OpenGL	_glGetActiveAttrib	-	x	-	-	-	-
+OpenGL	_glGetActiveUniform	-	x	-	-	-	-
+OpenGL	_glGetAttribLocation	-	x	-	-	-	-
+OpenGL	_glGetError	-	x	x	-	-	-
+OpenGL	_glGetIntegerv	-	x	x	x	x	-
+OpenGL	_glGetProgramiv	-	x	-	-	-	-
+OpenGL	_glGetShaderiv	-	x	-	-	-	-
+OpenGL	_glGetString	-	x	x	x	x	-
+OpenGL	_glGetStringi	-	x	-	-	-	-
+OpenGL	_glGetTexImage	-	x	-	-	-	-
+OpenGL	_glGetTexLevelParameteriv	-	x	-	-	-	-
+OpenGL	_glGetUniformLocation	-	x	-	-	x	-
+OpenGL	_glIsList	-	-	-	x	-	-
+OpenGL	_glLinkProgram	-	x	-	-	x	-
+OpenGL	_glLoadIdentity	-	-	-	x	x	-
+OpenGL	_glLoadMatrixf	-	-	-	-	x	-
+OpenGL	_glMatrixMode	-	-	-	x	x	-
+OpenGL	_glNewList	-	-	-	x	-	-
+OpenGL	_glPixelStorei	-	x	x	-	x	-
+OpenGL	_glPolygonMode	-	-	x	-	-	-
+OpenGL	_glReadPixels	-	-	-	-	x	-
+OpenGL	_glRenderbufferStorage	-	x	-	-	-	-
+OpenGL	_glScalef	-	-	-	-	x	-
+OpenGL	_glScissor	-	x	-	-	x	-
+OpenGL	_glShadeModel	-	-	-	x	-	-
+OpenGL	_glShaderSource	-	x	-	-	x	-
+OpenGL	_glStencilFuncSeparate	-	x	-	-	-	-
+OpenGL	_glStencilMask	-	-	-	-	x	-
+OpenGL	_glStencilOpSeparate	-	x	-	-	-	-
+OpenGL	_glTexCoord2f	-	-	-	x	-	-
+OpenGL	_glTexCoordPointer	-	-	-	-	x	-
+OpenGL	_glTexEnvf	-	-	-	-	x	-
+OpenGL	_glTexEnvi	-	-	-	-	x	-
+OpenGL	_glTexImage2D	-	x	x	x	x	-
+OpenGL	_glTexParameterf	-	x	-	-	-	-
+OpenGL	_glTexParameteri	-	x	x	x	x	-
+OpenGL	_glTexSubImage2D	-	-	x	x	x	-
+OpenGL	_glUniform1f	-	-	-	-	x	-
+OpenGL	_glUniform1fv	-	x	-	-	-	-
+OpenGL	_glUniform1i	-	x	-	-	x	-
+OpenGL	_glUniform1iv	-	x	-	-	-	-
+OpenGL	_glUniform2fv	-	x	-	-	x	-
+OpenGL	_glUniform2iv	-	x	-	-	-	-
+OpenGL	_glUniform3fv	-	x	-	-	-	-
+OpenGL	_glUniform3iv	-	x	-	-	-	-
+OpenGL	_glUniform4fv	-	x	-	-	x	-
+OpenGL	_glUniform4iv	-	x	-	-	-	-
+OpenGL	_glUniformMatrix3fv	-	x	-	-	-	-
+OpenGL	_glUniformMatrix4fv	-	x	-	-	-	-
+OpenGL	_glUseProgram	-	x	-	-	x	-
+OpenGL	_glVertex2f	-	-	-	x	-	-
+OpenGL	_glVertexAttrib4f	-	x	-	-	-	-
+OpenGL	_glVertexAttribPointer	-	x	-	-	x	-
+OpenGL	_glVertexPointer	-	-	-	-	x	-
+OpenGL	_glViewport	-	x	x	x	x	-
+OpenGL	_gluErrorString	-	-	x	-	-	-
+QuartzCore	_CATransform3DMakeScale	-	x	-	-	-	-
+QuartzCore	_OBJC_CLASS_$_CAMetalLayer	x	-	-	-	-	x
+QuartzCore	_OBJC_CLASS_$_CAOpenGLLayer	-	x	-	-	-	-
+QuartzCore	_OBJC_CLASS_$_CATransaction	-	x	-	-	-	-
+QuartzCore	_OBJC_METACLASS_$_CAOpenGLLayer	-	x	-	-	-	-
+QuartzCore	_kCAFilterNearest	x	-	-	-	-	-
+Security	_SSLClose	x	-	-	-	-	-
+Security	_SSLCopyPeerTrust	x	-	-	-	-	-
+Security	_SSLCreateContext	x	-	-	-	-	-
+Security	_SSLGetBufferedReadSize	x	-	-	-	-	-
+Security	_SSLGetNegotiatedCipher	x	-	-	-	-	-
+Security	_SSLGetNegotiatedProtocolVersion	x	-	-	-	-	-
+Security	_SSLGetNumberSupportedCiphers	x	-	-	-	-	-
+Security	_SSLGetSessionState	x	-	-	-	-	-
+Security	_SSLGetSupportedCiphers	x	-	-	-	-	-
+Security	_SSLHandshake	x	-	-	-	-	-
+Security	_SSLRead	x	-	-	-	-	-
+Security	_SSLSetCertificate	x	-	-	-	-	-
+Security	_SSLSetConnection	x	-	-	-	-	-
+Security	_SSLSetEnabledCiphers	x	-	-	-	-	-
+Security	_SSLSetIOFuncs	x	-	-	-	-	-
+Security	_SSLSetPeerDomainName	x	-	-	-	-	-
+Security	_SSLSetPeerID	x	-	-	-	-	-
+Security	_SSLSetProtocolVersionMax	x	-	-	-	-	-
+Security	_SSLSetProtocolVersionMin	x	-	-	-	-	-
+Security	_SSLSetSessionOption	x	-	-	-	-	-
+Security	_SSLWrite	x	-	-	-	-	-
+Security	_SecCertificateCopyCommonName	x	-	-	-	-	-
+Security	_SecCertificateCopyData	x	-	-	-	-	-
+Security	_SecCertificateCopyLongDescription	x	-	-	-	-	-
+Security	_SecCertificateCopyValues	x	-	-	-	-	-
+Security	_SecCertificateCreateWithData	x	-	-	-	-	-
+Security	_SecCertificateGetData	x	-	-	-	-	-
+Security	_SecCertificateGetTypeID	x	-	-	-	-	-
+Security	_SecIdentityCopyCertificate	x	-	-	-	-	-
+Security	_SecIdentityCreateWithCertificate	x	-	-	-	-	-
+Security	_SecItemAdd	x	-	-	-	-	-
+Security	_SecItemCopyMatching	x	-	-	-	-	-
+Security	_SecItemDelete	x	-	-	-	-	-
+Security	_SecItemExport	x	-	-	-	-	-
+Security	_SecItemImport	x	-	-	-	-	-
+Security	_SecKeyCopyAttributes	x	-	-	-	-	-
+Security	_SecKeyCopyExternalRepresentation	x	-	-	-	-	-
+Security	_SecKeychainItemCopyContent	x	-	-	-	-	-
+Security	_SecKeychainItemFreeContent	x	-	-	-	-	-
+Security	_SecKeychainOpen	x	-	-	-	-	-
+Security	_SecKeychainSearchCopyNext	x	-	-	-	-	-
+Security	_SecKeychainSearchCreateFromAttributes	x	-	-	-	-	-
+Security	_SecPolicyCopyProperties	x	-	-	-	-	-
+Security	_SecPolicyCreateBasicX509	x	-	-	-	-	-
+Security	_SecPolicyCreateSSL	x	-	-	-	-	-
+Security	_SecRequirementCreateWithString	-	-	-	-	-	x
+Security	_SecStaticCodeCheckValidityWithErrors	-	-	-	-	-	x
+Security	_SecStaticCodeCreateWithPath	-	-	-	-	-	x
+Security	_SecTrustCopyPublicKey	x	-	-	-	-	-
+Security	_SecTrustCreateWithCertificates	x	-	-	-	-	-
+Security	_SecTrustEvaluate	x	-	-	-	-	-
+Security	_SecTrustEvaluateWithError	w	-	-	-	-	-
+Security	_SecTrustGetCertificateAtIndex	x	-	-	-	-	-
+Security	_SecTrustGetCertificateCount	x	-	-	-	-	-
+Security	_SecTrustGetTrustResult	x	-	-	-	-	-
+Security	_SecTrustSetAnchorCertificates	x	-	-	-	-	-
+Security	_SecTrustSetAnchorCertificatesOnly	x	-	-	-	-	-
+Security	_SecTrustSettingsCopyCertificates	x	-	-	-	-	-
+Security	_SecTrustSettingsCopyTrustSettings	x	-	-	-	-	-
+Security	_kSecAttrAccount	x	-	-	-	-	-
+Security	_kSecAttrDescription	x	-	-	-	-	-
+Security	_kSecAttrKeySizeInBits	x	-	-	-	-	-
+Security	_kSecAttrKeyType	x	-	-	-	-	-
+Security	_kSecAttrKeyTypeECSECPrimeRandom	x	-	-	-	-	-
+Security	_kSecAttrKeyTypeRSA	x	-	-	-	-	-
+Security	_kSecAttrLabel	x	-	-	-	-	-
+Security	_kSecAttrService	x	-	-	-	-	-
+Security	_kSecAttrType	x	-	-	-	-	-
+Security	_kSecClass	x	-	-	-	-	-
+Security	_kSecClassGenericPassword	x	-	-	-	-	-
+Security	_kSecClassIdentity	x	-	-	-	-	-
+Security	_kSecImportItemIdentity	x	-	-	-	-	-
+Security	_kSecMatchLimit	x	-	-	-	-	-
+Security	_kSecMatchLimitAll	x	-	-	-	-	-
+Security	_kSecMatchLimitOne	x	-	-	-	-	-
+Security	_kSecMatchPolicy	x	-	-	-	-	-
+Security	_kSecOIDX509V1IssuerName	x	-	-	-	-	-
+Security	_kSecOIDX509V1SubjectName	x	-	-	-	-	-
+Security	_kSecPolicyAppleSSL	x	-	-	-	-	-
+Security	_kSecPolicyOid	x	-	-	-	-	-
+Security	_kSecPropertyKeyValue	x	-	-	-	-	-
+Security	_kSecReturnData	x	-	-	-	-	-
+Security	_kSecReturnRef	x	-	-	-	-	-
+Security	_kSecUseAuthenticationUI	x	-	-	-	-	-
+Security	_kSecUseAuthenticationUISkip	x	-	-	-	-	-
+Security	_kSecValueData	x	-	-	-	-	-
+StoreKit	_OBJC_CLASS_$_SKDownload	-	-	-	-	-	x
+StoreKit	_OBJC_CLASS_$_SKMutablePayment	-	-	-	-	-	x
+StoreKit	_OBJC_CLASS_$_SKPaymentQueue	-	-	-	-	-	x
+StoreKit	_OBJC_CLASS_$_SKProductsRequest	-	-	-	-	-	x
+SystemConfiguration	_SCDynamicStoreCopyComputerName	x	-	-	-	-	-
+SystemConfiguration	_SCDynamicStoreCopyProxies	x	-	-	-	-	-
+SystemConfiguration	_SCNetworkReachabilityCreateWithAddress	x	-	-	-	-	-
+SystemConfiguration	_SCNetworkReachabilityGetFlags	x	-	-	-	-	-
+libSystem	_CCCrypt	x	-	-	-	-	x
+libSystem	_CCRandomGenerateBytes	x	-	-	-	-	-
+libSystem	_CC_MD4	x	-	-	-	-	-
+libSystem	_CC_MD5	x	-	-	-	-	-
+libSystem	_CC_MD5_Final	x	-	-	-	-	x
+libSystem	_CC_MD5_Init	x	-	-	-	-	x
+libSystem	_CC_MD5_Update	x	-	-	-	-	x
+libSystem	_CC_SHA1	x	-	-	-	-	-
+libSystem	_CC_SHA1_Final	x	-	-	-	-	-
+libSystem	_CC_SHA1_Init	x	-	-	-	-	-
+libSystem	_CC_SHA1_Update	x	-	-	-	-	-
+libSystem	_CC_SHA256	x	-	-	-	-	-
+libSystem	_CC_SHA256_Final	x	-	-	-	-	-
+libSystem	_CC_SHA256_Init	x	-	-	-	-	-
+libSystem	_CC_SHA256_Update	x	-	-	-	-	-
+libSystem	_DNSServiceRefDeallocate	x	-	-	-	-	-
+libSystem	_DNSServiceRegister	x	-	-	-	-	-
+libSystem	_NDR_record	x	-	-	-	-	-
+libSystem	_OSAtomicAdd32	-	-	-	-	-	x
+libSystem	_OSAtomicAdd32Barrier	x	-	-	-	-	-
+libSystem	_OSAtomicAdd64	x	-	-	-	-	-
+libSystem	_OSAtomicAdd64Barrier	x	-	-	-	-	-
+libSystem	_OSAtomicCompareAndSwap32Barrier	x	-	x	-	x	-
+libSystem	_OSAtomicCompareAndSwap64	x	-	-	-	-	x
+libSystem	_OSAtomicCompareAndSwap64Barrier	-	-	x	-	-	x
+libSystem	_OSAtomicCompareAndSwapIntBarrier	x	-	-	-	-	-
+libSystem	_OSAtomicCompareAndSwapPtrBarrier	x	-	-	-	-	-
+libSystem	_OSAtomicDequeue	x	-	-	-	-	-
+libSystem	_OSAtomicEnqueue	x	-	-	-	-	-
+libSystem	_OSMemoryBarrier	x	-	-	-	-	x
+libSystem	_OSSpinLockLock	x	-	-	-	-	-
+libSystem	_OSSpinLockUnlock	x	-	-	-	-	-
+libSystem	__Block_copy	x	-	-	x	-	-
+libSystem	__Block_object_assign	x	x	x	-	-	x
+libSystem	__Block_object_dispose	x	x	x	-	-	x
+libSystem	__Block_release	x	-	-	-	-	-
+libSystem	__DefaultRuneLocale	x	x	x	x	x	x
+libSystem	__Exit	-	-	-	-	-	x
+libSystem	__NSConcreteGlobalBlock	x	x	x	x	-	x
+libSystem	__NSConcreteStackBlock	x	x	x	-	-	x
+libSystem	__NSGetArgc	x	-	-	-	x	x
+libSystem	__NSGetArgv	x	-	-	-	x	x
+libSystem	__NSGetEnviron	x	-	-	-	-	-
+libSystem	__NSGetExecutablePath	x	-	-	-	-	x
+libSystem	__Unwind_Backtrace	x	-	-	-	-	-
+libSystem	__Unwind_GetIP	x	-	-	-	-	-
+libSystem	__Unwind_Resume	x	x	x	x	x	x
+libSystem	____chkstk_darwin	-	-	-	-	x	-
+libSystem	____mb_cur_max	-	-	-	-	-	x
+libSystem	___assert_rtn	x	x	x	x	-	x
+libSystem	___bzero	x	x	x	x	x	x
+libSystem	___cxa_atexit	x	x	x	x	x	x
+libSystem	___darwin_check_fd_set_overflow	w	w	-	-	w	-
+libSystem	___divdc3	x	-	-	-	-	-
+libSystem	___divti3	-	x	-	-	-	-
+libSystem	___error	x	x	x	x	x	x
+libSystem	___exp10	x	x	-	-	-	x
+libSystem	___exp10f	x	x	-	-	x	x
+libSystem	___isfinitef	-	-	-	-	-	x
+libSystem	___maskrune	x	x	x	x	x	x
+libSystem	___mb_cur_max	x	-	-	-	-	-
+libSystem	___memcpy_chk	x	x	-	x	x	x
+libSystem	___memmove_chk	x	-	-	-	x	x
+libSystem	___memset_chk	x	-	-	-	x	x
+libSystem	___muldc3	-	-	-	-	x	-
+libSystem	___sincos_stret	x	x	x	x	x	x
+libSystem	___sincosf_stret	x	x	-	-	x	x
+libSystem	___snprintf_chk	x	-	x	x	-	x
+libSystem	___sprintf_chk	x	x	x	-	x	x
+libSystem	___stack_chk_fail	x	x	x	x	x	x
+libSystem	___stack_chk_guard	x	x	x	x	x	x
+libSystem	___stderrp	x	x	x	x	x	x
+libSystem	___stdinp	x	x	x	-	x	x
+libSystem	___stdoutp	x	x	x	-	x	x
+libSystem	___strcat_chk	x	-	x	x	x	x
+libSystem	___strcpy_chk	x	-	x	x	x	x
+libSystem	___strlcpy_chk	-	-	-	x	-	-
+libSystem	___strncat_chk	x	-	x	-	x	-
+libSystem	___strncpy_chk	x	x	x	-	-	-
+libSystem	___tolower	x	x	x	x	x	x
+libSystem	___toupper	x	x	x	x	x	x
+libSystem	___udivmodti4	-	x	-	-	-	-
+libSystem	___udivti3	x	x	-	-	-	-
+libSystem	___vsnprintf_chk	-	-	x	x	-	x
+libSystem	___vsprintf_chk	-	-	x	-	-	-
+libSystem	__cpu_capabilities	-	-	-	x	-	-
+libSystem	__dispatch_main_q	x	x	-	-	-	x
+libSystem	__dispatch_source_type_timer	x	-	-	-	-	-
+libSystem	__dyld_get_image_header	x	-	-	-	-	-
+libSystem	__dyld_get_image_name	x	-	-	-	-	-
+libSystem	__dyld_image_count	x	-	-	-	-	-
+libSystem	__dyld_register_func_for_add_image	x	-	-	x	-	-
+libSystem	__dyld_register_func_for_remove_image	x	-	-	-	-	-
+libSystem	__exit	x	-	x	-	-	x
+libSystem	__longjmp	x	-	-	-	-	-
+libSystem	__setjmp	x	-	-	-	-	-
+libSystem	__tlv_atexit	-	-	-	-	x	x
+libSystem	__tlv_bootstrap	x	x	-	-	x	x
+libSystem	_abort	x	x	-	x	x	x
+libSystem	_accept	x	x	-	x	x	x
+libSystem	_access	x	-	-	x	-	-
+libSystem	_acos	x	x	x	-	x	x
+libSystem	_acosf	x	x	x	x	x	x
+libSystem	_alphasort$INODE64	-	-	-	-	x	-
+libSystem	_arc4random	x	-	-	-	-	-
+libSystem	_arc4random_uniform	-	x	-	-	-	-
+libSystem	_asctime	-	-	-	-	x	-
+libSystem	_asin	x	-	x	-	x	x
+libSystem	_asinf	x	x	x	-	x	x
+libSystem	_asl_log	x	-	-	-	-	-
+libSystem	_atan	x	-	x	x	x	x
+libSystem	_atan2	x	x	x	x	x	x
+libSystem	_atan2f	x	x	x	-	x	x
+libSystem	_atanf	x	-	x	-	x	x
+libSystem	_atexit	x	-	x	-	-	-
+libSystem	_atof	x	x	x	x	x	x
+libSystem	_atoi	x	x	x	x	x	x
+libSystem	_atol	x	-	-	-	x	x
+libSystem	_atoll	x	x	-	-	-	x
+libSystem	_backtrace	x	-	-	-	-	-
+libSystem	_backtrace_symbols	x	-	-	-	-	-
+libSystem	_basename	x	-	-	-	x	-
+libSystem	_bcopy	x	-	-	-	-	-
+libSystem	_bind	x	x	-	x	x	x
+libSystem	_bootstrap_look_up	x	-	-	-	x	-
+libSystem	_bootstrap_port	x	-	-	x	x	-
+libSystem	_bsearch	x	x	x	-	x	-
+libSystem	_bzero	x	-	-	-	-	-
+libSystem	_cabs	x	-	-	-	-	-
+libSystem	_calloc	x	x	x	x	x	x
+libSystem	_cbrtf	-	-	-	-	x	-
+libSystem	_ceil	x	-	x	x	-	x
+libSystem	_ceilf	x	-	x	-	-	x
+libSystem	_cfsetispeed	x	-	-	x	-	-
+libSystem	_cfsetospeed	x	-	-	x	-	-
+libSystem	_chdir	x	-	x	x	x	x
+libSystem	_chflags	x	-	-	-	-	-
+libSystem	_chmod	x	-	-	-	-	x
+libSystem	_clearerr	x	-	-	-	x	x
+libSystem	_clock	x	-	x	-	-	-
+libSystem	_clock_get_time	x	-	-	-	-	-
+libSystem	_clock_gettime	x	-	-	-	-	-
+libSystem	_clock_gettime_nsec_np	x	-	-	-	-	-
+libSystem	_clock_sleep	x	-	-	-	-	-
+libSystem	_close	x	x	-	x	x	x
+libSystem	_closedir	x	-	x	x	x	x
+libSystem	_closelog	x	-	-	-	-	-
+libSystem	_confstr	x	-	-	-	-	-
+libSystem	_connect	x	x	-	x	x	x
+libSystem	_connectx	x	-	-	-	-	-
+libSystem	_copyfile	-	-	-	-	x	-
+libSystem	_cos	x	x	x	x	x	x
+libSystem	_cosf	x	x	x	-	x	x
+libSystem	_cosh	x	-	-	-	x	-
+libSystem	_creat	x	-	-	-	-	-
+libSystem	_ctime	x	-	-	-	-	-
+libSystem	_difftime	x	-	-	-	-	-
+libSystem	_dirname	-	-	-	x	x	-
+libSystem	_dispatch_after	x	-	-	-	-	x
+libSystem	_dispatch_after_f	x	-	-	-	-	-
+libSystem	_dispatch_async	x	x	-	-	-	x
+libSystem	_dispatch_async_f	x	-	-	-	-	-
+libSystem	_dispatch_data_create	-	-	w	-	-	-
+libSystem	_dispatch_get_global_queue	x	-	x	-	-	x
+libSystem	_dispatch_once	x	x	-	-	-	-
+libSystem	_dispatch_once_f	w	w	w	-	-	w
+libSystem	_dispatch_queue_create	x	-	-	-	-	-
+libSystem	_dispatch_queue_create_with_target$V2	x	-	-	-	-	-
+libSystem	_dispatch_release	x	-	x	-	x	x
+libSystem	_dispatch_resume	x	-	-	-	-	-
+libSystem	_dispatch_semaphore_create	x	-	-	-	x	x
+libSystem	_dispatch_semaphore_signal	x	-	-	-	x	x
+libSystem	_dispatch_semaphore_wait	x	-	-	-	x	x
+libSystem	_dispatch_set_context	x	-	-	-	-	-
+libSystem	_dispatch_set_finalizer_f	x	-	-	-	-	-
+libSystem	_dispatch_source_cancel	x	-	-	-	-	-
+libSystem	_dispatch_source_create	x	-	-	-	-	-
+libSystem	_dispatch_source_set_event_handler	x	-	-	-	-	-
+libSystem	_dispatch_source_set_timer	x	-	-	-	-	-
+libSystem	_dispatch_suspend	-	-	-	-	-	x
+libSystem	_dispatch_sync	-	-	-	-	-	x
+libSystem	_dispatch_sync_f	x	-	-	-	-	-
+libSystem	_dispatch_time	x	-	-	-	-	x
+libSystem	_div	x	-	-	-	-	-
+libSystem	_dladdr	x	-	-	-	-	x
+libSystem	_dlclose	x	x	x	x	x	x
+libSystem	_dlerror	x	-	x	x	x	x
+libSystem	_dlopen	x	x	x	x	x	x
+libSystem	_dlsym	x	x	x	x	x	x
+libSystem	_dup	x	-	-	-	-	-
+libSystem	_dup2	x	-	-	-	-	-
+libSystem	_endfsent	x	-	-	-	-	-
+libSystem	_endgrent	x	-	-	-	-	-
+libSystem	_endpwent	x	-	-	-	-	-
+libSystem	_endusershell	x	-	-	-	-	-
+libSystem	_environ	x	-	-	x	-	-
+libSystem	_exception_raise	x	-	-	-	-	-
+libSystem	_exception_raise_state	x	-	-	-	-	-
+libSystem	_exception_raise_state_identity	x	-	-	-	-	-
+libSystem	_execl	x	-	-	-	-	-
+libSystem	_execle	x	-	-	-	-	-
+libSystem	_execlp	-	-	-	x	-	-
+libSystem	_execv	x	-	-	-	-	-
+libSystem	_execve	x	-	-	-	-	-
+libSystem	_execvp	x	-	-	-	-	-
+libSystem	_exit	x	x	x	x	x	x
+libSystem	_exp	x	-	x	x	x	x
+libSystem	_exp2	x	-	-	x	-	-
+libSystem	_exp2f	x	x	x	-	x	x
+libSystem	_expf	x	x	x	-	x	x
+libSystem	_expm1	x	-	-	-	-	-
+libSystem	_fchmod	x	-	-	-	-	-
+libSystem	_fchmodat	x	-	-	-	-	x
+libSystem	_fclose	x	x	x	x	x	x
+libSystem	_fcntl	x	x	-	x	x	x
+libSystem	_fdopen	x	-	x	-	-	-
+libSystem	_feof	x	x	x	-	x	x
+libSystem	_ferror	x	-	x	x	x	x
+libSystem	_fflush	x	x	x	x	x	x
+libSystem	_fgetc	x	-	-	-	-	-
+libSystem	_fgetpos	x	-	-	-	-	x
+libSystem	_fgets	x	-	x	x	x	x
+libSystem	_fgetws	-	-	x	-	-	-
+libSystem	_fileno	x	x	-	x	x	x
+libSystem	_flock	x	-	-	-	-	-
+libSystem	_flockfile	x	-	-	-	-	-
+libSystem	_floor	x	x	x	x	-	x
+libSystem	_floorf	x	x	x	-	-	x
+libSystem	_fmaxl	-	x	-	-	-	-
+libSystem	_fmod	x	x	x	x	x	x
+libSystem	_fmodf	x	x	x	-	x	x
+libSystem	_fnmatch	x	-	-	-	x	-
+libSystem	_fopen	x	x	x	x	x	x
+libSystem	_fork	x	-	-	-	-	-
+libSystem	_fpathconf	x	-	-	-	-	-
+libSystem	_fprintf	x	x	x	x	x	x
+libSystem	_fputc	x	x	x	x	x	x
+libSystem	_fputs	x	-	-	x	x	x
+libSystem	_fputws	x	-	-	-	-	-
+libSystem	_fread	x	x	x	x	x	x
+libSystem	_free	x	x	x	x	x	x
+libSystem	_freeaddrinfo	x	x	-	-	x	x
+libSystem	_freehostent	-	-	-	-	-	x
+libSystem	_freeifaddrs	x	-	-	-	x	-
+libSystem	_freopen	x	-	-	-	x	-
+libSystem	_frexp	x	-	-	x	x	x
+libSystem	_fscanf	x	-	-	-	-	x
+libSystem	_fseek	x	x	x	x	x	x
+libSystem	_fseeko	x	x	-	x	x	x
+libSystem	_fsetpos	x	-	-	-	-	-
+libSystem	_fstat$INODE64	x	x	-	x	x	x
+libSystem	_fstatat$INODE64	x	-	-	-	-	-
+libSystem	_fstatvfs	x	-	-	-	-	-
+libSystem	_fsync	x	-	-	-	-	-
+libSystem	_ftell	x	x	x	x	x	x
+libSystem	_ftello	x	x	-	x	x	x
+libSystem	_ftruncate	x	-	-	x	x	-
+libSystem	_funlockfile	x	-	-	-	-	-
+libSystem	_futimens	w	-	-	-	-	-
+libSystem	_futimes	x	-	-	-	-	-
+libSystem	_fwrite	x	x	x	x	x	x
+libSystem	_gai_strerror	x	-	-	-	x	x
+libSystem	_get_end	x	-	-	-	-	-
+libSystem	_get_etext	x	-	-	-	-	-
+libSystem	_getaddrinfo	x	x	-	-	x	x
+libSystem	_getattrlistbulk	x	-	-	-	-	-
+libSystem	_getc	-	-	-	-	x	x
+libSystem	_getcontext	x	-	-	-	-	-
+libSystem	_getcwd	x	-	x	x	x	x
+libSystem	_getdomainname	x	-	-	-	-	-
+libSystem	_getdtablesize	x	-	-	-	-	-
+libSystem	_getegid	x	-	-	-	-	-
+libSystem	_getentropy	x	-	-	-	-	-
+libSystem	_getenv	x	x	x	x	x	x
+libSystem	_geteuid	x	-	-	-	-	-
+libSystem	_getfsent	x	-	-	-	-	-
+libSystem	_getfsfile	x	-	-	-	-	-
+libSystem	_getfsspec	x	-	-	-	-	-
+libSystem	_getfsstat$INODE64	x	-	-	-	-	-
+libSystem	_getgid	x	-	-	-	-	-
+libSystem	_getgrent	x	-	-	-	-	-
+libSystem	_getgrgid	x	-	-	-	-	-
+libSystem	_getgrgid_r	x	-	-	-	-	-
+libSystem	_getgrnam	x	-	-	-	-	-
+libSystem	_getgrnam_r	x	-	-	-	-	-
+libSystem	_gethostbyaddr	x	-	-	x	x	x
+libSystem	_gethostbyname	x	-	-	x	x	x
+libSystem	_gethostid	x	-	-	-	-	-
+libSystem	_gethostname	x	-	-	-	x	x
+libSystem	_getifaddrs	x	-	-	-	x	-
+libSystem	_getipnodebyname	-	-	-	-	-	x
+libSystem	_getloadavg	x	-	-	-	-	-
+libSystem	_getlogin_r	x	-	-	-	-	-
+libSystem	_getnameinfo	x	-	-	-	x	x
+libSystem	_getpagesize	x	-	-	-	x	-
+libSystem	_getpeername	x	-	-	x	x	x
+libSystem	_getpid	x	-	-	-	x	x
+libSystem	_getpriority	x	-	-	-	-	-
+libSystem	_getprogname	x	-	-	-	-	-
+libSystem	_getprotobyname	x	-	-	-	-	-
+libSystem	_getpwent	x	-	-	-	-	-
+libSystem	_getpwnam	x	-	-	x	-	-
+libSystem	_getpwnam_r	x	-	-	-	-	-
+libSystem	_getpwuid	x	-	-	-	-	-
+libSystem	_getpwuid_r	x	-	-	-	-	-
+libSystem	_getrlimit	x	-	-	-	-	-
+libSystem	_getrusage	x	-	-	-	-	-
+libSystem	_getsectbynamefromheader_64	x	-	-	-	-	-
+libSystem	_getservbyname	-	-	-	-	-	x
+libSystem	_getsockname	x	-	-	x	x	x
+libSystem	_getsockopt	x	x	-	-	x	x
+libSystem	_gettimeofday	x	x	x	x	x	x
+libSystem	_getuid	x	-	-	-	x	x
+libSystem	_gmtime	x	-	-	x	x	x
+libSystem	_gmtime_r	x	x	-	-	-	x
+libSystem	_h_errno	-	-	-	-	x	-
+libSystem	_herror	x	-	-	-	-	-
+libSystem	_host_get_clock_service	x	-	-	-	-	-
+libSystem	_host_info	x	-	-	-	-	-
+libSystem	_host_page_size	x	-	-	-	-	-
+libSystem	_host_statistics	x	-	-	-	-	-
+libSystem	_hstrerror	-	-	-	-	x	-
+libSystem	_hypot	-	-	-	-	x	-
+libSystem	_if_indextoname	x	-	-	-	-	x
+libSystem	_if_nametoindex	x	-	-	-	-	x
+libSystem	_in6addr_any	x	-	-	-	x	x
+libSystem	_in6addr_loopback	x	-	-	-	x	-
+libSystem	_inet_addr	x	-	-	x	-	x
+libSystem	_inet_aton	-	-	-	-	x	-
+libSystem	_inet_ntoa	x	-	-	x	x	x
+libSystem	_inet_ntop	x	-	-	-	x	x
+libSystem	_inet_pton	x	-	-	-	x	x
+libSystem	_initgroups	x	-	-	-	-	-
+libSystem	_ioctl	x	-	-	x	x	x
+libSystem	_isalpha	-	x	-	-	-	-
+libSystem	_isatty	x	-	-	-	-	x
+libSystem	_kevent	x	-	-	-	-	x
+libSystem	_kill	x	-	-	-	x	-
+libSystem	_kqueue	x	-	-	-	-	x
+libSystem	_launch_data_alloc	x	-	-	-	x	-
+libSystem	_launch_data_dict_insert	x	-	-	-	x	-
+libSystem	_launch_data_free	x	-	-	-	x	-
+libSystem	_launch_data_new_string	x	-	-	-	x	-
+libSystem	_launch_msg	x	-	-	-	x	-
+libSystem	_ldexp	x	x	x	x	x	x
+libSystem	_ldexpf	x	x	x	-	-	x
+libSystem	_link	x	-	-	-	-	x
+libSystem	_listen	x	x	-	x	x	x
+libSystem	_localeconv	x	-	-	-	x	-
+libSystem	_localtime	x	x	x	x	x	x
+libSystem	_localtime_r	x	x	-	-	-	x
+libSystem	_lockf	x	-	-	-	-	-
+libSystem	_log	x	x	x	x	x	x
+libSystem	_log10	x	-	x	-	x	x
+libSystem	_log10f	x	x	x	-	x	x
+libSystem	_log2	x	-	-	-	-	-
+libSystem	_log2f	x	-	-	-	x	x
+libSystem	_logb	x	-	-	-	-	-
+libSystem	_logbl	-	x	-	-	-	-
+libSystem	_logf	x	x	x	x	x	x
+libSystem	_longjmp	x	x	x	x	x	x
+libSystem	_lrint	x	-	-	-	-	-
+libSystem	_lround	x	-	-	x	-	-
+libSystem	_lseek	x	-	-	x	x	x
+libSystem	_lstat$INODE64	x	-	-	-	-	x
+libSystem	_lutimes	x	-	-	-	-	-
+libSystem	_mach_absolute_time	x	x	x	-	x	x
+libSystem	_mach_host_self	x	-	-	-	-	-
+libSystem	_mach_make_memory_entry_64	x	-	-	-	-	-
+libSystem	_mach_msg	x	-	x	-	x	-
+libSystem	_mach_msg_destroy	x	-	-	-	-	-
+libSystem	_mach_port_allocate	x	-	-	-	x	-
+libSystem	_mach_port_deallocate	x	-	-	-	x	-
+libSystem	_mach_port_insert_right	x	-	-	-	-	-
+libSystem	_mach_port_mod_refs	x	-	-	-	x	-
+libSystem	_mach_port_move_member	x	-	-	-	-	-
+libSystem	_mach_port_request_notification	x	-	-	-	-	-
+libSystem	_mach_port_type	-	-	-	-	x	-
+libSystem	_mach_task_self_	x	x	-	-	x	x
+libSystem	_mach_thread_self	x	-	-	-	-	-
+libSystem	_mach_timebase_info	x	x	x	-	x	x
+libSystem	_mach_vm_allocate	x	-	-	-	-	-
+libSystem	_mach_vm_deallocate	x	-	-	-	-	-
+libSystem	_mach_vm_map	x	-	-	-	-	-
+libSystem	_mach_vm_read_overwrite	x	-	-	-	-	-
+libSystem	_madvise	x	-	-	-	-	-
+libSystem	_makecontext	x	-	-	-	-	-
+libSystem	_malloc	x	x	x	x	x	x
+libSystem	_malloc_size	x	-	-	-	-	x
+libSystem	_mbsrtowcs	x	-	-	-	-	-
+libSystem	_mbstowcs	x	-	-	-	-	x
+libSystem	_mbtowc	x	-	-	-	-	x
+libSystem	_memchr	x	x	x	x	x	x
+libSystem	_memcmp	x	x	x	x	x	x
+libSystem	_memcpy	x	x	x	x	x	x
+libSystem	_memmove	x	x	x	x	x	x
+libSystem	_memset	x	x	x	x	x	x
+libSystem	_memset_pattern16	x	x	x	x	x	x
+libSystem	_mig_dealloc_reply_port	x	-	-	-	-	-
+libSystem	_mig_get_reply_port	x	-	-	-	-	-
+libSystem	_mig_put_reply_port	x	-	-	-	-	-
+libSystem	_mincore	x	-	-	-	-	-
+libSystem	_mkdir	x	-	x	x	x	x
+libSystem	_mkdtemp	x	-	-	-	-	-
+libSystem	_mknod	x	-	-	-	-	-
+libSystem	_mkstemp	x	-	-	-	-	-
+libSystem	_mktime	x	-	-	-	-	x
+libSystem	_mlock	x	-	-	-	-	-
+libSystem	_mmap	x	-	-	-	x	x
+libSystem	_modf	x	x	-	x	x	x
+libSystem	_modff	-	x	-	-	-	-
+libSystem	_mprotect	x	-	-	x	-	-
+libSystem	_msync	x	-	-	-	-	-
+libSystem	_munlock	x	-	-	-	-	-
+libSystem	_munmap	x	-	-	-	x	x
+libSystem	_nan	x	-	-	-	-	-
+libSystem	_nanosleep	x	x	x	x	x	x
+libSystem	_nearbyintf	x	-	-	-	-	-
+libSystem	_newlocale	-	-	-	-	-	x
+libSystem	_notify_cancel	x	-	-	-	-	-
+libSystem	_open	x	-	-	x	x	x
+libSystem	_opendir$INODE64	x	-	x	x	x	x
+libSystem	_openlog	x	-	-	-	-	-
+libSystem	_pathconf	x	-	-	-	-	x
+libSystem	_pause	x	-	-	-	-	-
+libSystem	_pclose	x	-	-	-	-	-
+libSystem	_perror	x	-	-	x	x	x
+libSystem	_pipe	x	-	-	-	x	x
+libSystem	_poll	x	-	-	-	x	x
+libSystem	_popen	x	-	-	-	-	-
+libSystem	_posix_madvise	x	-	-	-	-	-
+libSystem	_posix_memalign	x	-	-	-	x	x
+libSystem	_posix_spawn	x	-	-	-	-	-
+libSystem	_posix_spawn_file_actions_addchdir_np	w	-	-	-	-	-
+libSystem	_posix_spawn_file_actions_adddup2	x	-	-	-	-	-
+libSystem	_posix_spawn_file_actions_destroy	x	-	-	-	-	-
+libSystem	_posix_spawn_file_actions_init	x	-	-	-	-	-
+libSystem	_posix_spawnattr_destroy	x	-	-	-	-	-
+libSystem	_posix_spawnattr_init	x	-	-	-	-	-
+libSystem	_posix_spawnattr_setflags	x	-	-	-	-	-
+libSystem	_pow	x	x	x	x	x	x
+libSystem	_powf	x	x	x	x	x	x
+libSystem	_pread	x	-	-	-	-	-
+libSystem	_printf	x	x	x	x	-	x
+libSystem	_proc_name	x	-	-	-	-	-
+libSystem	_proc_pidpath	x	-	-	-	x	-
+libSystem	_psignal	x	-	-	-	-	-
+libSystem	_pthread_atfork	x	-	-	-	-	-
+libSystem	_pthread_attr_destroy	x	x	-	x	-	x
+libSystem	_pthread_attr_getdetachstate	x	-	-	-	-	x
+libSystem	_pthread_attr_getinheritsched	x	-	-	-	-	x
+libSystem	_pthread_attr_getschedparam	x	-	-	-	x	x
+libSystem	_pthread_attr_getstacksize	x	-	-	-	-	x
+libSystem	_pthread_attr_init	x	x	x	x	x	x
+libSystem	_pthread_attr_setdetachstate	x	x	x	x	x	x
+libSystem	_pthread_attr_setinheritsched	x	-	-	-	-	x
+libSystem	_pthread_attr_setschedparam	x	x	-	-	x	x
+libSystem	_pthread_attr_setschedpolicy	x	x	-	-	x	x
+libSystem	_pthread_attr_setstacksize	x	x	x	-	x	x
+libSystem	_pthread_cancel	x	-	-	x	-	x
+libSystem	_pthread_cond_broadcast	x	x	x	x	-	x
+libSystem	_pthread_cond_destroy	x	x	x	x	x	x
+libSystem	_pthread_cond_init	x	x	x	x	x	x
+libSystem	_pthread_cond_signal	x	x	x	x	x	x
+libSystem	_pthread_cond_timedwait	x	x	x	x	x	x
+libSystem	_pthread_cond_timedwait_relative_np	x	-	-	-	-	x
+libSystem	_pthread_cond_wait	x	x	x	x	-	x
+libSystem	_pthread_condattr_destroy	x	-	-	-	-	x
+libSystem	_pthread_condattr_init	x	-	-	-	-	x
+libSystem	_pthread_create	x	x	x	x	x	x
+libSystem	_pthread_create_suspended_np	-	-	-	-	-	x
+libSystem	_pthread_detach	x	x	x	-	-	x
+libSystem	_pthread_equal	x	-	-	-	-	-
+libSystem	_pthread_exit	x	x	x	x	-	x
+libSystem	_pthread_get_stackaddr_np	x	-	-	-	-	-
+libSystem	_pthread_get_stacksize_np	x	-	-	-	-	-
+libSystem	_pthread_getname_np	x	-	-	-	-	-
+libSystem	_pthread_getschedparam	x	-	x	-	-	x
+libSystem	_pthread_getspecific	x	x	x	-	x	x
+libSystem	_pthread_join	x	x	x	x	x	x
+libSystem	_pthread_key_create	x	x	x	-	x	x
+libSystem	_pthread_key_delete	x	-	-	-	-	x
+libSystem	_pthread_kill	x	-	-	-	-	-
+libSystem	_pthread_mach_thread_np	x	-	-	x	-	x
+libSystem	_pthread_main_np	x	-	-	-	-	-
+libSystem	_pthread_mutex_destroy	x	x	x	x	x	x
+libSystem	_pthread_mutex_init	x	x	x	x	x	x
+libSystem	_pthread_mutex_lock	x	x	x	x	x	x
+libSystem	_pthread_mutex_trylock	x	x	x	x	-	x
+libSystem	_pthread_mutex_unlock	x	x	x	x	x	x
+libSystem	_pthread_mutexattr_destroy	x	x	-	-	x	x
+libSystem	_pthread_mutexattr_init	x	x	x	x	x	x
+libSystem	_pthread_mutexattr_setpolicy_np	x	-	-	-	-	-
+libSystem	_pthread_mutexattr_setprotocol	x	-	-	-	-	x
+libSystem	_pthread_mutexattr_settype	x	x	x	x	x	x
+libSystem	_pthread_once	x	x	-	-	x	-
+libSystem	_pthread_rwlock_destroy	x	x	-	-	-	x
+libSystem	_pthread_rwlock_init	x	x	-	-	-	x
+libSystem	_pthread_rwlock_rdlock	x	x	-	-	-	x
+libSystem	_pthread_rwlock_tryrdlock	-	x	-	-	-	x
+libSystem	_pthread_rwlock_trywrlock	-	x	-	-	-	x
+libSystem	_pthread_rwlock_unlock	x	x	-	-	-	x
+libSystem	_pthread_rwlock_wrlock	x	x	-	-	-	x
+libSystem	_pthread_self	x	x	x	x	x	x
+libSystem	_pthread_setcancelstate	x	-	-	-	-	-
+libSystem	_pthread_setcanceltype	-	-	x	x	x	-
+libSystem	_pthread_setname_np	x	-	-	-	x	x
+libSystem	_pthread_setschedparam	x	-	x	-	x	x
+libSystem	_pthread_setspecific	x	x	x	-	x	x
+libSystem	_pthread_sigmask	x	-	x	x	x	-
+libSystem	_pthread_yield_np	-	-	-	-	-	x
+libSystem	_putc	x	-	-	-	-	-
+libSystem	_putchar	x	-	x	x	-	x
+libSystem	_putenv	-	-	-	x	-	-
+libSystem	_puts	x	x	x	x	x	x
+libSystem	_pwrite	x	-	-	-	-	-
+libSystem	_qsort	x	x	x	x	x	x
+libSystem	_raise	x	-	-	x	x	-
+libSystem	_rand	x	x	x	x	x	x
+libSystem	_random	-	-	-	x	-	-
+libSystem	_read	x	-	-	x	x	x
+libSystem	_readdir$INODE64	x	-	x	x	x	x
+libSystem	_readdir_r$INODE64	x	-	-	-	-	x
+libSystem	_readlink	x	-	-	-	x	x
+libSystem	_readlinkat	x	-	-	-	-	-
+libSystem	_readv	x	-	-	-	-	-
+libSystem	_realloc	x	x	x	x	x	x
+libSystem	_realpath$DARWIN_EXTSN	x	-	x	-	x	x
+libSystem	_recv	x	x	-	x	x	x
+libSystem	_recvfrom	x	-	-	x	x	x
+libSystem	_recvmsg	x	-	-	-	x	x
+libSystem	_remove	x	-	x	x	x	x
+libSystem	_removefile	x	-	-	-	-	-
+libSystem	_rename	x	-	-	x	x	x
+libSystem	_rewind	x	x	x	-	x	x
+libSystem	_rewinddir$INODE64	x	-	-	-	-	-
+libSystem	_rindex	x	-	-	-	x	-
+libSystem	_rint	-	-	x	x	-	-
+libSystem	_rintf	-	x	x	x	-	-
+libSystem	_rmdir	x	-	x	x	x	x
+libSystem	_round	-	-	-	-	-	x
+libSystem	_roundf	x	-	-	-	-	x
+libSystem	_scalbn	-	-	x	-	-	-
+libSystem	_scalbnf	-	-	x	-	-	-
+libSystem	_scalbnl	-	x	-	-	-	-
+libSystem	_scandir$INODE64	-	-	-	-	x	-
+libSystem	_sched_get_priority_max	x	-	x	-	-	x
+libSystem	_sched_get_priority_min	x	-	x	-	x	x
+libSystem	_sched_yield	x	x	-	-	x	x
+libSystem	_seekdir$INODE64	x	-	-	-	-	-
+libSystem	_select$1050	x	x	-	x	x	x
+libSystem	_select$DARWIN_EXTSN	-	-	-	-	-	x
+libSystem	_semaphore_create	x	x	-	-	x	x
+libSystem	_semaphore_destroy	x	x	-	-	x	x
+libSystem	_semaphore_signal	x	x	-	-	x	x
+libSystem	_semaphore_signal_all	x	-	-	-	-	x
+libSystem	_semaphore_timedwait	x	-	-	-	-	x
+libSystem	_semaphore_wait	x	x	-	-	x	x
+libSystem	_send	x	x	-	x	x	x
+libSystem	_sendmsg	x	-	-	-	x	x
+libSystem	_sendto	x	-	-	x	x	x
+libSystem	_setbuf	x	-	-	-	x	-
+libSystem	_setcontext	x	-	-	-	-	-
+libSystem	_setdomainname	x	-	-	-	-	-
+libSystem	_setenv	x	-	x	-	x	-
+libSystem	_setfsent	x	-	-	-	-	-
+libSystem	_setgid	x	-	-	-	-	-
+libSystem	_setgrent	x	-	-	-	-	-
+libSystem	_setgroups	x	-	-	-	-	-
+libSystem	_sethostid	x	-	-	-	-	-
+libSystem	_sethostname	x	-	-	-	-	-
+libSystem	_setjmp	x	x	x	x	x	x
+libSystem	_setlocale	x	-	x	-	-	x
+libSystem	_setpgid	x	-	-	-	-	-
+libSystem	_setpriority	x	-	-	-	-	-
+libSystem	_setpwent	x	-	-	-	-	-
+libSystem	_setrlimit	x	-	-	-	-	-
+libSystem	_setsockopt	x	x	-	x	x	x
+libSystem	_settimeofday	x	-	-	-	-	-
+libSystem	_setuid	x	-	-	-	-	-
+libSystem	_setusershell	x	-	-	-	-	-
+libSystem	_setvbuf	x	-	-	-	x	x
+libSystem	_shutdown	x	x	-	-	x	x
+libSystem	_sigaction	x	-	x	x	x	x
+libSystem	_sigaltstack	x	-	-	-	-	-
+libSystem	_signal	x	-	x	x	x	x
+libSystem	_sigprocmask	x	-	-	-	-	-
+libSystem	_sin	x	x	x	x	x	x
+libSystem	_sinf	x	x	x	-	x	x
+libSystem	_sinh	x	-	-	-	x	-
+libSystem	_sinhf	-	-	-	-	x	-
+libSystem	_sleep	x	-	-	-	-	-
+libSystem	_snprintf	x	x	x	x	x	x
+libSystem	_snprintf_l	-	-	-	-	-	x
+libSystem	_socket	x	x	-	x	x	x
+libSystem	_socketpair	x	-	-	-	-	-
+libSystem	_sprintf	x	x	x	x	x	x
+libSystem	_srand	x	x	x	-	x	x
+libSystem	_srandom	-	-	-	x	-	-
+libSystem	_sscanf	x	x	x	x	x	x
+libSystem	_stat$INODE64	x	x	x	x	x	x
+libSystem	_statfs$INODE64	x	-	-	-	-	x
+libSystem	_statvfs	x	-	-	-	-	-
+libSystem	_stpcpy	x	-	-	-	-	-
+libSystem	_strcasecmp	x	x	x	x	x	x
+libSystem	_strcat	x	x	x	x	x	x
+libSystem	_strchr	x	x	x	x	x	x
+libSystem	_strcmp	x	x	x	x	x	x
+libSystem	_strcoll	-	-	x	-	x	-
+libSystem	_strcpy	x	x	x	x	x	x
+libSystem	_strcspn	x	x	x	x	x	-
+libSystem	_strdup	x	x	x	x	x	x
+libSystem	_strerror	x	-	x	x	x	x
+libSystem	_strerror_r	x	-	-	-	-	x
+libSystem	_strftime	x	x	x	-	x	x
+libSystem	_strlcat	-	-	x	-	-	-
+libSystem	_strlcpy	x	-	x	-	x	x
+libSystem	_strlen	x	x	x	x	x	x
+libSystem	_strncasecmp	x	x	x	x	x	x
+libSystem	_strncat	x	x	x	x	x	x
+libSystem	_strncmp	x	x	x	x	x	x
+libSystem	_strncpy	x	x	x	x	x	x
+libSystem	_strnlen	x	-	-	-	-	-
+libSystem	_strpbrk	x	x	x	x	x	x
+libSystem	_strrchr	x	x	x	x	x	x
+libSystem	_strspn	x	x	-	x	x	-
+libSystem	_strstr	x	x	x	x	x	x
+libSystem	_strtod	x	x	x	x	x	x
+libSystem	_strtof	x	x	-	-	x	x
+libSystem	_strtok	x	-	x	x	x	x
+libSystem	_strtok_r	x	-	-	-	-	-
+libSystem	_strtol	x	x	x	x	x	x
+libSystem	_strtoll	x	-	x	-	x	-
+libSystem	_strtoul	x	x	x	-	x	x
+libSystem	_strtoull	x	-	x	-	-	x
+libSystem	_swab	x	-	-	-	-	-
+libSystem	_swprintf	-	-	-	-	-	x
+libSystem	_swprintf_l	-	-	-	-	-	x
+libSystem	_symlink	x	-	-	-	-	x
+libSystem	_sync	x	-	-	-	-	-
+libSystem	_syscall	-	-	-	-	-	x
+libSystem	_sysconf	x	-	x	-	x	x
+libSystem	_sysctl	x	-	x	-	-	x
+libSystem	_sysctlbyname	x	x	x	-	x	x
+libSystem	_syslog	x	-	-	-	-	-
+libSystem	_syslog$DARWIN_EXTSN	x	-	-	-	-	-
+libSystem	_system	x	-	-	x	x	x
+libSystem	_tan	x	x	x	x	x	x
+libSystem	_tanf	x	x	x	-	x	x
+libSystem	_tanh	x	-	-	-	x	-
+libSystem	_tanhf	x	-	-	-	-	-
+libSystem	_task_for_pid	x	-	-	-	-	-
+libSystem	_task_get_exception_ports	x	-	-	-	-	-
+libSystem	_task_info	x	-	-	-	-	x
+libSystem	_task_swap_exception_ports	x	-	-	-	-	-
+libSystem	_task_threads	x	-	-	-	-	-
+libSystem	_tcflush	x	-	-	x	-	-
+libSystem	_tcgetattr	x	-	-	x	-	x
+libSystem	_tcsendbreak	x	-	-	-	-	-
+libSystem	_tcsetattr	x	-	-	x	-	x
+libSystem	_telldir$INODE64	x	-	-	-	-	-
+libSystem	_tempnam	x	-	-	-	-	-
+libSystem	_thread_abort	x	-	-	-	-	-
+libSystem	_thread_abort_safely	x	-	-	-	-	-
+libSystem	_thread_get_exception_ports	x	-	-	-	-	-
+libSystem	_thread_get_state	x	-	-	-	-	-
+libSystem	_thread_info	x	-	-	x	-	-
+libSystem	_thread_policy_set	x	-	-	x	-	x
+libSystem	_thread_resume	x	-	-	-	-	x
+libSystem	_thread_set_state	x	-	-	-	-	-
+libSystem	_thread_suspend	x	-	-	-	-	-
+libSystem	_thread_swap_exception_ports	x	-	-	-	-	-
+libSystem	_time	x	x	x	x	x	x
+libSystem	_timegm	x	x	-	-	-	x
+libSystem	_timelocal	-	x	-	-	-	-
+libSystem	_tmpfile	x	-	-	-	-	-
+libSystem	_tolower	-	x	-	-	-	-
+libSystem	_truncate	x	-	-	-	-	x
+libSystem	_ttyname	x	-	-	-	-	-
+libSystem	_ttyname_r	x	-	-	-	-	-
+libSystem	_tzset	x	-	-	-	-	x
+libSystem	_uname	x	-	-	-	-	x
+libSystem	_ungetc	x	-	-	-	-	-
+libSystem	_unlink	x	-	-	x	x	x
+libSystem	_unsetenv	x	-	-	-	-	-
+libSystem	_usleep	x	x	x	-	x	x
+libSystem	_utime	x	-	-	-	-	x
+libSystem	_utimensat	w	-	-	-	-	-
+libSystem	_utimes	x	-	-	-	-	-
+libSystem	_uuid_generate	x	x	-	-	-	-
+libSystem	_vasprintf	x	-	-	-	-	-
+libSystem	_vfprintf	x	x	x	-	x	x
+libSystem	_vm_allocate	x	-	-	-	-	x
+libSystem	_vm_deallocate	x	-	-	-	-	x
+libSystem	_vm_page_mask	x	-	-	-	-	-
+libSystem	_vm_page_size	x	-	-	-	-	-
+libSystem	_voucher_mach_msg_set	w	-	-	-	-	-
+libSystem	_vprintf	x	-	-	-	-	-
+libSystem	_vsnprintf	x	x	x	x	x	x
+libSystem	_vsprintf	x	-	-	x	x	-
+libSystem	_vsscanf	-	x	x	-	x	-
+libSystem	_vswprintf	x	-	-	-	-	x
+libSystem	_vsyslog	x	-	-	-	-	-
+libSystem	_wait	x	-	-	-	-	-
+libSystem	_wait3	x	-	-	-	-	-
+libSystem	_waitid	x	-	-	-	-	-
+libSystem	_waitpid	x	-	-	-	-	-
+libSystem	_wcscasecmp	-	-	-	-	-	x
+libSystem	_wcschr	-	-	-	-	-	x
+libSystem	_wcscmp	x	-	x	-	-	x
+libSystem	_wcscpy	-	-	x	-	-	x
+libSystem	_wcslen	x	-	x	-	x	x
+libSystem	_wcsncasecmp	-	-	-	-	-	x
+libSystem	_wcsncat	x	-	-	-	-	-
+libSystem	_wcsncmp	-	-	-	-	-	x
+libSystem	_wcsncpy	x	-	-	-	-	x
+libSystem	_wcspbrk	-	-	-	-	-	x
+libSystem	_wcsrtombs	x	-	-	-	-	-
+libSystem	_wcsstr	-	-	-	-	-	x
+libSystem	_wcstod	-	-	-	-	-	x
+libSystem	_wcstol	-	-	-	-	-	x
+libSystem	_wcstombs	x	-	-	-	-	-
+libSystem	_wcstoul	-	-	-	-	-	x
+libSystem	_wctomb	x	-	-	-	-	-
+libSystem	_wmemchr	-	-	-	-	-	x
+libSystem	_wmemcmp	x	-	-	-	-	x
+libSystem	_wmemcpy	-	-	-	-	-	x
+libSystem	_wmemmove	-	-	-	-	-	x
+libSystem	_wmemset	x	-	-	-	-	x
+libSystem	_write	x	-	-	x	x	x
+libSystem	_writev	x	-	-	-	-	-
+libSystem	dyld_stub_binder	x	x	x	x	x	x
+libc++	__ZNKSt11logic_error4whatEv	x	-	-	-	-	x
+libc++	__ZNKSt13bad_exception4whatEv	x	-	-	-	-	x
+libc++	__ZNKSt13runtime_error4whatEv	x	-	-	-	-	x
+libc++	__ZNKSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE2atEm	-	-	-	-	x	-
+libc++	__ZNKSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE4findEPKcmm	x	-	-	-	-	x
+libc++	__ZNKSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE4findEcm	x	-	-	x	x	x
+libc++	__ZNKSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE5rfindEcm	x	-	-	x	x	x
+libc++	__ZNKSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE7compareEPKc	x	-	-	-	x	x
+libc++	__ZNKSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE7compareEmmPKcm	x	-	x	x	-	x
+libc++	__ZNKSt3__112basic_stringIwNS_11char_traitsIwEENS_9allocatorIwEEE4findEPKwmm	x	-	-	-	-	-
+libc++	__ZNKSt3__112basic_stringIwNS_11char_traitsIwEENS_9allocatorIwEEE5rfindEPKwmm	x	-	-	-	-	-
+libc++	__ZNKSt3__114__codecvt_utf8IwE10do_unshiftER11__mbstate_tPcS4_RS4_	x	-	-	-	-	-
+libc++	__ZNKSt3__114__codecvt_utf8IwE11do_encodingEv	x	-	-	-	-	-
+libc++	__ZNKSt3__114__codecvt_utf8IwE13do_max_lengthEv	x	-	-	-	-	-
+libc++	__ZNKSt3__114__codecvt_utf8IwE16do_always_noconvEv	x	-	-	-	-	-
+libc++	__ZNKSt3__114__codecvt_utf8IwE5do_inER11__mbstate_tPKcS5_RS5_PwS7_RS7_	x	-	-	-	-	-
+libc++	__ZNKSt3__114__codecvt_utf8IwE6do_outER11__mbstate_tPKwS5_RS5_PcS7_RS7_	x	-	-	-	-	-
+libc++	__ZNKSt3__114__codecvt_utf8IwE9do_lengthER11__mbstate_tPKcS5_m	x	-	-	-	-	-
+libc++	__ZNKSt3__119__shared_weak_count13__get_deleterERKSt9type_info	x	-	-	-	-	x
+libc++	__ZNKSt3__120__vector_base_commonILb1EE20__throw_length_errorEv	x	x	x	x	-	x
+libc++	__ZNKSt3__120__vector_base_commonILb1EE20__throw_out_of_rangeEv	x	x	-	-	-	x
+libc++	__ZNKSt3__121__basic_string_commonILb1EE20__throw_length_errorEv	x	-	x	x	-	x
+libc++	__ZNKSt3__121__basic_string_commonILb1EE20__throw_out_of_rangeEv	-	-	-	-	-	x
+libc++	__ZNKSt3__123__match_any_but_newlineIcE6__execERNS_7__stateIcEE	x	-	-	-	-	x
+libc++	__ZNKSt3__16locale4nameEv	x	-	-	-	-	x
+libc++	__ZNKSt3__16locale9has_facetERNS0_2idE	x	-	-	x	x	x
+libc++	__ZNKSt3__16locale9use_facetERNS0_2idE	x	x	-	x	x	x
+libc++	__ZNKSt3__16localeeqERKS0_	x	-	-	-	-	x
+libc++	__ZNKSt3__18ios_base6getlocEv	x	x	-	x	x	x
+libc++	__ZNKSt9bad_alloc4whatEv	x	-	-	-	-	x
+libc++	__ZNKSt9exception4whatEv	x	-	-	-	-	-
+libc++	__ZNSt11logic_errorC1EPKc	x	-	-	-	-	x
+libc++	__ZNSt11logic_errorC2EPKc	x	-	x	x	x	x
+libc++	__ZNSt11logic_errorC2ERKS_	x	-	-	-	-	x
+libc++	__ZNSt11logic_errorD1Ev	x	-	-	-	-	x
+libc++	__ZNSt11logic_errorD2Ev	x	-	-	-	-	x
+libc++	__ZNSt11range_errorD1Ev	x	-	-	-	-	-
+libc++	__ZNSt12domain_errorD1Ev	-	-	-	-	x	-
+libc++	__ZNSt12length_errorD1Ev	x	-	x	x	x	x
+libc++	__ZNSt12length_errorD2Ev	x	-	-	-	-	x
+libc++	__ZNSt12out_of_rangeD1Ev	-	-	-	-	x	-
+libc++	__ZNSt13bad_exceptionD2Ev	x	-	-	-	-	x
+libc++	__ZNSt13exception_ptrC1ERKS_	x	-	-	-	-	-
+libc++	__ZNSt13exception_ptrD1Ev	x	-	-	-	-	x
+libc++	__ZNSt13runtime_errorC1EPKc	x	-	-	-	x	x
+libc++	__ZNSt13runtime_errorC1ERKNSt3__112basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEE	x	-	-	-	-	x
+libc++	__ZNSt13runtime_errorC2EPKc	x	-	-	-	x	x
+libc++	__ZNSt13runtime_errorC2ERKNSt3__112basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEE	x	-	-	-	-	x
+libc++	__ZNSt13runtime_errorC2ERKS_	x	-	-	-	-	x
+libc++	__ZNSt13runtime_errorD1Ev	x	-	-	-	x	x
+libc++	__ZNSt13runtime_errorD2Ev	x	-	-	-	-	x
+libc++	__ZNSt13runtime_erroraSERKS_	x	-	-	-	-	-
+libc++	__ZNSt14overflow_errorD1Ev	-	-	-	-	x	-
+libc++	__ZNSt16invalid_argumentD1Ev	x	-	-	-	-	x
+libc++	__ZNSt16invalid_argumentD2Ev	x	-	-	-	-	x
+libc++	__ZNSt20bad_array_new_lengthC1Ev	-	-	-	-	x	-
+libc++	__ZNSt20bad_array_new_lengthD1Ev	-	-	-	-	x	-
+libc++	__ZNSt3__110to_wstringEi	-	-	-	-	-	x
+libc++	__ZNSt3__111__call_onceERVmPvPFvS2_E	x	-	-	-	x	-
+libc++	__ZNSt3__111regex_errorC1ENS_15regex_constants10error_typeE	x	-	-	-	-	-
+libc++	__ZNSt3__111regex_errorD1Ev	x	-	-	-	-	-
+libc++	__ZNSt3__111this_thread9sleep_forERKNS_6chrono8durationIxNS_5ratioILl1ELl1000000000EEEEE	x	-	-	-	x	-
+libc++	__ZNSt3__112__next_primeEm	x	x	-	-	-	x
+libc++	__ZNSt3__112bad_weak_ptrD1Ev	x	-	-	-	-	-
+libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE2atEm	x	-	-	-	-	x
+libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE5eraseEmm	x	-	-	x	x	x
+libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE6__initEPKcm	x	-	-	-	-	x
+libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE6__initEPKcmm	x	-	-	-	-	x
+libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE6__initEmc	-	-	-	-	-	x
+libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE6appendEPKc	x	-	x	x	x	x
+libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE6appendEPKcm	x	-	x	x	x	x
+libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE6appendERKS5_mm	x	-	-	-	-	-
+libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE6appendEmc	x	-	-	-	x	x
+libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE6assignEPKc	x	-	x	x	x	x
+libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE6assignEPKcm	x	-	-	-	-	x
+libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE6assignERKS5_mm	-	-	-	x	-	-
+libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE6assignEmc	x	-	-	-	-	x
+libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE6insertENS_11__wrap_iterIPKcEEc	x	-	-	-	x	x
+libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE6insertEmPKc	x	-	x	-	x	x
+libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE6insertEmPKcm	x	-	-	x	x	-
+libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE6insertEmmc	x	-	-	-	-	-
+libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE6resizeEmc	x	-	-	x	x	x
+libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE7replaceEmmPKc	-	-	-	x	-	-
+libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE7replaceEmmPKcm	x	-	-	x	-	-
+libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE7reserveEm	x	-	-	-	x	x
+libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE9__grow_byEmmmmmm	x	-	-	-	x	x
+libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE9push_backEc	x	-	-	x	x	x
+libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEEC1ERKS5_	x	-	x	x	-	x
+libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEEC1ERKS5_mmRKS4_	x	-	x	x	-	x
+libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEEC2ERKS5_	x	-	-	-	-	x
+libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED1Ev	x	-	x	x	x	x
+libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEED2Ev	x	-	-	-	-	-
+libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEEaSERKS5_	x	-	x	x	x	x
+libc++	__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEEaSEc	x	-	-	x	-	x
+libc++	__ZNSt3__112basic_stringIwNS_11char_traitsIwEENS_9allocatorIwEEE5eraseEmm	x	-	-	-	-	-
+libc++	__ZNSt3__112basic_stringIwNS_11char_traitsIwEENS_9allocatorIwEEE6appendEPKw	-	-	-	-	-	x
+libc++	__ZNSt3__112basic_stringIwNS_11char_traitsIwEENS_9allocatorIwEEE6appendEPKwm	x	-	-	-	-	-
+libc++	__ZNSt3__112basic_stringIwNS_11char_traitsIwEENS_9allocatorIwEEE6appendEmw	x	-	-	-	-	-
+libc++	__ZNSt3__112basic_stringIwNS_11char_traitsIwEENS_9allocatorIwEEE6assignEPKw	x	-	-	-	-	-
+libc++	__ZNSt3__112basic_stringIwNS_11char_traitsIwEENS_9allocatorIwEEE6assignEPKwm	x	-	-	-	-	-
+libc++	__ZNSt3__112basic_stringIwNS_11char_traitsIwEENS_9allocatorIwEEE6assignEmw	x	-	-	-	-	-
+libc++	__ZNSt3__112basic_stringIwNS_11char_traitsIwEENS_9allocatorIwEEE6insertEmPKwm	x	-	-	-	-	-
+libc++	__ZNSt3__112basic_stringIwNS_11char_traitsIwEENS_9allocatorIwEEE6resizeEmw	x	-	-	-	-	-
+libc++	__ZNSt3__112basic_stringIwNS_11char_traitsIwEENS_9allocatorIwEEE7reserveEm	x	-	-	-	-	-
+libc++	__ZNSt3__112basic_stringIwNS_11char_traitsIwEENS_9allocatorIwEEE9__grow_byEmmmmmm	x	-	-	-	-	-
+libc++	__ZNSt3__112basic_stringIwNS_11char_traitsIwEENS_9allocatorIwEEE9push_backEw	x	-	-	-	-	-
+libc++	__ZNSt3__112basic_stringIwNS_11char_traitsIwEENS_9allocatorIwEEEC1ERKS5_	x	-	-	-	-	x
+libc++	__ZNSt3__112basic_stringIwNS_11char_traitsIwEENS_9allocatorIwEEEC1ERKS5_mmRKS4_	x	-	-	-	-	-
+libc++	__ZNSt3__112basic_stringIwNS_11char_traitsIwEENS_9allocatorIwEEED1Ev	x	-	-	-	-	-
+libc++	__ZNSt3__112basic_stringIwNS_11char_traitsIwEENS_9allocatorIwEEEaSERKS5_	x	-	-	-	-	-
+libc++	__ZNSt3__112future_errorC1ENS_10error_codeE	x	-	-	-	-	-
+libc++	__ZNSt3__112future_errorD1Ev	x	-	-	-	-	-
+libc++	__ZNSt3__112system_errorC1ENS_10error_codeE	-	-	-	-	x	-
+libc++	__ZNSt3__112system_errorD1Ev	-	-	-	-	x	-
+libc++	__ZNSt3__113basic_istreamIcNS_11char_traitsIcEEE3getEv	x	-	-	-	x	x
+libc++	__ZNSt3__113basic_istreamIcNS_11char_traitsIcEEE4peekEv	-	-	-	-	x	x
+libc++	__ZNSt3__113basic_istreamIcNS_11char_traitsIcEEE4readEPcl	x	-	-	x	x	x
+libc++	__ZNSt3__113basic_istreamIcNS_11char_traitsIcEEE5seekgENS_4fposI11__mbstate_tEE	x	-	-	-	-	x
+libc++	__ZNSt3__113basic_istreamIcNS_11char_traitsIcEEE5seekgExNS_8ios_base7seekdirE	-	-	-	x	-	x
+libc++	__ZNSt3__113basic_istreamIcNS_11char_traitsIcEEE5tellgEv	x	-	-	x	x	x
+libc++	__ZNSt3__113basic_istreamIcNS_11char_traitsIcEEE6ignoreEli	x	-	-	-	x	x
+libc++	__ZNSt3__113basic_istreamIcNS_11char_traitsIcEEE6sentryC1ERS3_b	x	-	-	x	x	x
+libc++	__ZNSt3__113basic_istreamIcNS_11char_traitsIcEEE7getlineEPclc	x	-	-	x	-	x
+libc++	__ZNSt3__113basic_istreamIcNS_11char_traitsIcEEED0Ev	x	-	-	x	x	x
+libc++	__ZNSt3__113basic_istreamIcNS_11char_traitsIcEEED1Ev	x	-	-	x	x	x
+libc++	__ZNSt3__113basic_istreamIcNS_11char_traitsIcEEED2Ev	x	-	-	x	x	x
+libc++	__ZNSt3__113basic_istreamIcNS_11char_traitsIcEEErsERd	x	-	-	x	-	-
+libc++	__ZNSt3__113basic_istreamIcNS_11char_traitsIcEEErsERf	x	-	-	-	x	x
+libc++	__ZNSt3__113basic_istreamIcNS_11char_traitsIcEEErsERi	-	-	-	x	x	x
+libc++	__ZNSt3__113basic_istreamIcNS_11char_traitsIcEEErsERj	-	-	-	-	x	-
+libc++	__ZNSt3__113basic_istreamIcNS_11char_traitsIcEEErsERl	x	-	-	-	-	-
+libc++	__ZNSt3__113basic_istreamIcNS_11char_traitsIcEEErsERm	-	-	-	x	x	-
+libc++	__ZNSt3__113basic_istreamIcNS_11char_traitsIcEEErsERx	-	-	-	-	-	x
+libc++	__ZNSt3__113basic_istreamIcNS_11char_traitsIcEEErsERy	-	-	-	-	-	x
+libc++	__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEE3putEc	x	-	-	x	x	x
+libc++	__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEE5flushEv	x	-	-	-	x	x
+libc++	__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEE5writeEPKcl	x	-	-	-	-	x
+libc++	__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEE6sentryC1ERS3_	x	x	-	x	x	x
+libc++	__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEE6sentryD1Ev	x	x	-	x	x	x
+libc++	__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEED0Ev	x	-	-	x	x	x
+libc++	__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEED1Ev	x	-	-	x	x	x
+libc++	__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEED2Ev	x	-	-	x	x	x
+libc++	__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEPKv	-	-	-	-	x	-
+libc++	__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEPNS_15basic_streambufIcS2_EE	x	-	-	-	-	x
+libc++	__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEb	x	-	-	x	x	x
+libc++	__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEd	x	-	-	x	-	-
+libc++	__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEf	-	-	-	-	x	-
+libc++	__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEi	x	-	-	x	x	x
+libc++	__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEj	x	-	-	x	x	x
+libc++	__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEl	-	-	-	-	x	-
+libc++	__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEm	x	-	-	x	x	-
+libc++	__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEt	x	-	-	-	x	-
+libc++	__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEx	x	x	-	-	-	-
+libc++	__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEy	x	-	-	-	x	-
+libc++	__ZNSt3__113random_deviceC1ERKNS_12basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEEE	-	-	-	-	-	x
+libc++	__ZNSt3__113random_deviceD1Ev	-	-	-	-	-	x
+libc++	__ZNSt3__113random_deviceclEv	-	-	-	-	-	x
+libc++	__ZNSt3__114__shared_countD2Ev	x	-	-	-	-	x
+libc++	__ZNSt3__114basic_iostreamIcNS_11char_traitsIcEEED0Ev	x	-	-	-	x	x
+libc++	__ZNSt3__114basic_iostreamIcNS_11char_traitsIcEEED1Ev	x	-	-	-	x	x
+libc++	__ZNSt3__114basic_iostreamIcNS_11char_traitsIcEEED2Ev	x	-	-	-	x	x
+libc++	__ZNSt3__115__get_classnameEPKcb	x	-	-	-	-	x
+libc++	__ZNSt3__115__thread_structC1Ev	x	x	-	-	x	x
+libc++	__ZNSt3__115__thread_structD1Ev	x	x	-	-	x	x
+libc++	__ZNSt3__115basic_streambufIcNS_11char_traitsIcEEE4syncEv	x	-	-	x	x	x
+libc++	__ZNSt3__115basic_streambufIcNS_11char_traitsIcEEE5imbueERKNS_6localeE	x	-	-	x	x	x
+libc++	__ZNSt3__115basic_streambufIcNS_11char_traitsIcEEE5uflowEv	x	-	-	x	x	x
+libc++	__ZNSt3__115basic_streambufIcNS_11char_traitsIcEEE6setbufEPcl	x	-	-	x	x	x
+libc++	__ZNSt3__115basic_streambufIcNS_11char_traitsIcEEE6xsgetnEPcl	x	-	-	x	x	x
+libc++	__ZNSt3__115basic_streambufIcNS_11char_traitsIcEEE6xsputnEPKcl	x	-	-	x	x	x
+libc++	__ZNSt3__115basic_streambufIcNS_11char_traitsIcEEE7seekoffExNS_8ios_base7seekdirEj	x	-	-	-	-	x
+libc++	__ZNSt3__115basic_streambufIcNS_11char_traitsIcEEE7seekposENS_4fposI11__mbstate_tEEj	x	-	-	-	-	x
+libc++	__ZNSt3__115basic_streambufIcNS_11char_traitsIcEEE8overflowEi	x	-	-	-	x	x
+libc++	__ZNSt3__115basic_streambufIcNS_11char_traitsIcEEE9pbackfailEi	x	-	-	-	x	x
+libc++	__ZNSt3__115basic_streambufIcNS_11char_traitsIcEEE9showmanycEv	x	-	-	x	x	x
+libc++	__ZNSt3__115basic_streambufIcNS_11char_traitsIcEEE9underflowEv	x	-	-	-	-	x
+libc++	__ZNSt3__115basic_streambufIcNS_11char_traitsIcEEEC2Ev	x	-	-	x	-	x
+libc++	__ZNSt3__115basic_streambufIcNS_11char_traitsIcEEED2Ev	x	-	-	x	-	x
+libc++	__ZNSt3__115future_categoryEv	x	-	-	-	-	-
+libc++	__ZNSt3__115recursive_mutex4lockEv	x	x	-	-	x	x
+libc++	__ZNSt3__115recursive_mutex6unlockEv	x	x	-	-	x	x
+libc++	__ZNSt3__115recursive_mutexC1Ev	x	x	-	-	x	x
+libc++	__ZNSt3__115recursive_mutexD1Ev	x	x	-	-	x	x
+libc++	__ZNSt3__116generic_categoryEv	-	-	-	-	x	-
+libc++	__ZNSt3__117__assoc_sub_state10__sub_waitERNS_11unique_lockINS_5mutexEEE	x	-	-	-	-	-
+libc++	__ZNSt3__117__assoc_sub_state13set_exceptionESt13exception_ptr	x	-	-	-	-	-
+libc++	__ZNSt3__117__assoc_sub_state16__on_zero_sharedEv	-	-	-	-	-	x
+libc++	__ZNSt3__117__assoc_sub_state4waitEv	-	-	-	-	-	x
+libc++	__ZNSt3__117__assoc_sub_state9__executeEv	x	-	-	-	-	-
+libc++	__ZNSt3__117__assoc_sub_state9set_valueEv	-	-	-	-	-	x
+libc++	__ZNSt3__118condition_variable10notify_allEv	x	-	-	-	-	x
+libc++	__ZNSt3__118condition_variable10notify_oneEv	x	-	-	-	-	-
+libc++	__ZNSt3__118condition_variable15__do_timed_waitERNS_11unique_lockINS_5mutexEEENS_6chrono10time_pointINS5_12system_clockENS5_8durationIxNS_5ratioILl1ELl1000000000EEEEEEE	x	-	-	-	-	x
+libc++	__ZNSt3__118condition_variable4waitERNS_11unique_lockINS_5mutexEEE	x	-	-	-	-	-
+libc++	__ZNSt3__118condition_variableD1Ev	x	-	-	-	-	x
+libc++	__ZNSt3__119__shared_weak_count14__release_weakEv	x	x	-	-	-	x
+libc++	__ZNSt3__119__shared_weak_count4lockEv	x	-	-	-	-	-
+libc++	__ZNSt3__119__shared_weak_countD2Ev	x	x	-	-	-	x
+libc++	__ZNSt3__119__thread_local_dataEv	x	x	-	-	x	x
+libc++	__ZNSt3__120__get_collation_nameEPKc	x	-	-	-	-	x
+libc++	__ZNSt3__120__throw_system_errorEiPKc	x	x	-	-	x	x
+libc++	__ZNSt3__14cerrE	x	-	-	-	-	x
+libc++	__ZNSt3__14coutE	x	-	-	-	-	x
+libc++	__ZNSt3__15alignEmmRPvRm	-	-	-	-	-	x
+libc++	__ZNSt3__15ctypeIcE2idE	x	x	-	x	x	x
+libc++	__ZNSt3__15ctypeIwE2idE	-	-	-	-	-	x
+libc++	__ZNSt3__15mutex4lockEv	x	x	-	-	x	x
+libc++	__ZNSt3__15mutex6unlockEv	x	x	-	-	x	x
+libc++	__ZNSt3__15mutex8try_lockEv	x	x	-	-	-	-
+libc++	__ZNSt3__15mutexD1Ev	x	x	-	-	x	x
+libc++	__ZNSt3__16__sortIRNS_6__lessIddEEPdEEvT0_S5_T_	x	-	-	-	-	-
+libc++	__ZNSt3__16__sortIRNS_6__lessIffEEPfEEvT0_S5_T_	x	-	-	-	-	-
+libc++	__ZNSt3__16__sortIRNS_6__lessIiiEEPiEEvT0_S5_T_	x	-	-	-	-	-
+libc++	__ZNSt3__16__sortIRNS_6__lessIjjEEPjEEvT0_S5_T_	x	-	-	-	-	x
+libc++	__ZNSt3__16__sortIRNS_6__lessIttEEPtEEvT0_S5_T_	-	-	-	-	-	x
+libc++	__ZNSt3__16__sortIRNS_6__lessIxxEEPxEEvT0_S5_T_	x	-	-	-	-	-
+libc++	__ZNSt3__16__sortIRNS_6__lessIyyEEPyEEvT0_S5_T_	x	-	-	-	-	-
+libc++	__ZNSt3__16chrono12steady_clock3nowEv	x	-	-	-	x	x
+libc++	__ZNSt3__16chrono12system_clock3nowEv	x	-	-	-	-	x
+libc++	__ZNSt3__16chrono12system_clock9to_time_tERKNS0_10time_pointIS1_NS0_8durationIxNS_5ratioILl1ELl1000000EEEEEEE	-	-	-	-	-	x
+libc++	__ZNSt3__16futureIvEC1EPNS_17__assoc_sub_stateE	-	-	-	-	-	x
+libc++	__ZNSt3__16futureIvED1Ev	-	-	-	-	-	x
+libc++	__ZNSt3__16locale14__install_ctorERKS0_PNS0_5facetEl	x	-	-	-	-	x
+libc++	__ZNSt3__16locale2id5__getEv	x	-	-	-	-	x
+libc++	__ZNSt3__16locale5facet16__on_zero_sharedEv	x	-	-	-	-	x
+libc++	__ZNSt3__16locale7classicEv	x	-	-	-	-	x
+libc++	__ZNSt3__16localeC1EPKc	-	-	-	-	-	x
+libc++	__ZNSt3__16localeC1ERKS0_	x	-	-	x	x	x
+libc++	__ZNSt3__16localeC1Ev	x	-	-	-	x	x
+libc++	__ZNSt3__16localeD1Ev	x	x	-	x	x	x
+libc++	__ZNSt3__16localeaSERKS0_	x	-	-	-	x	x
+libc++	__ZNSt3__16thread4joinEv	x	-	-	-	x	x
+libc++	__ZNSt3__16thread6detachEv	x	x	-	-	-	x
+libc++	__ZNSt3__16threadD1Ev	x	x	-	-	x	x
+libc++	__ZNSt3__16threadD2Ev	x	-	-	-	-	-
+libc++	__ZNSt3__17codecvtIcc11__mbstate_tE2idE	x	-	-	x	x	x
+libc++	__ZNSt3__17codecvtIwc11__mbstate_tE2idE	x	-	-	-	-	x
+libc++	__ZNSt3__17codecvtIwc11__mbstate_tEC2Em	x	-	-	-	-	x
+libc++	__ZNSt3__17codecvtIwc11__mbstate_tED2Ev	x	-	-	-	-	x
+libc++	__ZNSt3__17collateIcE2idE	x	-	-	-	-	x
+libc++	__ZNSt3__18ios_base33__set_badbit_and_consider_rethrowEv	x	-	-	x	x	x
+libc++	__ZNSt3__18ios_base4initEPv	x	-	-	x	x	x
+libc++	__ZNSt3__18ios_base4swapERS0_	-	-	-	-	x	-
+libc++	__ZNSt3__18ios_base5clearEj	x	x	-	x	x	x
+libc++	__ZNSt3__18ios_base6binaryE	-	-	-	-	x	-
+libc++	__ZNSt3__18messagesIcE2idE	x	-	-	-	-	-
+libc++	__ZNSt3__18numpunctIcE2idE	x	-	-	-	-	x
+libc++	__ZNSt3__19basic_iosIcNS_11char_traitsIcEEED2Ev	x	-	-	x	x	x
+libc++	__ZNSt3__19to_stringEd	x	-	-	-	-	-
+libc++	__ZNSt3__19to_stringEf	-	-	-	-	-	x
+libc++	__ZNSt3__19to_stringEi	x	-	-	-	x	x
+libc++	__ZNSt3__19to_stringEj	x	-	-	-	x	x
+libc++	__ZNSt3__19to_stringEm	-	-	-	-	-	x
+libc++	__ZNSt3__19to_stringEx	x	-	-	-	-	x
+libc++	__ZNSt3__19to_stringEy	x	-	-	-	-	-
+libc++	__ZNSt3__1plIcNS_11char_traitsIcEENS_9allocatorIcEEEENS_12basic_stringIT_T0_T1_EEPKS6_RKS9_	x	-	x	x	x	-
+libc++	__ZNSt8bad_castC1Ev	x	-	-	x	x	x
+libc++	__ZNSt8bad_castC2Ev	x	-	-	-	-	x
+libc++	__ZNSt8bad_castD1Ev	x	-	-	x	x	x
+libc++	__ZNSt8bad_castD2Ev	x	-	-	-	-	x
+libc++	__ZNSt9bad_allocC1Ev	x	-	-	-	x	-
+libc++	__ZNSt9bad_allocC2Ev	x	-	-	-	-	x
+libc++	__ZNSt9bad_allocD1Ev	x	-	x	-	x	-
+libc++	__ZNSt9bad_allocD2Ev	x	-	-	-	-	x
+libc++	__ZNSt9exceptionD2Ev	x	-	-	-	x	x
+libc++	__ZSt17current_exceptionv	x	-	-	-	-	-
+libc++	__ZSt17rethrow_exceptionSt13exception_ptr	x	-	-	-	-	-
+libc++	__ZSt7nothrow	x	-	-	-	x	x
+libc++	__ZSt9terminatev	x	x	x	x	x	x
+libc++	__ZTINSt3__111regex_errorE	x	-	-	-	-	-
+libc++	__ZTINSt3__112bad_weak_ptrE	x	-	-	-	-	-
+libc++	__ZTINSt3__112system_errorE	-	-	-	-	x	-
+libc++	__ZTINSt3__113basic_istreamIcNS_11char_traitsIcEEEE	x	-	-	x	x	x
+libc++	__ZTINSt3__113basic_ostreamIcNS_11char_traitsIcEEEE	x	-	-	x	x	x
+libc++	__ZTINSt3__114__codecvt_utf8IwEE	x	-	-	-	-	-
+libc++	__ZTINSt3__114basic_iostreamIcNS_11char_traitsIcEEEE	x	-	-	-	x	x
+libc++	__ZTINSt3__115basic_streambufIcNS_11char_traitsIcEEEE	x	-	-	x	x	x
+libc++	__ZTINSt3__119__shared_weak_countE	x	x	-	-	-	-
+libc++	__ZTINSt3__17codecvtIwc11__mbstate_tEE	x	-	-	-	-	x
+libc++	__ZTINSt3__18ios_base7failureE	x	-	-	-	-	x
+libc++	__ZTIPKc	-	-	-	x	-	-
+libc++	__ZTIPc	-	-	-	x	-	-
+libc++	__ZTISt11logic_error	x	-	-	-	-	x
+libc++	__ZTISt11range_error	w	-	-	-	-	-
+libc++	__ZTISt12domain_error	-	-	-	-	x	-
+libc++	__ZTISt12length_error	w	-	w	w	x	w
+libc++	__ZTISt12out_of_range	-	-	-	-	x	-
+libc++	__ZTISt13bad_exception	x	-	-	-	-	x
+libc++	__ZTISt13runtime_error	x	-	-	-	x	x
+libc++	__ZTISt14overflow_error	-	-	-	-	x	-
+libc++	__ZTISt16invalid_argument	w	-	-	-	-	w
+libc++	__ZTISt20bad_array_new_length	-	-	-	-	x	-
+libc++	__ZTISt8bad_cast	x	-	-	x	x	x
+libc++	__ZTISt9bad_alloc	x	-	x	-	x	x
+libc++	__ZTISt9exception	x	-	-	-	x	x
+libc++	__ZTIc	x	-	-	-	-	-
+libc++	__ZTId	-	-	-	-	-	x
+libc++	__ZTIf	x	-	-	-	-	x
+libc++	__ZTIh	x	-	-	-	-	-
+libc++	__ZTIi	-	-	-	x	-	-
+libc++	__ZTIj	x	-	-	-	-	x
+libc++	__ZTIt	x	-	-	-	-	x
+libc++	__ZTIy	x	-	-	-	-	x
+libc++	__ZTVN10__cxxabiv117__class_type_infoE	x	x	x	x	x	x
+libc++	__ZTVN10__cxxabiv119__pointer_type_infoE	x	-	-	-	-	-
+libc++	__ZTVN10__cxxabiv120__function_type_infoE	x	-	-	-	-	-
+libc++	__ZTVN10__cxxabiv120__si_class_type_infoE	x	x	x	x	x	x
+libc++	__ZTVN10__cxxabiv121__vmi_class_type_infoE	x	x	x	x	x	x
+libc++	__ZTVNSt3__112bad_weak_ptrE	x	-	-	-	-	-
+libc++	__ZTVNSt3__112future_errorE	x	-	-	-	-	-
+libc++	__ZTVNSt3__113basic_istreamIcNS_11char_traitsIcEEEE	x	-	-	-	-	x
+libc++	__ZTVNSt3__115basic_streambufIcNS_11char_traitsIcEEEE	-	-	-	-	x	-
+libc++	__ZTVNSt3__117__assoc_sub_stateE	x	-	-	-	-	x
+libc++	__ZTVSt11range_error	x	-	-	-	-	-
+libc++	__ZTVSt12domain_error	-	-	-	-	x	-
+libc++	__ZTVSt12length_error	x	-	x	x	x	x
+libc++	__ZTVSt12out_of_range	-	-	-	-	x	-
+libc++	__ZTVSt14overflow_error	-	-	-	-	x	-
+libc++	__ZTVSt16invalid_argument	x	-	-	-	-	x
+libc++	__ZTVSt9bad_alloc	-	-	x	-	-	-
+libc++	__ZThn16_NSt3__114basic_iostreamIcNS_11char_traitsIcEEED0Ev	x	-	-	-	x	x
+libc++	__ZThn16_NSt3__114basic_iostreamIcNS_11char_traitsIcEEED1Ev	x	-	-	-	x	x
+libc++	__ZTv0_n24_NSt3__113basic_istreamIcNS_11char_traitsIcEEED0Ev	x	-	-	x	x	x
+libc++	__ZTv0_n24_NSt3__113basic_istreamIcNS_11char_traitsIcEEED1Ev	x	-	-	x	x	x
+libc++	__ZTv0_n24_NSt3__113basic_ostreamIcNS_11char_traitsIcEEED0Ev	x	-	-	x	x	x
+libc++	__ZTv0_n24_NSt3__113basic_ostreamIcNS_11char_traitsIcEEED1Ev	x	-	-	x	x	x
+libc++	__ZTv0_n24_NSt3__114basic_iostreamIcNS_11char_traitsIcEEED0Ev	x	-	-	-	x	x
+libc++	__ZTv0_n24_NSt3__114basic_iostreamIcNS_11char_traitsIcEEED1Ev	x	-	-	-	x	x
+libc++	__ZdaPv	w	w	w	w	x	w
+libc++	__ZdlPv	w	w	w	w	x	w
+libc++	__Znam	w	w	w	w	x	w
+libc++	__Znwm	w	w	w	w	x	w
+libc++	__ZnwmRKSt9nothrow_t	w	-	-	-	x	w
+libc++	___cxa_allocate_exception	x	-	x	x	x	x
+libc++	___cxa_bad_typeid	x	-	-	-	-	-
+libc++	___cxa_begin_catch	x	x	x	x	x	x
+libc++	___cxa_call_unexpected	x	-	x	x	-	x
+libc++	___cxa_demangle	x	-	-	-	-	-
+libc++	___cxa_end_catch	x	-	x	x	x	x
+libc++	___cxa_free_exception	x	-	x	x	x	x
+libc++	___cxa_get_exception_ptr	-	-	x	-	-	-
+libc++	___cxa_guard_abort	x	x	x	-	x	x
+libc++	___cxa_guard_acquire	x	x	x	-	x	x
+libc++	___cxa_guard_release	x	x	x	-	x	x
+libc++	___cxa_pure_virtual	x	x	x	x	x	x
+libc++	___cxa_rethrow	x	-	-	x	x	x
+libc++	___cxa_throw	x	-	x	x	x	x
+libc++	___dynamic_cast	x	x	-	x	-	x
+libc++	___gxx_personality_v0	x	x	x	x	x	x
+libcharset	_locale_charset	x	-	-	-	-	-
+libcurl	_curl_easy_cleanup	-	x	-	-	-	-
+libcurl	_curl_easy_escape	-	x	-	-	-	-
+libcurl	_curl_easy_getinfo	-	x	-	-	-	-
+libcurl	_curl_easy_init	-	x	-	-	-	-
+libcurl	_curl_easy_perform	-	x	-	-	-	-
+libcurl	_curl_easy_setopt	-	x	-	-	-	-
+libcurl	_curl_easy_strerror	-	x	-	-	-	-
+libcurl	_curl_free	-	x	-	-	-	-
+libcurl	_curl_global_init	-	x	-	-	-	-
+libcurl	_curl_slist_append	-	x	-	-	-	-
+libcurl	_curl_slist_free_all	-	x	-	-	-	-
+libiconv	_iconv	x	-	-	-	-	-
+libiconv	_iconv_close	x	-	-	-	-	-
+libiconv	_iconv_open	x	-	-	-	-	-
+libobjc	_OBJC_CLASS_$_NSObject	x	x	-	x	x	x
+libobjc	_OBJC_METACLASS_$_NSObject	x	x	-	x	x	x
+libobjc	___objc_personality_v0	x	x	x	-	x	-
+libobjc	__objc_empty_cache	x	x	x	x	x	x
+libobjc	__objc_empty_vtable	-	-	x	x	-	-
+libobjc	_class_addMethod	x	-	-	x	-	-
+libobjc	_class_getInstanceMethod	-	-	-	x	-	-
+libobjc	_class_getInstanceSize	x	-	-	x	-	-
+libobjc	_class_getInstanceVariable	-	-	-	x	-	-
+libobjc	_class_getIvarLayout	-	-	-	x	-	-
+libobjc	_class_getSuperclass	-	-	-	x	-	-
+libobjc	_ivar_getName	-	-	-	x	-	-
+libobjc	_ivar_getOffset	-	-	-	x	-	-
+libobjc	_objc_alloc	x	x	-	-	x	-
+libobjc	_objc_allocateClassPair	x	-	-	-	-	-
+libobjc	_objc_assign_strongCast	-	-	-	x	-	-
+libobjc	_objc_autorelease	x	x	-	-	x	-
+libobjc	_objc_autoreleasePoolPop	x	x	-	-	x	x
+libobjc	_objc_autoreleasePoolPush	x	x	-	-	x	x
+libobjc	_objc_autoreleaseReturnValue	x	x	-	-	x	-
+libobjc	_objc_begin_catch	x	-	x	-	x	-
+libobjc	_objc_constructInstance	x	-	-	-	-	-
+libobjc	_objc_copyWeak	x	x	-	-	-	-
+libobjc	_objc_destroyWeak	x	x	-	-	x	-
+libobjc	_objc_destructInstance	x	-	-	-	-	-
+libobjc	_objc_end_catch	x	-	x	-	x	-
+libobjc	_objc_enumerationMutation	x	x	x	-	x	x
+libobjc	_objc_getClass	x	-	-	-	-	-
+libobjc	_objc_getProperty	x	-	-	-	-	x
+libobjc	_objc_initWeak	x	x	-	-	-	-
+libobjc	_objc_loadWeakRetained	x	x	-	-	x	-
+libobjc	_objc_msgSend	x	x	x	x	x	x
+libobjc	_objc_msgSendSuper	x	-	-	-	-	-
+libobjc	_objc_msgSendSuper2	x	x	x	x	x	x
+libobjc	_objc_msgSend_fixup	-	-	-	x	-	-
+libobjc	_objc_msgSend_stret	x	x	x	x	x	x
+libobjc	_objc_registerClassPair	x	-	-	-	-	-
+libobjc	_objc_release	x	x	-	w	x	-
+libobjc	_objc_retain	x	x	-	w	x	-
+libobjc	_objc_retainAutorelease	x	x	-	w	-	-
+libobjc	_objc_retainAutoreleaseReturnValue	x	x	-	-	-	-
+libobjc	_objc_retainAutoreleasedReturnValue	x	x	-	w	-	-
+libobjc	_objc_retainBlock	x	-	-	-	-	-
+libobjc	_objc_setProperty	-	-	x	-	-	-
+libobjc	_objc_setProperty_atomic	x	-	-	-	-	x
+libobjc	_objc_storeStrong	x	x	-	-	-	-
+libobjc	_objc_storeWeak	x	x	-	-	x	-
+libobjc	_objc_sync_enter	x	-	x	-	x	-
+libobjc	_objc_sync_exit	x	-	x	-	x	-
+libobjc	_objc_unsafeClaimAutoreleasedReturnValue	x	x	-	-	-	-
+libobjc	_object_getClass	-	-	-	x	-	-
+libobjc	_object_setClass	x	-	-	-	-	-
+libobjc	_object_setIvar	-	-	-	x	-	-
+libobjc	_protocol_getMethodDescription	-	-	-	x	-	-
+libobjc	_sel_registerName	x	-	-	-	-	-
+libz	_adler32	-	-	-	x	-	x
+libz	_compressBound	-	-	-	-	-	x
+libz	_crc32	x	-	-	x	-	x
+libz	_deflate	x	x	-	x	-	x
+libz	_deflateEnd	x	x	-	x	-	x
+libz	_deflateInit2_	x	x	-	x	-	x
+libz	_deflateInit_	-	-	-	-	-	x
+libz	_deflateReset	-	-	-	x	-	x
+libz	_get_crc_table	x	-	-	-	-	-
+libz	_inflate	x	x	-	x	-	x
+libz	_inflateEnd	x	x	-	x	-	x
+libz	_inflateInit2_	x	x	-	x	-	-
+libz	_inflateInit_	-	-	-	-	-	x
+libz	_inflateReset	-	x	-	x	-	x
+libz	_inflateReset2	-	-	-	x	-	-

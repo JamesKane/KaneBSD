@@ -1,8 +1,8 @@
 # What macOS applications ask of the system
 
-*Survey of 2026-12-25, for stage X0 of [design 16](../design/16-darwin-contract.md). Five games, one browser and five other applications. Cyberpunk 2077 and Baldur's Gate 3 are not in it yet.*
+*Survey of 2026-12-25, for stage X0 of [design 16](../design/16-darwin-contract.md). Six games, one browser and five other applications. Cyberpunk 2077 and Baldur's Gate 3 are not in it yet.*
 
-Games are not enough of a sample. The [desktop](../design/17-desktop.md) brings no programs from GTK or Qt, so ordinary applications have to come from macOS too. Five games from GOG, the browser Brave and five other applications were scanned for what they import. Two of the games and Brave were also run, on macOS 27.2.1 on Apple silicon, with Rosetta for programs of x86-64.
+Games are not enough of a sample. The [desktop](../design/17-desktop.md) brings no programs from GTK or Qt, so ordinary applications have to come from macOS too. Six games from GOG, the browser Brave and five other applications were scanned for what they import. Three of the games and Brave were also run, on macOS 27.2.1 on Apple silicon, with Rosetta for programs of x86-64.
 
 ## Imports
 
@@ -15,16 +15,29 @@ The lists are [`imports-x86_64.tsv`](darwin-imports/imports-x86_64.tsv) and [`im
 | Grim Fandango Remastered | x86-64 | 514 | 109 | OpenGL, SDL 2 |
 | Pool of Radiance | x86-64 | 538 | 103 | OpenGL, DOSBox 0.74-3-3 and SDL 1.2 |
 | Baldur's Gate: Enhanced Edition 2.7.3 | x86-64, arm64 | 724 | 60 | OpenGL |
-| **Together** | | **2,038** | | |
+| Divinity: Original Sin 2 3.6.117 | x86-64 | 892 | 146 | Metal |
+| **Together** | | **2,184** | | |
 
-- **133 symbols are in all five.**
-- **Each game adds fewer than the one before.** Five games are few, and the order plays a part, so this is a hint and no more.
+- **129 symbols are in all six.**
+- **The first five each add fewer than the one before.** The sixth adds more again: it is another kind of game, with Metal, its own shops and a Touch Bar. The order plays a part too, so this is a hint and no more.
 - **On arm64** the two games that have it, with the few arm64 libraries in Pathfinder, import 1,247. Brave and the [other applications](#five-more-applications) are only in that list.
-- **`libSystem` is a third of it**, with 702. Next are `libc++` (327), CoreFoundation (136) and OpenGL (135). AppKit has 72.
+- **`libSystem` is a third of it**, with 732. Next are `libc++` (349), CoreFoundation (149) and OpenGL (135). AppKit has 84.
 
 **What a count does not show.** These numbers are a minimum. An import list has no symbol that is looked up while the program runs, and no Objective-C method. A symbol is also not a measure of work: `_OBJC_CLASS_$_NSWindow` is one line. Pathfinder's libraries for shops are counted too.
 
+### Original Sin 2
+
+It came last, and only its programs were read. Its data was still on its way, so it was not run. Baldur's Gate 3 is by the same studio, so it is a hint of what that will ask.
+
+- **Its shaders come in both forms:** `metallib` files, some for one kind of GPU, and an archive of shader source, for which it calls `newLibraryWithSource`. So Metal needs a compiler for the source as well, and not only for the first kind.
+- **It has a second x86-64 program, for Haswell and later** (`x86_64h`). Which one runs is the loader's choice. The plain one is always there, so ours may ignore the other at first.
+- **It links GameKit, StoreKit and MultipeerConnectivity outright.** They must exist by name and answer that they are not available.
+- It uses Carbon's old multiprocessing calls (`MPCreateSemaphore`), lists other programs' windows and posts mouse events of its own. The last two need a [right](../design/17-desktop.md#rights).
+- It imports neither `mach_msg` nor OpenGL's old functions.
+
 ## Findings from the games
+
+*From the first five.*
 
 | Finding | Seen in | What follows |
 |---|---|---|
@@ -45,11 +58,12 @@ Each was started from a shell, left for 40 seconds, sampled and stopped. No pict
 |---|---|
 | Baldur's Gate | Ran. Loaded its fonts and drew frames through `NSOpenGLContext` |
 | Pool of Radiance | Ran. A window over the whole screen, sound open |
-| Grim Fandango | macOS's Gatekeeper ended it after 22 seconds, before any output. The two files above are the probable reason |
+| Grim Fandango | Ran, after the owner allowed it in macOS's settings. Before that Gatekeeper ended it after 22 seconds, probably for the two files above. It drew its 3D scene through OpenGL, with shaders compiled from GLSL source, and had sound open |
 | Monkey Island, Pathfinder | Not run |
 
-- **The lists are a fair guide.** Beyond what they name, the two processes loaded OpenGL's library and drivers, CoreAudio's component and, for DOSBox, the plug-in for input devices.
+- **The lists are a fair guide.** Beyond what they name, the first two processes loaded OpenGL's library and drivers, CoreAudio's component and, for DOSBox, the plug-in for input devices.
 - **Over 1,100 images were in each process.** Nearly all are Apple's libraries, loaded for each other. That is Apple's structure, and not a list of what to build.
+- **Grim Fandango's own loop runs in `main`, and takes AppKit's events itself.** It does not do what DOSBox does, and both ways must work.
 - **DOSBox runs entirely inside AppKit's notice that the launch has finished**, which itself arrives through an Apple Event. Our AppKit must keep that order, and accept a callback that does not return.
 - **Baldur's Gate goes on without Steam**, after its library fails to find it.
 
@@ -135,7 +149,7 @@ With Brave and the games, that is 7,967 symbols on arm64. Without Ghostty it wou
 1. Pool of Radiance: a small program, old interfaces, OpenGL.
 2. Baldur's Gate, the first that runs on both ISAs.
 3. Grim Fandango, which is x86-64 only.
-4. Monkey Island and Pathfinder, with Metal.
+4. Monkey Island and Pathfinder, with Metal. Then Original Sin 2, which also needs shaders compiled from source.
 
 Among applications: Zed first, then Blender, then Brave with a window and LM Studio, then Affinity. Ghostty comes last.
 
@@ -159,4 +173,4 @@ The order of the arguments is the order of the columns, and of the count of new 
 - Running the five other applications, to see what they load beyond their lists.
 - Whether Chromium's port can be built without X11, D-Bus and GTK.
 - Which Objective-C methods the games call.
-- Grim Fandango's run, once macOS allows it.
+- Original Sin 2's run, when its data has arrived.

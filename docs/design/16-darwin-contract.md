@@ -127,7 +127,7 @@ This is the larger half, and is a project of its own, in a tree of its own.
 | OpenGL, Metal | Mesa for the first, with its compatibility profile. Metal needs its library, and a compiler both for its shaders' source and for the compiled `metallib` format, above Vulkan |
 | CoreAudio, GameController, IOKit's library | Ours, for what games need |
 
-- **What to build is counted, not guessed.** A tool reads the imports of a chosen set of applications, and gives the list of symbols by library and by how many need each. It is [13](13-contract.md#measure-first)'s rule, applied to libraries. [The first five games](../research/darwin-app-survey.md) import 2,038 symbols together on x86-64. On arm64, three games, a browser and five other applications import 7,967, a quarter of them for one program made with SwiftUI.
+- **What to build is counted, not guessed.** A tool reads the imports of a chosen set of applications, and gives the list of symbols by library and by how many need each. It is [13](13-contract.md#measure-first)'s rule, applied to libraries. [Six games](../research/darwin-app-survey.md) import 2,184 symbols together on x86-64. On arm64, three games, a browser and five other applications import 7,967, a quarter of them for one program made with SwiftUI.
 - **No silent stubs** here either. A missing symbol fails with its name.
 - **Some applications go below the libraries**, with system calls of their own: Go's older programs, copy protection, anti-cheat. So XNU's public call numbers are kept where we have the call. The rest is refused and logged.
 

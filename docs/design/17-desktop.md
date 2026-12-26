@@ -76,13 +76,14 @@ Accepted as a draft of the look. It fixes no size and no colour.
 
 ### What subclassing asks
 
-Mac programs do not only call AppKit, they subclass it: 57 of its classes in the [nine programs looked at](../research/darwin-app-survey.md#five-more-applications), and 45 in Affinity Photo alone. AbyssBSD's design for macOS programs named this as the first thing to test. [The test](../research/swift-appkit-subclassing/README.md) says that it works, in Objective-C and in Swift, under three rules:
+Mac programs do not only call AppKit, they subclass it: 57 of its classes in the [nine programs looked at](../research/darwin-app-survey.md#five-more-applications), and 45 in Affinity Photo alone. AbyssBSD's design for macOS programs named this as the first thing to test. [The test](../research/swift-appkit-subclassing/README.md) says that it works, in Objective-C and in Swift, under four rules:
 
-1. Every member that a program may override is `dynamic`.
+1. Every member that a program may override is `dynamic`, and so is an internal one that AppKit overrides itself.
 2. Every other member of such a class is `final` or private.
 3. No stored field has a type whose size another library decides, such as `URL`.
+4. No class member or initializer is reached through `type(of:)`.
 
-**Breaking one crashes the program.** Otorongo's AppKit does not keep them yet: it has 1,219 lines that declare an `open` member, and none says `dynamic`. The change is mechanical, and a check in the build must keep it. *Proposed:* make it there first, before more is built on top.
+**Breaking one crashes the program.** Otorongo's AppKit keeps them on the branch `appkit-subclassing` of AbyssBSD, with a check in its build. It passes the same tests as before on Linux, and has not been run on FreeBSD. It has not been built for Darwin either. That build will also name the members whose types Objective-C cannot express.
 
 ### What it does not settle
 
@@ -150,6 +151,7 @@ A client sees its own windows and nothing else. These need a right, given by the
 |---|---|
 | See and arrange other programs' windows | Dock, accessibility tools |
 | Read the screen | Screenshots, asked for each program |
+| Send keys and mouse events to other programs | Accessibility tools, and what the user allows. Original Sin 2 posts mouse events, and to its own windows it may |
 | Receive a key wherever the focus is | Search, and what the user allows |
 | Hold a level above ordinary windows for good | Menu bar, dock |
 
@@ -275,14 +277,14 @@ Track **U**. U0 to U3 run on stock FreeBSD, and need nothing of KaneBSD.
 
 | # | Work | Needs | Exit test |
 |---|---|---|---|
-| U0 | ⚗ Two trials. OpenGL and Vulkan drawn by an unpatched Mesa into buffers that a second process shows. One of Otorongo's controls built for Darwin under the [three rules](#what-subclassing-asks), and subclassed by a program on a Mac | — | Both work, or this design changes |
+| U0 | ⚗ Two trials. OpenGL and Vulkan drawn by an unpatched Mesa into buffers that a second process shows. One of Otorongo's controls built for Darwin under the [four rules](#what-subclassing-asks), and subclassed by a program on a Mac | — | Both work, or this design changes |
 | U1 | Window server, protocol, input, a test client. Otorongo's AppKit on it, in place of Wayland | U0 | On a real display: no frame missed in an hour that was handed over in time. The protocol's tests pass, and Otorongo's text editor runs |
 | U2 | Our theme. Menu bar and dock. Today's metrics, two appearances, high resolution | U1 | The text editor is pleasant to use for a day |
 | U3 | Folder windows and browser, settings, search | U2 | [The rules for folders](#files) hold as tests, also while a script changes the folder |
 | U4 | The same desktop on KaneBSD | U3, G2, `inotify` and input | U1's and U3's tests pass there |
 | U5 | AppKit built for Darwin, on our runtime and Foundation | U2, X3 | Stage X4's |
 
-*Recommended:* do U0 soon. It is small, and the rest stands on it. The three rules can go into Otorongo at any time.
+*Recommended:* do U0 soon. It is small, and the rest stands on it. The four rules can go into Otorongo at any time.
 
 ## Verification
 

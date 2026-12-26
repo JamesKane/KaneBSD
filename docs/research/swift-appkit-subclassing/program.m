@@ -8,11 +8,13 @@
 }
 - (NSString *)draw { return [@"mine+" stringByAppendingString:[super draw]]; }
 - (BOOL)isFlipped { return YES; }
++ (NSString *)kind { return @"mine"; }
 @end
 int main(void) {
     @autoreleasepool {
         MyView *v = [[MyView alloc] initWithWidth:42];
-        printf("%s | %ld %s %ld | %s %ld | %s\n", [v draw].UTF8String, v->a, v->s.UTF8String, v->b,
-               [v state].UTF8String, (long)[v count], [[TKWindow new] display:v].UTF8String);
+        printf("%s | %ld %s %ld | %s %ld | %s | %s\n", [v draw].UTF8String, v->a, v->s.UTF8String, v->b,
+               [v state].UTF8String, (long)[v count], [[TKWindow new] display:v].UTF8String,
+               [v describe].UTF8String);
     }
 }

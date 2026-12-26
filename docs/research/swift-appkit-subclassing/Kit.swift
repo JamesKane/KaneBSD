@@ -24,6 +24,23 @@ import Foundation
 #endif
 
     @objc(initWithWidth:) public init(width: Double) { self.width = width; super.init() }
+
+    // The framework's own hook, which it overrides itself. No program sees it.
+#if INTERNAL_OVERRIDE
+    func hook() -> String { "base" }
+#else
+    dynamic func hook() -> String { "base" }
+#endif
+
+    open dynamic class var kind: String { "base" }
+    public final func describe() -> String {
+#if METATYPE
+        let kind = type(of: self).kind
+#else
+        let kind = "mine"
+#endif
+        return "\(hook()) \(kind)"
+    }
     public final func state() -> String { "\(engine) \(place.path) \(width)" }
 }
 
@@ -33,6 +50,11 @@ import Foundation
     open override func draw() -> String { "control+" + super.draw() }
 #else
     open override dynamic func draw() -> String { "control+" + super.draw() }
+#endif
+#if INTERNAL_OVERRIDE
+    override func hook() -> String { "control" }
+#else
+    override dynamic func hook() -> String { "control" }
 #endif
     public final func count() -> Int { clicks }
 }

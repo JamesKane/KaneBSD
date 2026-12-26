@@ -9,6 +9,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (instancetype)init NS_UNAVAILABLE;
 - (NSString *)draw;
 - (NSString *)state;
+- (NSString *)describe;
+@property (class, readonly) NSString *kind;
 @end
 @interface TKControl : TKView
 - (NSInteger)count;

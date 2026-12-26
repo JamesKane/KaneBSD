@@ -4,9 +4,9 @@
 cd "$(dirname "$0")" || exit 1
 swiftc=${SWIFTC:-xcrun swiftc}
 out=$(mktemp -d) || exit 1
-want='mine+control+base | 1 own 2 | [1, 2, 3] /kit 42.0 7 | mine+control+base flipped=true'
+want='mine+control+base | 1 own 2 | [1, 2, 3] /kit 42.0 7 | mine+control+base flipped=true | control mine'
 trap 'rm -rf "$out"' EXIT
-for rule in KEPT NOT_DYNAMIC INLINE_FIELD; do
+for rule in KEPT NOT_DYNAMIC INLINE_FIELD INTERNAL_OVERRIDE METATYPE; do
     for evolution in "" -enable-library-evolution; do
         for optimise in "-Onone" "-O -wmo"; do
             # shellcheck disable=SC2086 # The options are words.

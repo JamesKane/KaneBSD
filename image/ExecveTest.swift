@@ -493,8 +493,7 @@ private func spawnRunner(
 ) throws(Failure) {
     shared.value.failing.store(0, ordering: .relaxed)
     if try race("quit", nil, .failing, pauses: false, processes, &context) != .exited(7) { wrong(6) }
-    finishDropped(&context)
-    let before = outstandingOfProcesses()
+    let before = settled(&context)
     var number: UInt64 = 0
     var refused = 0, killed = 0
     var isRight = true
@@ -629,8 +628,7 @@ private func shellStarted(
     report("a program that runs itself again, nine times", try chain(processes, &context))
     try scripts(processes, &context)
     try races(1, processes, &context)
-    finishDropped(&context)
-    let before = outstandingOfProcesses()
+    let before = settled(&context)
     try races(rounds, processes, &context)
     report("exec from a vfork child, which wakes its parent", try vforked(processes, &context))
     report("the races leave nothing", isNothingLeft(before, &context))

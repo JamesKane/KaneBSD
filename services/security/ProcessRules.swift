@@ -66,6 +66,24 @@ public struct SeeProcess: ProtectedAction {
     }
 }
 
+/// To change how a process is scheduled: stock's `p_cansched`. `ESRCH`, `EPERM`.
+public struct ScheduleProcess: ProtectedAction {
+    public init() {}
+    public func checkBaseRule(_ credential: borrowing Credential, on other: borrowing OtherProcess) throws(Errno) {
+        try check(credential, on: other, ProcessPolicy())
+    }
+    func check(
+        _ credential: borrowing Credential, on other: borrowing OtherProcess, _ policy: ProcessPolicy
+    ) throws(Errno) {
+        let target = copy other
+        if target.isItself { return }
+        try checkVisible(target, by: credential, policy)
+        if credential.realUser != target.realUser && credential.user != target.realUser {
+            try credential.check(.PRIV_SCHED_DIFFCRED)
+        }
+    }
+}
+
 /// To send a signal to a process, or with number 0 to ask whether one could: stock's
 /// `p_cansignal`. `ESRCH`, `EPERM`.
 public struct SendSignal: ProtectedAction {

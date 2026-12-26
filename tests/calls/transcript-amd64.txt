@@ -119,13 +119,590 @@ fexecve of no descriptor: errno 0x9
 fexecve of a file open for writing: errno 0x9
 fexecve of a file that may not be run: errno 0xd
 fexecve of a pipe: errno 0x9
+fork in the child = 0x0 0x1
+fork in the parent: a second result is 0x0
+its status is 0x500
+a child ends with 0x500
+wait4 with no child: errno 0xa
+wait4 with unknown options: errno 0x16
+wait4 for a process that is no child: errno 0xa
+wait4 with WNOHANG, nothing yet = 0x0 0x1
+the status is left is 0x5a5a
+wait4, a status nowhere: errno 0xe
+wait4 after that: errno 0xa
+wait4 with usage found the child is 0x1
+its last word is written is 0x1
+the word after it is left is 0x1
+wait6 without what to wait for: errno 0x16
+wait6, information nowhere and no such child: errno 0xa
+wait6 that leaves the child is 0x1
+si_signo is 0x14
+si_errno is 0x0
+si_code is 0x1
+si_pid is the child is 0x1
+si_uid is 0x0
+si_status is 0x9
+status is 0x900
+wait6 again is 0x1
+the children's usage is written is 0x1
+the word after it is left is 0x1
+wait6 after that: errno 0xa
+wait6 with WNOHANG, nothing yet = 0x0 0x0
+si_signo of a child that goes on is 0x14
+si_code is 0x1
+si_pid is the child is 0x1
+si_status is 0x0
+the last word is 0x0
+wait6 for a kind that there is not: errno 0xa
+getpgrp is not the child is 0x1
+getpgid(0) is getpgrp is 0x1
+getsid(0) succeeded
+getpgid of none: errno 0x3
+getsid of none: errno 0x3
+setpgid to a negative group: errno 0x16
+setpgid of no child: errno 0x3
+setsid is the child's number is 0x1
+getsid after it is 0x1
+getpgrp after it is 0x1
+setsid again: errno 0x1
+setpgid of the leader of a session: errno 0x1
+setlogin = 0x0 0x5eed
+getlogin = 0x0 0x5eed
+the name is tester
+getlogin, too short: errno 0x22
+getlogin, just long enough = 0x0 0x5eed
+getlogin, nowhere: errno 0xe
+setlogin, too long: errno 0x16
+setlogin, nowhere: errno 0xe
+sessions ends with 0x0
+setpgid of a child = 0x0 0x5eed
+its group is 0x1
+setpgid to a group that there is not: errno 0x1
+wait4 for a group = 0x0 0x1
+wait6 for the group is 0x1
+groups of children ends with 0x0
+kill(self, 0) = 0x0 0x5eed
+kill, a signal past the last: errno 0x16
+kill, a negative signal: errno 0x16
+kill of no process: errno 0x3
+kill of no process, a bad signal: errno 0x16
+kill of no group: errno 0x3
+rfork(0) = 0x0 0x0
+rfork, stopped: errno 0x16
+rfork, a high number: errno 0x16
+rfork, both tables: errno 0x16
+rfork, spawn and more: errno 0x16
+rfork, an unknown bit: errno 0x16
+rfork, a signal without its flag: errno 0x16
+the table was shared
+close of what the child closed: errno 0x9
+the table was copied
+close of what the child closed = 0x0 0x5eed
+rfork with an empty table is 0x900
+wait4 for a child that was given away: errno 0xa
+vfork: the child ran first in this memory is 0x1
+vfork: its status is 0x700
+rfork(RFSPAWN): the child ran first in this memory is 0x1
+rfork(RFSPAWN): its status is 0x700
+rfork(RFMEM): the parent sees the child's write is 0x1
+procctl of a process past the last: errno 0x3
+procctl of no process: errno 0x3
+procctl, command 0: errno 0x16
+procctl, command 1000: errno 0x16
+reap status, nowhere: errno 0xe
+reap status, of another's child = 0x0 0x4
+its flags is 0x2
+acquire with data: errno 0x16
+release without having: errno 0x16
+acquire for another: errno 0x1
+acquire for a group: errno 0x16
+acquire = 0x0 0x2
+acquire again: errno 0x10
+status = 0x0 0x4
+flags is 0x1
+children is 0x0
+descendants is 0x0
+the first is 0xffffffff
+the reaper is itself is 0x1
+children is 0x1
+descendants is 0x2
+the list = 0x0 0x5
+the child's subtree is 0x1
+flags of both is 0x4
+the third is left is 0x77
+the list, nowhere: errno 0xe
+the list, nothing said: errno 0xe
+kill with no signal: errno 0x16
+kill with both flags: errno 0x16
+kill with an unknown flag: errno 0x16
+kill them all = 0x0 0x6
+killed is 0x2
+the first that failed is 0xffffffff
+one is waited for succeeded
+its status is 0xf
+and the other succeeded
+its status is 0xf
+kill with nobody there: errno 0x3
+killed is 0x0
+release = 0x0 0x3
+release again: errno 0x16
+the reaper ends with 0x0
+issetugid before is 0x0
+setuid(1001) = 0x0 0x5eed
+setuid leaves users 0x3e9 0x3e9 0x3e9
+issetugid after is 0x1
+setuid(0) after: errno 0x1
+seteuid(0) after: errno 0x1
+seteuid(1001) = 0x0 0x5eed
+setreuid(-1, -1) = 0x0 0x5eed
+setreuid(0, -1): errno 0x1
+setresuid(-1, 0, -1): errno 0x1
+setgroups as a user: errno 0x1
+all of that leaves users 0x3e9 0x3e9 0x3e9
+the real user ends with 0x0
+seteuid(5) = 0x0 0x5eed
+seteuid leaves users 0x0 0x5 0x0
+seteuid(0) = 0x0 0x5eed
+setreuid(7, 8) = 0x0 0x5eed
+setreuid leaves users 0x7 0x8 0x8
+the effective user ends with 0x0
+setresuid(1, 2, 3) = 0x0 0x3
+setresuid leaves users 0x1 0x2 0x3
+getresuid, one place nowhere: errno 0xe
+the first is 0x1
+the third is 0x3
+getresuid, no places = 0x0 0x0
+three users ends with 0x0
+setgid(20) = 0x0 0x5eed
+setgid leaves groups 0x14 0x14 0x14
+setegid(21) = 0x0 0x5eed
+setegid leaves groups 0x14 0x15 0x14
+setregid(22, -1) = 0x0 0x5eed
+setregid leaves groups 0x16 0x15 0x15
+setresgid(23, 24, 25) = 0x0 0x19
+setresgid leaves groups 0x17 0x18 0x19
+setgroups of four = 0x0 0x5eed
+supplementary groups 0x3 0x5 0x9
+getgroups, how many = 0x3 0x5eed
+getgroups, too few: errno 0x16
+getgroups, a negative size: errno 0x16
+getgroups, nowhere: errno 0xe
+setgroups, too many: errno 0x16
+setgroups, a negative count: errno 0x16
+setgroups, nowhere: errno 0xe
+getgroups of 14 = 0x4 0x5eed
+the first is the effective is 0x18
+the second is 0x3
+setgroups of 14 = 0x0 0x5eed
+supplementary groups 0x3 0x9
+it leaves groups 0x17 0x9 0x19
+setgroups of none = 0x0 0x5eed
+getgroups, how many = 0x0 0x5eed
+groups ends with 0x0
+setcred, a wrong size: errno 0x16
+setcred, a wrong size and nowhere: errno 0x16
+setcred, nowhere: errno 0xe
+setcred, an unknown flag: errno 0x16
+setcred of everything = 0x0 0x30
+setcred leaves users 0x8 0x7 0x9
+setcred leaves groups 0xd 0xa 0xe
+supplementary groups 0xb 0xc
+setcred as a user: errno 0x1
+setcred ends with 0x0
+setrlimit = 0x0 0x5eed
+getrlimit = 0x0 0x5eed
+current is 0x64
+maximum is 0xc8
+the word after is 0x4d
+setrlimit, more now than at most = 0x0 0x5eed
+getrlimit = 0x0 0x5eed
+current is 0xc8
+maximum is 0xc8
+the word after is 0x4d
+getrlimit of none: errno 0x16
+getrlimit, nowhere: errno 0xe
+setrlimit of none: errno 0x16
+setrlimit of none, nowhere: errno 0xe
+getrlimitusage, unknown flags: errno 0x16
+getrlimitusage of none: errno 0x16
+getrlimitusage of a file's size: errno 0x6
+getrlimitusage of descriptors succeeded
+getrlimitusage, nowhere: errno 0xe
+setrlimit of descriptors = 0x0 0x5eed
+dup2 past the limit: errno 0x9
+setuid(1002) = 0x0 0x5eed
+raising a hard limit as a user: errno 0x1
+processes of the new user = 0x0 0x4cfb70
+they are is 0x1
+limits ends with 0x0
+setuid(1003), with a limit of one process = 0x0 0x5eed
+fork: errno 0x23
+a moved place ends with 0x0
+getpriority of itself = 0x0 0x5eed
+setpriority 5 = 0x0 0x5
+getpriority = 0x5 0x5eed
+setpriority 100 = 0x0 0x64
+getpriority = 0x14 0x5eed
+setpriority -100 = 0x0 0xffffffffffffff9c
+getpriority = 0xffffffffffffffec 0x5eed
+getpriority of no kind: errno 0x16
+setpriority of no kind: errno 0x16
+getpriority of nobody: errno 0x3
+setpriority of nobody: errno 0x3
+getpriority of a user with no process: errno 0x3
+setuid(1004) = 0x0 0x5eed
+lowering as a user: errno 0xd
+raising as a user = 0x0 0x3
+another user's process: errno 0x1
+getpriority of itself = 0x3 0x5eed
+priorities ends with 0x0
+getrusage of nothing known: errno 0x16
+getrusage of nothing known, nowhere: errno 0x16
+getrusage, nowhere: errno 0xe
+getrusage = 0x0 0x5eed
+its last word is written is 0x1
+the word after it is left is 0x1
+getrusage = 0x0 0x5eed
+its last word is written is 0x1
+the word after it is left is 0x1
+getrusage = 0x0 0x5eed
+its last word is written is 0x1
+the word after it is left is 0x1
+cap_enter = 0x0 0x5eed
+kill of another: errno 0x5e
+kill of itself = 0x0 0x5eed
+getpgid of another: errno 0x5e
+getpgid of itself succeeded
+getsid of another: errno 0x5e
+getpriority of itself = 0x0 0x5eed
+getpriority of a group: errno 0x5e
+setpriority of another: errno 0x5e
+setpriority of itself = 0x0 0x1
+procctl of itself, the reaper's: errno 0x5e
+procctl of another: errno 0x5e
+procctl of a group: errno 0x5e
+procctl of a process past the last: errno 0x3
+wait4 with no child: errno 0xa
+setcred = 0x0 0x30
+setlogin: errno 0x5e
+thr_kill2 of another: errno 0x5e
+sigqueue to another: errno 0x5e
+thr_new, nowhere: errno 0xe
+setuid(1005) = 0x0 0x5eed
+capability mode ends with 0x0
+after all of them, the program leaves users 0x0 0x0 0x0
+sigaction to the default = 0x0 0x0
+sigaction, what USR1 has = 0x0 0x4cfd20
+handler is 0x0
+flags is 0x0
+mask is 0x0
+sigaction = 0x0 0x0
+its handler is 0x1
+its flags is 0x42
+its mask is 0x40000001
+the third word of it is 0x5
+sigaction of signal 0: errno 0x16
+sigaction of signal 129: errno 0x16
+sigaction of SIGKILL: errno 0x16
+sigaction of SIGKILL, only asking = 0x0 0x4cfd20
+sigaction, an unknown flag: errno 0x16
+sigaction, an action nowhere: errno 0xe
+sigaction, a bad signal and an action nowhere: errno 0xe
+sigaction, the old one nowhere: errno 0xe
+sigprocmask, block = 0x0 0x4cfd60
+the old mask is 0x0
+the mask is 0x20000000
+sigprocmask, no such way: errno 0x16
+sigprocmask, no such way and no set = 0x0 0x0
+sigprocmask, a set nowhere: errno 0xe
+sigprocmask, the old one nowhere: errno 0xe
+sigpending, nothing = 0x0 0x5eed
+pending is 0x0
+kill itself, blocked = 0x0 0x5eed
+sigpending = 0x0 0x5eed
+pending is 0x20000000
+sigpending, nowhere: errno 0xe
+handler: signal 0x1e signo 0x1e errno 0x0 code 0x10001 own 0x1 uid 0x0 status 0x0 value 0x0 mask 0x20000000
+unblock = 0x0 0x0
+handled is 0x1
+handler: signal 0x1e signo 0x1e errno 0x0 code 0x10002 own 0x1 uid 0x0 status 0x0 value 0x1234 mask 0x20000000
+sigqueue with a value = 0x0 0x1234
+handler: signal 0x1e signo 0x1e errno 0x0 code 0x10002 own 0x1 uid 0x0 status 0x0 value 0x7 mask 0x20000000
+sigqueue to its thread = 0x0 0x7
+sigqueue to no thread: errno 0x3
+sigqueue of nothing = 0x0 0x0
+sigqueue of signal 129: errno 0x16
+sigqueue to process 0: errno 0x16
+sigqueue to no process: errno 0x3
+handler: signal 0x1e signo 0x1e errno 0x0 code 0x10007 own 0x1 uid 0x0 status 0x0 value 0x0 mask 0x20000000
+thr_kill = 0x0 0x5eed
+thr_kill of nothing = 0x0 0x5eed
+thr_kill, a bad signal: errno 0x16
+thr_kill of no thread: errno 0x3
+thr_kill of no thread, a bad signal: errno 0x3
+thr_kill of all others: errno 0x3
+handler: signal 0x1e signo 0x1e errno 0x0 code 0x10007 own 0x1 uid 0x0 status 0x0 value 0x0 mask 0x20000000
+thr_kill2 = 0x0 0x1e
+thr_kill2 of no process: errno 0x3
+handled is 0x5
+handler: signal 0x1e signo 0x1e errno 0x0 code 0x10001 own 0x1 uid 0x0 status 0x0 value 0x0 mask 0x20000000
+sigsuspend with a signal pending: errno 0x4
+handled is 0x1
+the mask is back is 0x20000000
+sigsuspend, nowhere: errno 0xe
+sigwait = 0x0 0x5eed
+the signal is 0x1f
+sigwait, a set nowhere = 0xe 0x5eed
+sigwait, the number nowhere = 0xe 0x5eed
+sigwaitinfo = 0x1f 0x5eed
+signo is 0x1f
+code is 0x10002
+own is 0x1
+value is 0x99
+the last word is 0x0
+the word after is left is 0x1
+sigwaitinfo, the information nowhere: errno 0xe
+sigwaitinfo, a set nowhere: errno 0xe
+sigtimedwait, now: errno 0x23
+sigtimedwait, briefly: errno 0x23
+sigtimedwait, a time that is none: errno 0x16
+the same with a signal pending = 0x1f 0x4cfdf0
+sigtimedwait, a time nowhere: errno 0xe
+sigtimedwait, a set nowhere: errno 0xe
+sigtimedwait that a handled signal ends: errno 0x4
+handled is 0x1
+wait4 with SA_RESTART finds the child
+handled is 0x1
+wait4 without it: errno 0x4
+handled is 0x1
+handler: signal 0x14 signo 0x14 errno 0x0 code 0x1 own 0x0 uid 0x0 status 0x4 value 0x0 mask 0x80000
+sigsuspend until the child has ended: errno 0x4
+wait4 with SA_NOCLDWAIT: errno 0xa
+handled in the child is 0x1
+a handler in a child ends with 0x0
+sigaltstack, asking = 0x0 0x5eed
+flags is 0x4
+size is 0x0
+sigaltstack, unknown flags: errno 0x16
+sigaltstack, too small: errno 0xc
+sigaltstack, nowhere: errno 0xe
+sigaltstack = 0x0 0x5eed
+the old flags is 0x4
+the stack is 0x1
+the size is 0x4000
+flags is 0x0
+the handler is on the other stack is 0x1
+sigaltstack in the handler = 0x0 0x5eed
+its flags is 0x1
+a change there: errno 0x1
+handled is 0x1
+sigaltstack off = 0x0 0x5eed
+sigfastblock, no such command: errno 0x16
+sigfastblock, unblock without a word: errno 0x16
+sigfastblock, unset without a word: errno 0x16
+sigfastblock, not aligned: errno 0x16
+sigfastblock, set = 0x0 0x5eed
+sigfastblock, set again: errno 0x10
+sigfastblock, unset = 0x0 0x5eed
+sigreturn, nowhere: errno 0xe
+thr_new = 0x0 0x5eed
+its argument is 0xabcd
+its number is written for both is 0x1
+and is another's is 0x1
+its end is stored is 0x1
+thr_new, too long: errno 0x16
+thr_new, a negative size: errno 0x16
+thr_new, nowhere: errno 0xe
+thr_new, an unknown flag: errno 0x16
+thr_new, the number nowhere: errno 0xe
+thr_new, a priority nowhere: errno 0xe
+thr_wake of itself = 0x0 0x5eed
+thr_suspend after it = 0x0 0x5eed
+thr_suspend for no time: errno 0x3c
+thr_suspend briefly: errno 0x3c
+thr_suspend, a time that is none: errno 0x16
+thr_suspend, nowhere: errno 0xe
+thr_wake of nobody: errno 0x3
+thr_wake of a thread = 0x0 0x5eed
+thr_suspend until woken = 0x0 0x5eed
+thr_set_name = 0x0 0x5eed
+thr_set_name, a long one = 0x0 0x5eed
+thr_set_name of nobody: errno 0x3
+thr_set_name, nowhere: errno 0xe
+thr_set_name of nobody, nowhere: errno 0xe
+wait on another value = 0x0 0x6
+wait on a value, briefly: errno 0x3c
+shared wait, briefly: errno 0x3c
+wait on a long, another value = 0x0 0x5
+wait on a long, briefly: errno 0x3c
+wait, a time that is none: errno 0x16
+wait, a time nowhere: errno 0xe
+wait on nothing: errno 0xe
+wake with nobody = 0x0 0x1
+shared wake with nobody = 0x0 0x1
+shared wake of nothing: errno 0xe
+wake of many = 0x0 0x1
+wake of many, nowhere: errno 0xe
+no such operation: errno 0x16
+woken by the child is 0x1
+mmap, unknown protection: errno 0x16
+mmap, unknown maximum: errno 0x16
+mmap, more than the maximum: errno 0x2d
+mmap of nothing: errno 0x16
+mmap, anonymous with a descriptor: errno 0x16
+mmap, anonymous with an offset: errno 0x16
+mmap, shared and private: errno 0x16
+mmap, exclusive without a place: errno 0x16
+mmap, a stack that is not written: errno 0x16
+mmap, an unknown flag: errno 0x16
+mmap, an unknown flag: errno 0x16
+mmap, an unknown flag: errno 0x16
+mmap, an unknown flag: errno 0x16
+mmap, an unknown flag: errno 0x16
+mmap, an unknown flag: errno 0x16
+mmap, the old flags succeeded
+mmap, flags that change nothing succeeded
+mmap, a guard with access: errno 0x16
+mmap, a guard that is shared: errno 0x16
+mmap, too small an alignment: errno 0x16
+mmap, too large an alignment: errno 0x16
+an aligned mapping is aligned is 0x1
+mmap of everything: errno 0xc
+mmap of half of everything: errno 0xc
+mmap, fixed and not aligned: errno 0x16
+mmap, fixed at nothing: errno 0x16
+mmap, fixed in the kernel: errno 0x16
+it is zeros is 0x0
+and holds what is written is 0xf
+fixed goes where it is said is 0x1
+in the place of what was there is 0x0
+and leaves the rest is 0x8
+mmap, exclusive where something is: errno 0xc
+mmap with a hint that is taken succeeded
+munmap of nothing: errno 0x16
+munmap in the kernel: errno 0x16
+munmap that wraps: errno 0x16
+munmap of one byte in the middle of a page = 0x0 0x5eed
+a read where nothing is ends with 0xd900
+the next page stays is 0x0
+munmap where nothing is = 0x0 0x5eed
+mprotect to read = 0x0 0x1
+it is read is 0x3
+a write to it ends with 0xda00
+mprotect to nothing = 0x0 0x0
+a read of nothing ends with 0xda00
+mprotect back = 0x0 0x3
+it is still there is 0x3
+mprotect, unknown bits: errno 0x16
+mprotect, more than its maximum says: errno 0x2d
+mprotect that wraps: errno 0x16
+mprotect of nothing = 0x0 0x1
+mprotect with a maximum = 0x0 0x10001
+mprotect past it: errno 0xd
+mprotect past it, two pages: errno 0xd
+the second page is as it was is 0x1
+mprotect where nothing is = 0x0 0x1
+mprotect of a capped mapping: errno 0xd
+minherit, no such way: errno 0x16
+minherit, no such way and nothing: errno 0x16
+minherit that wraps: errno 0x16
+a child writes its copy ends with 0x0
+the parent's is is 0x9
+minherit, share = 0x0 0x0
+a child writes what is shared ends with 0x0
+the parent's is is 0x5
+minherit, zero = 0x0 0x3
+a child of zeros ends with 0x0
+minherit, none = 0x0 0x2
+a child without it ends with 0xd900
+a child of shared anonymous memory ends with 0x0
+the parent sees is 0x5
+a child of private memory ends with 0x0
+the parent sees is 0x2
+mmap of no descriptor: errno 0x9
+mmap of a closed one: errno 0x9
+mmap of a pipe: errno 0x13
+mmap, neither shared nor private: errno 0x16
+mmap of a file written only, to read: errno 0xd
+mmap shared to write, of one read only: errno 0xd
+mmap, an offset that is negative: errno 0x16
+mmap of a file succeeded
+its first byte is 0x30
+its last is 0x66
+after its end is 0x0
+mprotect of it to write: errno 0xd
+an offset inside a page is in the address is 0x3
+the byte there is 0x33
+mmap, private and written, of one read only succeeded
+the private copy is 0x78
+the file's is 0x30
+a read of a page past the file's end ends with 0xd300
+mmap shared to write, of one written only succeeded
+mmap of a stack succeeded
+it grows down is 0x3
+mmap of a guard that is anonymous: errno 0x16
+mmap of a guard succeeded
+a read of a guard ends with 0xda00
+mprotect of a guard = 0x0 0x1
+a read of it still ends with 0xda00
+madvise, no such advice: errno 0x16
+madvise, a negative one: errno 0x16
+madvise in the kernel: errno 0x16
+madvise that wraps: errno 0x16
+madvise = 0x0 0x0
+madvise = 0x0 0x1
+madvise = 0x0 0x2
+madvise = 0x0 0x3
+madvise = 0x0 0x4
+madvise = 0x0 0x5
+madvise = 0x0 0x6
+madvise = 0x0 0x7
+madvise = 0x0 0x8
+madvise = 0x0 0x9
+madvise = 0x0 0xa
+mincore = 0x0 0x4dbfe8
+the written page is there is 0x1
+the untouched one is 0x0
+the byte after is left is 0x55
+mincore, a vector nowhere: errno 0xe
+mincore in the kernel: errno 0xc
+msync = 0x0 0x0
+msync of nothing = 0x0 0x0
+msync, both ways: errno 0x16
+msync that wraps: errno 0x16
+mincore over a hole: errno 0xc
+mincore where nothing is: errno 0xc
+msync over a hole: errno 0xc
+msync where nothing is: errno 0xc
+setrlimit of locked memory = 0x0 0x5eed
+mlock that wraps: errno 0x16
+mlock past the limit: errno 0xc
+munlock that wraps: errno 0x16
+munlock where nothing is: errno 0xc
+mlockall of no kind: errno 0x16
+mlockall, an unknown kind: errno 0x16
+mlockall past the limit: errno 0xc
+munlockall = 0x0 0x5eed
+locking ends with 0x0
+break, asking succeeded
+break grows to the next page is 0x1
+it holds is 0x3
+asking again says so is 0x1
+break shrinks succeeded
+a read past the end ends with 0xd900
+break too far: errno 0xc
+the data segment ends with 0x0
+cap_enter = 0x0 0x5eed
+mmap succeeded
+mmap of a file succeeded
+memory in capability mode ends with 0x0
 a pipe = 0x0 0x5eed
 to 20 = 0x14 0x5eed
 to 21 = 0x15 0x5eed
 mkdir(t) = 0x0 0x5eed
 chdir(t) = 0x0 0x5eed
 open(new, O_CREAT|O_EXCL) = 0x6 0xfff
-  it = 0x0 0x41f748
+  it = 0x0 0x42cfa8
   mode is 0x8ded
   links is 0x1
   owner is 0x0
@@ -247,7 +824,7 @@ open(O_EXLOCK) = 0x6 0x0
   F_GETFL = 0x4000 0x0
 open(O_SHLOCK|O_NONBLOCK): errno 0x23
 open(O_SHLOCK|O_NONBLOCK) = 0x6 0x0
-fstatat(.) = 0x0 0x41f748
+fstatat(.) = 0x0 0x42cfa8
   mode is 0x41ed
   links is 0x2
   owner is 0x0
@@ -255,7 +832,7 @@ fstatat(.) = 0x0 0x41f748
   flags is 0x0
   block size is 0x1000
 fstatat(missing): errno 0x2
-fstatat(/dev/null) = 0x0 0x41f748
+fstatat(/dev/null) = 0x0 0x42cfa8
   mode is 0x21b6
   links is 0x1
   owner is 0x0
@@ -268,9 +845,9 @@ fstatat, unknown flag: errno 0x16
 fstatat, unknown flag, nowhere: errno 0x16
 fstatat, nowhere for it: errno 0xe
 fstatat(-1): errno 0x9
-fstatat(file, "", EMPTY) = 0x0 0x41fdf0
+fstatat(file, "", EMPTY) = 0x0 0x42d650
   size is 0x10
-fstatat(pipe, "", EMPTY) = 0x0 0x41fdf0
+fstatat(pipe, "", EMPTY) = 0x0 0x42d650
   mode is 0x1000
 fstatat(file, ""): errno 0x14
 fstat(3) = 0x0 0x5eed
@@ -293,7 +870,7 @@ fstat(5) = 0x0 0x5eed
   same file is 0x1
 fstat(/dev) = 0x0 0x5eed
   flags of the system is 0x2
-fstatat(/dev) = 0x0 0x41fed0
+fstatat(/dev) = 0x0 0x42d730
   flags of the system is 0x2
   and of a file in a mount is 0x0
 fstat(-1): errno 0x9
@@ -339,7 +916,7 @@ faccessat, unknown flag: errno 0x16
 faccessat(AT_EACCESS) = 0x0 0x4
 faccessat(-1): errno 0x9
 mkdir = 0x0 0x5eed
-  it = 0x0 0x41f748
+  it = 0x0 0x42cfa8
   mode is 0x41ed
   links is 0x2
   owner is 0x0
@@ -354,7 +931,7 @@ mkdir(nowhere): errno 0xe
 mkdir(long name): errno 0x3f
 mkdirat(-1): errno 0x9
 mkdirat(dir) = 0x0 0x1e8
-  it = 0x0 0x41f748
+  it = 0x0 0x42cfa8
   mode is 0x41e8
   links is 0x2
   owner is 0x0
@@ -362,7 +939,7 @@ mkdirat(dir) = 0x0 0x1e8
   flags is 0x0
   block size is 0x1000
 symlink = 0x0 0x5eed
-  followed = 0x0 0x41f748
+  followed = 0x0 0x42cfa8
   mode is 0x8ded
   links is 0x1
   owner is 0x0
@@ -371,7 +948,7 @@ symlink = 0x0 0x5eed
   size is 0x0
   blocks is 0x0
   block size is 0x1000
-  itself = 0x0 0x41f748
+  itself = 0x0 0x42cfa8
   mode is 0xa1ed
   links is 0x1
   owner is 0x0
@@ -385,7 +962,7 @@ symlink(nowhere, x): errno 0xe
 symlink(x, nowhere): errno 0xe
 symlink("", x) = 0x0 0x5eed
 symlink(long path): errno 0x3f
-symlinkat = 0x0 0x400cba
+symlinkat = 0x0 0x40161f
 open(a loop): errno 0x3e
 open(a link, O_NOFOLLOW): errno 0x1f
 readlink = 0x4 0x40
@@ -396,7 +973,7 @@ readlink, too much: errno 0x16
 readlink(file): errno 0x16
 readlink(dir): errno 0x16
 readlink, nowhere: errno 0xe
-readlinkat = 0x4 0x41fdb0
+readlinkat = 0x4 0x42d610
 link = 0x0 0x5eed
   one file is 0x1
   links is 0x2
@@ -405,7 +982,7 @@ link(dir): errno 0x1
 link(missing): errno 0x2
 link(a, nowhere): errno 0xe
 link of a link = 0x0 0x5eed
-  it = 0x0 0x41f748
+  it = 0x0 0x42cfa8
   mode is 0x8ded
   links is 0x3
   owner is 0x0
@@ -415,7 +992,7 @@ link of a link = 0x0 0x5eed
   blocks is 0x0
   block size is 0x1000
 linkat of a link = 0x0 0xffffffffffffff9c
-  it = 0x0 0x41f748
+  it = 0x0 0x42cfa8
   mode is 0xa1ed
   links is 0x2
   owner is 0x0
@@ -439,7 +1016,7 @@ renameat2, noreplace: errno 0x11
 renameat2, unknown flag: errno 0x16
 renameat2, both: errno 0x16
 mkfifo = 0x0 0x5eed
-  it = 0x0 0x41f748
+  it = 0x0 0x42cfa8
   mode is 0x11a4
   links is 0x1
   owner is 0x0
@@ -610,27 +1187,27 @@ futimes = 0x0 0x5eed
   atime nanoseconds is 0x1e8480
   mtime is 0xbb8
   mtime nanoseconds is 0x3d0900
-futimesat = 0x0 0x420650
+futimesat = 0x0 0x42deb0
   atime is 0x6
   atime nanoseconds is 0x1e8480
   mtime is 0xbb8
   mtime nanoseconds is 0x3d0900
 futimes(-1, nowhere): errno 0xe
-utimensat = 0x0 0x420650
+utimensat = 0x0 0x42deb0
   atime is 0x64
   atime nanoseconds is 0x3b9ac9ff
   mtime is 0xc8
   mtime nanoseconds is 0x5
 utimensat, too many nanoseconds: errno 0x16
-utimensat, one omitted = 0x0 0x420650
+utimensat, one omitted = 0x0 0x42deb0
   atime is 0x64
   atime nanoseconds is 0x3b9ac9ff
   mtime is 0xc8
   mtime nanoseconds is 0x7
-utimensat, both omitted = 0x0 0x420650
+utimensat, both omitted = 0x0 0x42deb0
   of a missing file: errno 0x2
 futimens, both omitted, no file = 0x0 0x5eed
-utimensat, now = 0x0 0x420650
+utimensat, now = 0x0 0x42deb0
 utimensat, unknown flag: errno 0x16
 utimensat, nowhere: errno 0xe
 futimens = 0x0 0x5eed
@@ -1078,19 +1655,19 @@ FIOCLEX = 0x0 0x0
   F_GETFD = 0x1 0x0
 FIONCLEX = 0x0 0x0
   F_GETFD = 0x0 0x0
-FIONBIO = 0x0 0x42b988
+FIONBIO = 0x0 0x4391e8
   F_GETFL = 0x4 0x0
-FIONBIO off = 0x0 0x42b988
+FIONBIO off = 0x0 0x4391e8
 FIOASYNC(null): errno 0x16
-FIONBIO(null) = 0x0 0x42b988
-FIONREAD(file) = 0x0 0x42b988
+FIONBIO(null) = 0x0 0x4391e8
+FIONREAD(file) = 0x0 0x4391e8
   it is 0xb
-FIONREAD(pipe) = 0x0 0x42b988
+FIONREAD(pipe) = 0x0 0x4391e8
   it is 0x3
-FIONREAD(pipe's write end) = 0x0 0x42b988
+FIONREAD(pipe's write end) = 0x0 0x4391e8
   it is 0x0
 FIONREAD(null): errno 0x19
-FIODTYPE(null) = 0x0 0x42b988
+FIODTYPE(null) = 0x0 0x4391e8
   it is 0x0
 FIODTYPE(file): errno 0x19
 TIOCGETA(file): errno 0x19
@@ -1106,43 +1683,43 @@ ioctl, in of nothing: errno 0x9
 ioctl, out of nothing: errno 0x19
 ioctl, void of eight: errno 0x19
 ioctl, high bits = 0x0 0x0
-TIOCGETA = 0x0 0x42b990
-TIOCSETA = 0x0 0x42b9c0
-TIOCGETA = 0x0 0x42b9f0
+TIOCGETA = 0x0 0x4391f0
+TIOCSETA = 0x0 0x439220
+TIOCGETA = 0x0 0x439250
   it: 0x2b02 0x3 0x4b00 0x5cb 0x1020304 0x2040608 0x306090c 0x4080c10 0x50a0f14 0x2580 0x2580
-TIOCSETAW, no input speed = 0x0 0x42b9c0
+TIOCSETAW, no input speed = 0x0 0x439220
   speeds: 0x4b00 0x4b00
-TIOCSETAF = 0x0 0x42b9c0
+TIOCSETAF = 0x0 0x439220
 TIOCSETA, nowhere: errno 0xe
 TIOCGETA, nowhere: errno 0xe
-TIOCSWINSZ = 0x0 0x42ba1c
-TIOCGWINSZ = 0x0 0x42ba1c
+TIOCSWINSZ = 0x0 0x43927c
+TIOCGWINSZ = 0x0 0x43927c
   rows is 0x19
   columns is 0x50
   width is 0x280
   height is 0x190
-TIOCGETD = 0x0 0x42ba2c
+TIOCGETD = 0x0 0x43928c
   it is 0x0
-FIODTYPE = 0x0 0x42ba2c
+FIODTYPE = 0x0 0x43928c
   it is 0x4
-FIONREAD = 0x0 0x42ba2c
+FIONREAD = 0x0 0x43928c
   it is 0x0
-TIOCOUTQ = 0x0 0x42ba2c
-FIONWRITE = 0x0 0x42ba2c
-FIOGETOWN = 0x0 0x42ba2c
-FIONBIO = 0x0 0x42ba2c
+TIOCOUTQ = 0x0 0x43928c
+FIONWRITE = 0x0 0x43928c
+FIOGETOWN = 0x0 0x43928c
+FIONBIO = 0x0 0x43928c
 FIOASYNC off = 0x0 0x4
 TIOCEXCL = 0x0 0x0
 TIOCNXCL = 0x0 0x0
 TIOCSTOP = 0x0 0x0
 TIOCSTART = 0x0 0x0
-TIOCFLUSH = 0x0 0x42ba2c
+TIOCFLUSH = 0x0 0x43928c
 TIOCDRAIN = 0x0 0x0
 an unknown one: errno 0x19
-restore = 0x0 0x42b990
+restore = 0x0 0x4391f0
 fpathconf(MAX_CANON) = 0xff 0x5eed
 fpathconf(VDISABLE) = 0xff 0x5eed
-__cap_rights_get = 0x0 0x42ba30
+__cap_rights_get = 0x0 0x439290
   first is 0x2000fffffffffff
   second is 0x400000001ffffff
 __cap_rights_get, another version: errno 0x16
@@ -1192,7 +1769,7 @@ openat from a limited one = 0xa 0x0
 openat, more than it has: errno 0x5d
 openat, ..: errno 0x5d
 openat, absolute = 0xa 0x0
-fstatat from it = 0x0 0x42ba68
+fstatat from it = 0x0 0x4392c8
 mkdirat from it: errno 0x5d
 unlinkat from it: errno 0x5d
 chdir(..) = 0x0 0x5eed
@@ -1202,11 +1779,11 @@ chdir(j) = 0x0 0x5eed
 chroot(.) = 0x0 0x5eed
 __getcwd = 0x0 0x5eed
   bytes: 2f 00
-stat(/k) = 0x0 0x42bba0
-stat(/) = 0x0 0x42bba0
-stat(/..) = 0x0 0x42bc80
+stat(/k) = 0x0 0x439400
+stat(/) = 0x0 0x439400
+stat(/..) = 0x0 0x4394e0
   no way up is 0x1
-stat(../..) = 0x0 0x42bc80
+stat(../..) = 0x0 0x4394e0
   no way up is 0x1
 open(/dev/null): errno 0x2
 chroot again, a directory open: errno 0x1

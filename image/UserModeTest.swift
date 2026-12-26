@@ -265,6 +265,7 @@ private func vectorsAreRight(_ slot: Int) -> Bool {
 
 /// `ProgramFormat.systemCall`.
 func userSystemCall(_ thread: borrowing ProgramThread, _ caller: inout Caller, _ context: inout Sleepable) -> CallEnding {
+    if isCallTest() { return calledSystemCall(thread, &caller, &context) }
     if thread.id >= firstSignaled && thread.id < firstStressed { return signaledSystemCall(thread, &caller, &context) }
     if thread.id >= firstCaller && thread.id < firstStressed { return calledSystemCall(thread, &caller, &context) }
     // A child that fork made has its thread's own number, and is of the one program that forks.

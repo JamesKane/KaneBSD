@@ -129,6 +129,8 @@ extension ProgramMap {
     mutating func adopt(_ parent: borrowing ProgramMap) {
         mainStack = parent.mainStack
         anonymousHint = parent.anonymousHint
+        dataStart = parent.dataStart
+        dataPages = parent.dataPages
     }
 
     /// Ends a map that no space ever had. Where no spin lock is held.

@@ -61,6 +61,7 @@ private func slot(_ number: Int32) -> Int { number == closeAttender ? attenders 
 /// ThreadsTest.swift's threads too, by their numbers.
 private func released(_ thread: borrowing ProgramThread, _ context: inout Sleepable) {
     check(heldLocks().isEmpty)
+    if isCallTest() { return callerReleased() }
     if thread.id >= firstOfForkTest { return forkReleased(thread, &context) }
     if thread.id >= firstStressed { return stressReleased(thread, &context) }
     if thread.id >= firstSignaled { return signaledReleased() }
@@ -71,6 +72,7 @@ private func released(_ thread: borrowing ProgramThread, _ context: inout Sleepa
 
 private func delivered(_ thread: borrowing ProgramThread, _ taken: TakenSignal, _ context: inout Sleepable) {
     check(heldLocks().isEmpty)
+    if isCallTest() { return calledDelivery(thread, taken, &context) }
     if thread.id >= firstOfForkTest { return forkDelivered() }
     if thread.id >= firstStressed { return stressDelivered(thread.id, taken, &context) }
     if thread.id >= firstSignaled { return deliverSignal(thread, taken, &context) }
@@ -85,6 +87,7 @@ private func delivered(_ thread: borrowing ProgramThread, _ taken: TakenSignal, 
 
 private func trapped(_ thread: borrowing ProgramThread, _ trap: Trap, _ refusal: FaultRefusal?,
                      _ context: inout Sleepable) {
+    if isCallTest() { return calledTrap(thread, trap, refusal, &context) }
     if thread.id >= firstOfForkTest { panic("a forked program of the test's has trapped") }
     if thread.id >= firstSignaled && thread.id < firstStressed {
         return programTrapSignal(thread, trap, refusal, &context)
@@ -444,8 +447,7 @@ private var runners: Int32 { 100 }
         let processes = try TestProcesses(mountNumber: 92, &context)
         // Once to fill what stays, such as the zones' first pages.
         try runEach(processes, &context)
-        finishDropped(&context)
-        let before = outstandingOfProcesses()
+        let before = settled(&context)
         begun.store(0, ordering: .relaxed)
         returned.store(0, ordering: .relaxed)
         exited.store(0, ordering: .relaxed)

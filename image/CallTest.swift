@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-2-Clause
 import Arch
+import ArchC
 import CFoundation
 import Core
 import DevFs
@@ -9,6 +10,7 @@ import KernelLinked
 import Maps
 import Processes
 import Security
+import SignalFrame
 import Signals
 import Synchronization
 import SystemCalls
@@ -27,7 +29,10 @@ private var scratch: UInt64 { 0x2000_0000 }
 /// For ExecveTest.swift, which sets descriptors up in the same way.
 var callScratch: UInt64 { scratch }
 
-private enum Mode: UInt64, BitwiseCopyable { case calls, waits, beside }
+private enum Mode: UInt64, BitwiseCopyable { case calls, waits, beside, stress }
+
+/// Where the program's `sigcode` is, which `execve` would give it.
+private var sigcodeAt: UInt64 { 0x3000_0000 }
 
 /// What the run that goes on has done. There is one at a time.
 private struct Run: ~Copyable {
@@ -40,6 +45,9 @@ private struct Run: ~Copyable {
     let reads = Atomic<UInt64>(0)
     let readsReturned = Atomic<UInt64>(0)
     let wrong = Atomic<UInt64>(0)
+    /// While a run's processes are there: its program's threads, and those it makes, are
+    /// this test's, whatever their numbers.
+    let isRunning = Atomic<UInt64>(0)
 }
 
 private let theRun = Late<Run>()
@@ -71,6 +79,34 @@ func calledSystemCall(
         theRun.value.readsReturned.wrappingAdd(1, ordering: .releasing)
     }
     return ending
+}
+
+/// Whether the format's calls are for this test.
+func isCallTest() -> Bool {
+    theRun.isStarted && theRun.value.isRunning.load(ordering: .acquiring) != 0
+}
+
+/// The run that is compared with stock, and the stress run, have their signals delivered and
+/// their faults turned into signals by the real functions.
+private func isReal() -> Bool {
+    let mode = theRun.value.mode.load(ordering: .relaxed)
+    return mode == Mode.calls.rawValue || mode == Mode.stress.rawValue
+}
+
+func calledDelivery(_ thread: borrowing ProgramThread, _ taken: TakenSignal, _ context: inout Sleepable) {
+    if isReal() {
+        return deliverSignal(thread, taken, &context)
+    }
+    callerDelivered()
+}
+
+func calledTrap(
+    _ thread: borrowing ProgramThread, _ trap: Trap, _ refusal: FaultRefusal?, _ context: inout Sleepable
+) {
+    if isReal() {
+        return programTrapSignal(thread, trap, refusal, &context)
+    }
+    callerTrapped(trap, &context)
 }
 
 func callerReleased() { theRun.value.released.wrappingAdd(1, ordering: .releasing) }
@@ -124,6 +160,7 @@ private func expected(_ mode: Mode) -> RawSpan {
     case .calls: constant(calls_transcript_address(), Int(calls_transcript_size()))
     case .waits: literal(waits)
     case .beside: literal(beside)
+    case .stress: literal("stress is well\nexit 3\n")
     }
 }
 
@@ -359,9 +396,16 @@ func loadCallsProgram(_ space: borrowing Use<AddressSpace>, _ context: inout Sle
     } catch {
         throw error.errno
     }
+    var end: UInt64 = 0
     for index in 0..<8 {
-        if let segment = parsed.segments[index] { try load(segment, of: file, into: space, &context) }
+        if let segment = parsed.segments[index] {
+            try load(segment, of: file, into: space, &context)
+            end = max(end, segment.address + segment.memorySize)
+        }
     }
+    // For `break`, of amd64 alone: the data segment begins behind the program.
+    space.object.setDataSegment(start: (end + 4095) >> 12, pages: 0, &context)
+    try loadSigcode(space, &context)
     _ = try space.object.map(
         MapRequest(.fixed(stackStart >> 12), pages: stackPages, Protection.read.union(.write)), &context)
     _ = try space.object.map(MapRequest(.fixed(scratch >> 12), pages: 1, Protection.read.union(.write)), &context)
@@ -370,11 +414,25 @@ func loadCallsProgram(_ space: borrowing Use<AddressSpace>, _ context: inout Sle
     words[0] = mode == .calls ? 1 : 2
     words[1] = top + 32
     words[2] = mode == .calls ? 0 : top + 40
-    // "calls", "waits" and "beside", as words.
+    // "calls", and the mode, "waits", "beside" or "stress", as words.
     words[4] = 0x73_6c6c_6163
-    words[5] = mode == .waits ? 0x73_7469_6177 : 0x6564_6973_6562
+    words[5] = switch mode {
+    case .waits: 0x73_7469_6177
+    case .stress: 0x7373_6572_7473
+    default: 0x6564_6973_6562
+    }
     try space.object.write(words.span.bytes, at: top, &context)
     return parsed.entry
+}
+
+@inline(never) private func loadSigcode(_ space: borrowing Use<AddressSpace>, _ context: inout Sleepable) throws(Errno) {
+    let page = PageSpan(first: sigcodeAt >> 12, count: 1)
+    _ = try space.object.map(MapRequest(.fixed(page.first), pages: 1, Protection.read.union(.write)), &context)
+    // Sound: only the addresses of the kernel's own bytes.
+    let (start, end) = unsafe (
+        UInt64(UInt(bitPattern: user_sigcode_bytes(0))), UInt64(UInt(bitPattern: user_sigcode_bytes(1))))
+    try space.object.write(constant(start, Int(end - start)), at: sigcodeAt, &context)
+    try space.object.protect(page, Protection.read.union(.execute), &context)
 }
 
 private func load(
@@ -455,6 +513,7 @@ private struct Started: ~Copyable {
     var given: Ref<Limits>? = limits
     child.object.state.withLock(&context) { state, _ in
         state.limits = given.take()!
+        state.image.signalCode = sigcodeAt
         do throws(Errno) {
             _ = try state.signals.actions.set(SignalAction(handler: 1), for: .pipe, isFirstProcess: false)
             _ = try state.signals.actions.set(SignalAction(handler: 1), for: .systemCall, isFirstProcess: false)
@@ -550,14 +609,17 @@ private func interrupt(_ process: borrowing Ref<Process>, _ context: inout Sleep
     _ mode: Mode, _ processes: borrowing TestProcesses, _ context: inout Sleepable
 ) throws(Errno) -> Bool {
     let started = try prepare(mode, processes, &context)
+    theRun.value.isRunning.store(1, ordering: .releasing)
     // What a post to the reader sends, to bring it out of its wait.
-    catchSignals(SignalSet(.user1), in: started.child, &context)
+    let isDriven = mode == .waits || mode == .beside
+    if isDriven { catchSignals(SignalSet(.user1), in: started.child, &context) }
     let first = try startThread(0, started.child, &context)
-    if mode != .calls { try drive(mode, started.child, &context) }
+    if isDriven { try drive(mode, started.child, &context) }
     first.join(&context)
     let wrong = theRun.value.wrong.load(ordering: .relaxed)
     if wrong != 0 { log("  calls: wrong \(hex: wrong)") }
     let status = endProcess(started.child, &context)
+    theRun.value.isRunning.store(0, ordering: .releasing)
     if status != .exited(3) { log("  calls: the program does not exit with 3") }
     let isRight = wrong == 0 && status == .exited(3) && matches(started.parent, &context)
     endProcess(started.parent, &context)
@@ -597,6 +659,13 @@ func testCalls(_ context: inout Sleepable) {
         log("  test calls that a signal ends: \(waits ? "passed" : "FAILED")")
         let beside = try runProgram(.beside, processes, &context)
         log("  test calls beside a second thread: \(beside ? "passed" : "FAILED")")
+        // Once to fill what stays, the transcript's file among it, and once more that has
+        // to leave nothing.
+        _ = try runProgram(.stress, processes, &context)
+        let before = settled(&context)
+        let stress = try runProgram(.stress, processes, &context)
+        let isClean = isNothingLeft(before, &context)
+        log("  test calls under stress: \(stress && isClean ? "passed" : "FAILED")")
         finishDropped(&context)
         try removeMount(devices, isForced: true, &context)
         processes.end(&context)

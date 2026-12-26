@@ -57,7 +57,6 @@ struct FileSystemFunctions: BitwiseCopyable {
     let read: Read<DataMover, UInt64, Void>
     let limit: LookMethod<LockedVnode, PathLimit, Int64, Refusal>
     let device: LookMethod<LockedVnode, Void, DeviceOpener?, Refusal>
-    let memory: LookMethod<LockedVnode, Void, Ref<MemoryObject>?, Refusal>
 
     let find: Change<Name, Purpose, Found>
     let create: Change<NameAndPlace, NewNode, Use<Vnode>>
@@ -73,6 +72,7 @@ struct FileSystemFunctions: BitwiseCopyable {
     let synchronise: Change<Bool, Void, Void>
 
     let needsLastUse: LookMethod<LockedVnode, Void, Bool, Never>
+    let memory: LookMethod<LockedVnode, Void, Ref<MemoryObject>?, Never>
     let lastUse: Change<Void, Void, Fate>
     let reclaim: ChangingMethod<LockedVnode, Void, Void, Void, Never>
 
@@ -106,9 +106,6 @@ struct FileSystemFunctions: BitwiseCopyable {
             try file.with(F.self) { (file) throws(Refusal) in try F.limit(file, limit) }
         }
 
-        memory = LookMethod { (file, _) throws(Refusal) in
-            try file.with(F.self) { (file) throws(Refusal) in try F.memory(file) }
-        }
         device = LookMethod { (file, _) throws(Refusal) in
             try file.with(F.self) { (file) throws(Refusal) in try F.device(file) }
         }
@@ -177,6 +174,7 @@ struct FileSystemFunctions: BitwiseCopyable {
         }
 
         needsLastUse = LookMethod { file, _ in file.with(F.self) { file in F.needsLastUse(file) } }
+        memory = LookMethod { file, _ in file.with(F.self) { file in F.memory(file) } }
         lastUse = ChangingMethod { (file, _, _, context) throws(Refusal) in
             try file.withChange(F.self) { (file) throws(Refusal) in try F.lastUse(&file, &context) }
         }

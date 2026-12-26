@@ -82,6 +82,29 @@ public struct MemoryObject: ~Copyable, Used {
     }
 }
 
+extension KernelWorld {
+    public func releaseOwner(_ owner: UInt64, _ context: inout Sleepable) {
+        // Sound: `use(keeping:)` leaked it into the object's owner word, which is taken out
+        // once. Dropping it drops what it holds.
+        _ = unsafe Erased(adopting: UInt(owner))
+    }
+}
+
+extension Ref where Object == MemoryObject {
+    /// A use of a file's object, for a mapping. The object keeps `owner`, such as the use of
+    /// its vnode, until it has no use left. Of several owners the first stays.
+    public borrowing func use(keeping owner: consuming Erased, _ context: inout Sleepable) -> Use<MemoryObject> {
+        var spare: Erased? = owner
+        var use: Use<MemoryObject>? = nil
+        object.withLock(&context) { state, spinning in
+            use = Use(adding: self, &spinning)
+            if state.owner == 0 { state.setOwner(UInt64(spare.take()!.leak())) }
+        }
+        _ = consume spare
+        return use.take()!
+    }
+}
+
 extension Use where Object == MemoryObject {
     /// The object, as the steps of `ObjectWorld` name it.
     public var ref: ObjectRef { ObjectRef(UInt64(objectAddress)) }

@@ -532,7 +532,8 @@ private func protection(_ protection: ElfProtection) -> Protection {
     of program: borrowing ElfProgram, _ role: ElfRole, at base: UInt64, into space: borrowing Use<AddressSpace>,
     _ context: inout Sleepable
 ) throws(Failure) {
-    let object = try program.executable.memory(&context)
+    let object: Use<MemoryObject>
+    do throws(Errno) { object = try program.executable.memory(&context) } catch { throw .errno(error) }
     do throws(Failure) {
         let image = try elfImage(of: program, role)
         for index in 0..<program.header.programHeaderCount {
@@ -626,6 +627,9 @@ extension PreparedProgram {
         let mapLayout = MapLayout(
             first: 1, end: endPage, text: min(placed.layout.textAddress >> 12, heapEnd), heapEnd: heapEnd)
         let space = try raising { () throws(Errno) in try AddressSpace.make(mapLayout, mapLimits) }
+        // For `break`.
+        space.object.setDataSegment(
+            start: placed.layout.dataAddress >> 12, pages: placed.layout.dataSize >> 12, &context)
         var start = placed.start
         start.stackLimit = mapLimits.stack
         var interpreterFile: RunningFile? = nil

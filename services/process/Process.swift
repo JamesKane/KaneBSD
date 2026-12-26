@@ -33,6 +33,10 @@ public struct Process: Numbered, ~Copyable {
     public let resumed = StateWaitList()
     /// The parent of a `vfork`, until this one has given the memory back.
     public let released = StateWaitList()
+    /// Its threads in `sigsuspend` and `sigwait`, which only a signal or a time ends.
+    public let signalWaits = StateWaitList()
+    /// Its threads in `thr_suspend`, until `thr_wake`.
+    public let threadWakes = StateWaitList()
     /// The one `SIGCHLD` about it, so that its exit needs no memory. The lock of the process
     /// that is its parent guards what is in it.
     public let childSignal: Ref<SignalRecord>

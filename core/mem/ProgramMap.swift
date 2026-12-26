@@ -87,6 +87,10 @@ public struct ProgramMap<W: ObjectWorld>: ~Copyable {
     public var limits: MapLimits
     /// The pages of everything but guards and gaps.
     public private(set) var size: UInt64 = 0
+    /// The data segment that `break` moves the end of, in pages: where it starts, 0 when the
+    /// program has none, and how many it has.
+    var dataStart: UInt64 = 0
+    var dataPages: UInt64 = 0
     /// Where the main stack and its gap are, and how many pages the stack has.
     var mainStack: PageSpan? = nil
     private(set) var mainStackPages: UInt64 = 0

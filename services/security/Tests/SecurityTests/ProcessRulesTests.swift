@@ -21,6 +21,25 @@ private func refusal(
 }
 
 @Suite struct ProcessRules {
+    /// `p_cansched`: one's own process, a user who is the other's real user by either identity,
+    /// or the privilege.
+    @Test func schedulingNeedsTheRealUser() {
+        func refusal(_ subject: borrowing Credential, _ target: OtherProcess) -> Errno? {
+            do throws(Errno) {
+                try ScheduleProcess().check(subject, on: target, ProcessPolicy())
+                return nil
+            } catch {
+                return error
+            }
+        }
+        let target = credential(user: 9, realUser: 6, savedUser: 9)
+        #expect(refusal(credential(user: 6, realUser: 5, savedUser: 5), other(target)) == nil)
+        #expect(refusal(credential(user: 5, realUser: 6, savedUser: 5), other(target)) == nil)
+        #expect(refusal(credential(user: 9, realUser: 9, savedUser: 9), other(target)) == .EPERM)
+        #expect(refusal(credential(user: 9, realUser: 9, savedUser: 9), other(target, itself: true)) == nil)
+        #expect(refusal(credential(user: 0, realUser: 0, savedUser: 0), other(target)) == nil)
+    }
+
     /// `cr_cansignal`'s rule of identities, as stock has it, for every pair of two users.
     @Test func signalsNeedOneOfFourIdentities() {
         let users: [UInt32] = [0, 5, 6]

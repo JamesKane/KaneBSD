@@ -33,6 +33,8 @@ echo "exit $status"
 END
     } > build/tmp/calls/script-$isa
     ./kb oracle build/tmp/calls/script-$isa $isa > build/tmp/calls/out-$isa
-    sed -n "/^== $isa, stock/,\$p" build/tmp/calls/out-$isa | sed 1d > tests/calls/transcript-$isa.txt
+    # Without what stock's kernel says on the console about the program.
+    sed -n "/^== $isa, stock/,\$p" build/tmp/calls/out-$isa | sed '1d; /^pid [0-9]* (calls): /d' \
+        > tests/calls/transcript-$isa.txt
     grep -qx 'exit 3' tests/calls/transcript-$isa.txt
 done

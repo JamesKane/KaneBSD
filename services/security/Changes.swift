@@ -165,10 +165,39 @@ extension Credential {
         return Credential(ids, isInCapabilityMode: isInCapabilityMode, groups: try Self.ordered(list, from: first))
     }
 
+    /// The same two for a list that is too long for a stack.
+    public func settingSupplementaryGroups(_ list: borrowing Table<UInt32>) throws(Errno) -> Credential {
+        if list.count > Self.maximumGroups { throw .EINVAL }
+        try check(.PRIV_CRED_SETGROUPS)
+        var table = try Table<UInt32>(capacity: list.count)
+        for index in 0..<list.count { try table.append(list[index]) }
+        return Credential(identities, isInCapabilityMode: isInCapabilityMode, groups: Self.ordered(table))
+    }
+
+    public func settingGroupsWithEffectiveFirst(_ list: borrowing Table<UInt32>) throws(Errno) -> Credential {
+        if list.count > Self.maximumGroups + 1 { throw .EINVAL }
+        try check(.PRIV_CRED_SETGROUPS)
+        var ids = identities
+        var first = 0
+        if list.count > 0 {
+            try check(.PRIV_CRED_SETEGID)
+            ids.group = list[0]
+            first = 1
+        }
+        var table = try Table<UInt32>(capacity: list.count - first)
+        for index in first..<list.count { try table.append(list[index]) }
+        return Credential(ids, isInCapabilityMode: isInCapabilityMode, groups: Self.ordered(table))
+    }
+
     /// `list` from `first` on, sorted and without repeats.
     private static func ordered(_ list: Span<UInt32>, from first: Int) throws(Errno) -> Table<UInt32> {
         var table = try Table<UInt32>(capacity: list.count - first)
         for index in first..<list.count { try table.append(list[index]) }
+        return ordered(table)
+    }
+
+    private static func ordered(_ unordered: consuming Table<UInt32>) -> Table<UInt32> {
+        var table = unordered
         // Shell's sort: a program chooses the order, and need not be able to make it slow.
         var gap = 1
         while gap < table.count / 3 { gap = gap * 3 + 1 }

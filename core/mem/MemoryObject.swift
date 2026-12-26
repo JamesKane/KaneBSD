@@ -66,6 +66,9 @@ public protocol ObjectWorld: ExecWorld {
     /// Whether the object has one use only. The object's lock is held, and that of the object
     /// in front of it, from which others get to it.
     func hasOneUse(_ object: ObjectRef, _: inout Spinning) -> Bool
+    /// A file's object has no use left: what its owner word says of its vnode is ended. No
+    /// lock is held.
+    func releaseOwner(_ owner: UInt64, _ context: inout Sleepable)
     /// A new anonymous object with its first use. `ENOMEM`.
     func makeObject(pages: UInt64) throws(Errno) -> ObjectUse
 

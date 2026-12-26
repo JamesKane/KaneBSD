@@ -43,4 +43,18 @@ user_signals_code:
 	system	USER_CALL_SIGNAL_RETURN
 	jmp	2b
 user_signals_end:
+
+/*
+ * Stock's `sigcode` with its own `sigreturn`, for the call tests (image/CallTest.swift), which
+ * have no `execve` to give them one.
+ */
+	.globl	user_sigcode, user_sigcode_end
+	.hidden	user_sigcode, user_sigcode_end
+user_sigcode:
+	call	*(%rsp)
+	leaq	16(%rsp), %rdi
+	pushq	$0
+	system	417
+3:	jmp	3b
+user_sigcode_end:
 	.section .note.GNU-stack, "", @progbits

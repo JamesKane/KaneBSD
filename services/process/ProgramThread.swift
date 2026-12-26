@@ -26,6 +26,8 @@ public struct ThreadShare: ~Copyable {
     public var isStopped = false
     /// It is on its way out: `thr_exit` marks itself, a gathering the others.
     public var isEnding = false
+    /// `thr_wake` has come, for the next `thr_suspend`.
+    public var isWoken = false
     public var note: EndingNote? = nil
     public var signals: ThreadSignals
     init(signals: consuming ThreadSignals) { self.signals = signals }

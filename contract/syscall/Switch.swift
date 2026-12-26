@@ -122,49 +122,106 @@ func perform(
     case .cap_fcntls_get: run(CapFcntlsGet.self, words, &caller, &context, &done)
     case .execve: run(Execve.self, words, &caller, &context, &done)
     case .fexecve: run(Fexecve.self, words, &caller, &context, &done)
+    case .fork: run(Fork.self, words, &caller, &context, &done)
+    case .vfork: run(Vfork.self, words, &caller, &context, &done)
+    case .rfork: run(Rfork.self, words, &caller, &context, &done)
+    case .wait4: run(Wait4.self, words, &caller, &context, &done)
+    case .wait6: run(Wait6.self, words, &caller, &context, &done)
+    case .getpgrp: run(Getpgrp.self, words, &caller, &context, &done)
+    case .getpgid: run(Getpgid.self, words, &caller, &context, &done)
+    case .setpgid: run(Setpgid.self, words, &caller, &context, &done)
+    case .getsid: run(Getsid.self, words, &caller, &context, &done)
+    case .setsid: run(Setsid.self, words, &caller, &context, &done)
+    case .getlogin: run(Getlogin.self, words, &caller, &context, &done)
+    case .setlogin: run(Setlogin.self, words, &caller, &context, &done)
+    case .procctl: run(Procctl.self, words, &caller, &context, &done)
+    case .kill: run(Kill.self, words, &caller, &context, &done)
+    case .sigqueue: run(Sigqueue.self, words, &caller, &context, &done)
+    case .thr_kill: run(ThrKill.self, words, &caller, &context, &done)
+    case .thr_kill2: run(ThrKill2.self, words, &caller, &context, &done)
+    case .sigaction: run(Sigaction.self, words, &caller, &context, &done)
+    case .sigprocmask: run(Sigprocmask.self, words, &caller, &context, &done)
+    case .sigpending: run(Sigpending.self, words, &caller, &context, &done)
+    case .sigsuspend: run(Sigsuspend.self, words, &caller, &context, &done)
+    case .sigaltstack: run(Sigaltstack.self, words, &caller, &context, &done)
+    case .sigreturn: run(Sigreturn.self, words, &caller, &context, &done)
+    case .sigwait: run(Sigwait.self, words, &caller, &context, &done)
+    case .sigwaitinfo: run(Sigwaitinfo.self, words, &caller, &context, &done)
+    case .sigtimedwait: run(Sigtimedwait.self, words, &caller, &context, &done)
+    case .sigfastblock: run(Sigfastblock.self, words, &caller, &context, &done)
+    case .thr_new: run(ThrNew.self, words, &caller, &context, &done)
+    case .thr_set_name: run(ThrSetName.self, words, &caller, &context, &done)
+    case .thr_suspend: run(ThrSuspend.self, words, &caller, &context, &done)
+    case .thr_wake: run(ThrWake.self, words, &caller, &context, &done)
+    case ._umtx_op: run(UmtxOp.self, words, &caller, &context, &done)
+    case .setuid: run(Setuid.self, words, &caller, &context, &done)
+    case .seteuid: run(Seteuid.self, words, &caller, &context, &done)
+    case .setreuid: run(Setreuid.self, words, &caller, &context, &done)
+    case .setresuid: run(Setresuid.self, words, &caller, &context, &done)
+    case .setgid: run(Setgid.self, words, &caller, &context, &done)
+    case .setegid: run(Setegid.self, words, &caller, &context, &done)
+    case .setregid: run(Setregid.self, words, &caller, &context, &done)
+    case .setresgid: run(Setresgid.self, words, &caller, &context, &done)
+    case .getresuid: run(Getresuid.self, words, &caller, &context, &done)
+    case .getresgid: run(Getresgid.self, words, &caller, &context, &done)
+    case .getgroups: run(Getgroups.self, words, &caller, &context, &done)
+    case .setgroups: run(Setgroups.self, words, &caller, &context, &done)
+    case .freebsd14_getgroups: run(OldGetgroups.self, words, &caller, &context, &done)
+    case .freebsd14_setgroups: run(OldSetgroups.self, words, &caller, &context, &done)
+    case .setcred: run(Setcred.self, words, &caller, &context, &done)
+    case .getrlimit: run(Getrlimit.self, words, &caller, &context, &done)
+    case .setrlimit: run(Setrlimit.self, words, &caller, &context, &done)
+    case .getrlimitusage: run(Getrlimitusage.self, words, &caller, &context, &done)
+    case .getpriority: run(Getpriority.self, words, &caller, &context, &done)
+    case .setpriority: run(Setpriority.self, words, &caller, &context, &done)
+    case .getrusage: run(Getrusage.self, words, &caller, &context, &done)
+    case .mmap: run(Mmap.self, words, &caller, &context, &done)
+    case .munmap: run(Munmap.self, words, &caller, &context, &done)
+    case .mprotect: run(Mprotect.self, words, &caller, &context, &done)
+    case .madvise: run(Madvise.self, words, &caller, &context, &done)
+    case .minherit: run(Minherit.self, words, &caller, &context, &done)
+    case .mincore: run(Mincore.self, words, &caller, &context, &done)
+    case .msync: run(Msync.self, words, &caller, &context, &done)
+    case .mlock: run(Mlock.self, words, &caller, &context, &done)
+    case .munlock: run(Munlock.self, words, &caller, &context, &done)
+    case .mlockall: run(Mlockall.self, words, &caller, &context, &done)
+    case .munlockall: run(Munlockall.self, words, &caller, &context, &done)
+    case .break: run(Break.self, words, &caller, &context, &done)
     // MARK: notBuilt
-    case .fork, .wait4, .break, .mount, .unmount, .setuid, .ptrace, .recvmsg, .sendmsg, .recvfrom, .accept,
-         .getpeername, .getsockname, .kill, .profil, .ktrace, .getlogin, .setlogin, .acct, .sigaltstack,
-         .reboot, .msync, .vfork, .munmap, .mprotect, .madvise, .mincore, .freebsd14_getgroups,
-         .freebsd14_setgroups, .getpgrp, .setpgid, .setitimer, .swapon, .getitimer, .select, .setpriority,
-         .socket, .connect, .getpriority, .bind, .setsockopt, .listen, .gettimeofday, .getrusage, .getsockopt,
-         .settimeofday, .setreuid, .setregid, .sendto, .shutdown, .socketpair, .adjtime, .setsid, .quotactl,
-         .nlm_syscall, .nfssvc, .lgetfh, .getfh, .sysarch, .rtprio, .semsys, .msgsys, .shmsys, .setfib,
-         .ntp_adjtime, .setgid, .setegid, .seteuid, .getrlimit, .setrlimit, .__sysctl, .mlock, .munlock,
-         .undelete, .getpgid, .poll, .semget, .semop, .msgget, .msgsnd, .msgrcv, .shmat, .shmdt, .shmget,
-         .clock_gettime, .clock_settime, .clock_getres, .ktimer_create, .ktimer_delete, .ktimer_settime,
-         .ktimer_gettime, .ktimer_getoverrun, .nanosleep, .ffclock_getcounter, .ffclock_setestimate,
-         .ffclock_getestimate, .clock_nanosleep, .clock_getcpuclockid2, .ntp_gettime, .minherit, .rfork,
+    case .mount, .unmount, .ptrace, .recvmsg, .sendmsg, .recvfrom, .accept, .getpeername, .getsockname, .profil,
+         .ktrace, .acct, .reboot, .setitimer, .swapon, .getitimer, .select, .socket, .connect, .bind,
+         .setsockopt, .listen, .gettimeofday, .getsockopt, .settimeofday, .sendto, .shutdown, .socketpair,
+         .adjtime, .quotactl, .nlm_syscall, .nfssvc, .lgetfh, .getfh, .sysarch, .rtprio, .semsys, .msgsys,
+         .shmsys, .setfib, .ntp_adjtime, .__sysctl, .undelete, .poll, .semget, .semop, .msgget, .msgsnd,
+         .msgrcv, .shmat, .shmdt, .shmget, .clock_gettime, .clock_settime, .clock_getres, .ktimer_create,
+         .ktimer_delete, .ktimer_settime, .ktimer_gettime, .ktimer_getoverrun, .nanosleep, .ffclock_getcounter,
+         .ffclock_setestimate, .ffclock_getestimate, .clock_nanosleep, .clock_getcpuclockid2, .ntp_gettime,
          .aio_read, .aio_write, .lio_listio, .fhopen, .modnext, .modstat, .modfnext, .modfind, .kldload,
-         .kldunload, .kldfind, .kldnext, .kldstat, .kldfirstmod, .getsid, .setresuid, .setresgid, .aio_return,
-         .aio_suspend, .aio_cancel, .aio_error, .yield, .mlockall, .munlockall, .sched_setparam,
-         .sched_getparam, .sched_setscheduler, .sched_getscheduler, .sched_get_priority_max,
-         .sched_get_priority_min, .sched_rr_get_interval, .utrace, .kldsym, .jail, .nnpfs_syscall, .sigprocmask,
-         .sigsuspend, .sigpending, .sigtimedwait, .sigwaitinfo, .__acl_get_file, .__acl_set_file, .__acl_get_fd,
-         .__acl_set_fd, .__acl_delete_file, .__acl_delete_fd, .__acl_aclcheck_file, .__acl_aclcheck_fd,
-         .extattrctl, .extattr_set_file, .extattr_get_file, .extattr_delete_file, .aio_waitcomplete, .getresuid,
-         .getresgid, .kqueue, .extattr_set_fd, .extattr_get_fd, .extattr_delete_fd, .__setugid, .afs3_syscall,
-         .nmount, .__mac_get_proc, .__mac_set_proc, .__mac_get_fd, .__mac_get_file, .__mac_set_fd,
-         .__mac_set_file, .kenv, .uuidgen, .sendfile, .mac_syscall, .ksem_close, .ksem_post, .ksem_wait,
-         .ksem_trywait, .ksem_init, .ksem_open, .ksem_unlink, .ksem_getvalue, .ksem_destroy, .__mac_get_pid,
-         .__mac_get_link, .__mac_set_link, .extattr_set_link, .extattr_get_link, .extattr_delete_link,
-         .__mac_execve, .sigaction, .sigreturn, .getcontext, .setcontext, .swapcontext, .__acl_get_link,
-         .__acl_set_link, .__acl_delete_link, .__acl_aclcheck_link, .sigwait, .thr_create, .thr_kill,
-         .jail_attach, .extattr_list_fd, .extattr_list_file, .extattr_list_link, .ksem_timedwait, .thr_suspend,
-         .thr_wake, .kldunloadf, .audit, .auditon, .getauid, .setauid, .getaudit, .setaudit, .getaudit_addr,
-         .setaudit_addr, .auditctl, ._umtx_op, .thr_new, .sigqueue, .kmq_open, .kmq_setattr, .kmq_timedreceive,
-         .kmq_timedsend, .kmq_notify, .kmq_unlink, .abort2, .thr_set_name, .aio_fsync, .rtprio_thread,
-         .sctp_peeloff, .sctp_generic_sendmsg, .sctp_generic_sendmsg_iov, .sctp_generic_recvmsg, .mmap,
-         .thr_kill2, .shm_unlink, .cpuset, .cpuset_setid, .cpuset_getid, .cpuset_getaffinity,
+         .kldunload, .kldfind, .kldnext, .kldstat, .kldfirstmod, .aio_return, .aio_suspend, .aio_cancel,
+         .aio_error, .yield, .sched_setparam, .sched_getparam, .sched_setscheduler, .sched_getscheduler,
+         .sched_get_priority_max, .sched_get_priority_min, .sched_rr_get_interval, .utrace, .kldsym, .jail,
+         .nnpfs_syscall, .__acl_get_file, .__acl_set_file, .__acl_get_fd, .__acl_set_fd, .__acl_delete_file,
+         .__acl_delete_fd, .__acl_aclcheck_file, .__acl_aclcheck_fd, .extattrctl, .extattr_set_file,
+         .extattr_get_file, .extattr_delete_file, .aio_waitcomplete, .kqueue, .extattr_set_fd, .extattr_get_fd,
+         .extattr_delete_fd, .__setugid, .afs3_syscall, .nmount, .__mac_get_proc, .__mac_set_proc,
+         .__mac_get_fd, .__mac_get_file, .__mac_set_fd, .__mac_set_file, .kenv, .uuidgen, .sendfile,
+         .mac_syscall, .ksem_close, .ksem_post, .ksem_wait, .ksem_trywait, .ksem_init, .ksem_open, .ksem_unlink,
+         .ksem_getvalue, .ksem_destroy, .__mac_get_pid, .__mac_get_link, .__mac_set_link, .extattr_set_link,
+         .extattr_get_link, .extattr_delete_link, .__mac_execve, .getcontext, .setcontext, .swapcontext,
+         .__acl_get_link, .__acl_set_link, .__acl_delete_link, .__acl_aclcheck_link, .thr_create, .jail_attach,
+         .extattr_list_fd, .extattr_list_file, .extattr_list_link, .ksem_timedwait, .kldunloadf, .audit,
+         .auditon, .getauid, .setauid, .getaudit, .setaudit, .getaudit_addr, .setaudit_addr, .auditctl,
+         .kmq_open, .kmq_setattr, .kmq_timedreceive, .kmq_timedsend, .kmq_notify, .kmq_unlink, .abort2,
+         .aio_fsync, .rtprio_thread, .sctp_peeloff, .sctp_generic_sendmsg, .sctp_generic_sendmsg_iov,
+         .sctp_generic_recvmsg, .shm_unlink, .cpuset, .cpuset_setid, .cpuset_getid, .cpuset_getaffinity,
          .cpuset_setaffinity, .posix_openpt, .jail_get, .jail_set, .jail_remove, .__semctl, .msgctl, .shmctl,
          .pdfork, .pdkill, .pdgetpid, .pselect, .getloginclass, .setloginclass, .rctl_get_racct,
          .rctl_get_rules, .rctl_get_limits, .rctl_add_rule, .rctl_remove_rule, .posix_fallocate, .posix_fadvise,
-         .wait6, .bindat, .connectat, .accept4, .aio_mlock, .procctl, .ppoll, .fhstat, .fhstatfs, .kevent,
-         .cpuset_getdomain, .cpuset_setdomain, .getrandom, .getfhat, .fhlink, .fhlinkat, .fhreadlink,
-         .__sysctlbyname, .shm_open2, .shm_rename, .sigfastblock, .__realpathat, .rpctls_syscall, .__specialfd,
-         .aio_writev, .aio_readv, .fspacectl, .sched_getcpu, .swapoff, .kqueuex, .membarrier, .timerfd_create,
-         .timerfd_gettime, .timerfd_settime, .kcmp, .getrlimitusage, .setcred, .exterrctl,
-         .inotify_add_watch_at, .inotify_rm_watch, .getgroups, .setgroups, .jail_attach_jd, .jail_remove_jd,
+         .bindat, .connectat, .accept4, .aio_mlock, .ppoll, .fhstat, .fhstatfs, .kevent, .cpuset_getdomain,
+         .cpuset_setdomain, .getrandom, .getfhat, .fhlink, .fhlinkat, .fhreadlink, .__sysctlbyname, .shm_open2,
+         .shm_rename, .__realpathat, .rpctls_syscall, .__specialfd, .aio_writev, .aio_readv, .fspacectl,
+         .sched_getcpu, .swapoff, .kqueuex, .membarrier, .timerfd_create, .timerfd_gettime, .timerfd_settime,
+         .kcmp, .exterrctl, .inotify_add_watch_at, .inotify_rm_watch, .jail_attach_jd, .jail_remove_jd,
          .kexec_load, .pdrfork, .pdwait, .pdopenpid, .pddupfd, .pdptrace, .chaltroot, .fchaltroot:
         done = notBuilt(call, caller, &context)
     }

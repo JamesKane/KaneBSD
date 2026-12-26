@@ -206,6 +206,123 @@ extension ProgramSpace where Self: ~Copyable {
         }
     }
 
+    /// The process's `RLIMIT_STACK` and `RLIMIT_AS`, in pages, from now on. What is mapped
+    /// stays.
+    public borrowing func setLimits(stack: UInt64, addressSpace: UInt64, _ context: inout Sleepable) {
+        withExclusive(&context) { map, _ in
+            map.limits.stack = stack
+            map.limits.addressSpace = addressSpace
+        }
+    }
+
+    /// The bytes of everything that is mapped but guards and gaps.
+    public borrowing func mappedBytes(_ context: inout Sleepable) -> UInt64 {
+        withShared(&context) { map, _ in map.size << 12 }
+    }
+
+    // MARK: Asking and the data segment
+
+    /// Whether every page of the range has an entry. A guard is one.
+    public borrowing func isAllMapped(_ range: PageSpan, _ context: inout Sleepable) -> Bool {
+        withShared(&context) { map, _ in
+            var next = range.first
+            map.areas.forEach(in: range) { pages, _ in
+                if pages.first <= next { next = pages.end }
+            }
+            return next >= range.end
+        }
+    }
+
+    /// Whether the page is mapped, and then whether its object, or one behind it, has it in
+    /// memory: `mincore`.
+    public borrowing func residency(of page: UInt64, _ context: inout Sleepable) -> Bool? {
+        withShared(&context) { map, context -> Bool? in
+            let found = map.areas.withEntry(at: page) { pages, area -> (ObjectRef, UInt64) in
+                (area.hasObject ? area.object : .none, area.offset + (page - pages.first))
+            }
+            guard var (object, index) = found else { return nil }
+            while object != .none {
+                let (isThere, backing, offset) = world[object].withLock(&context) { state, _ in
+                    (index < state.pages && state.slot(index) != .empty, state.backingObject, state.offset)
+                }
+                if isThere { return true }
+                index += offset
+                object = backing
+            }
+            return false
+        }
+    }
+
+    /// Where the program's data segment begins, as `execve` found it, with `pages` of it.
+    public borrowing func setDataSegment(start: UInt64, pages: UInt64, _ context: inout Sleepable) {
+        withExclusive(&context) { map, _ in
+            map.dataStart = start
+            map.dataPages = pages
+        }
+    }
+
+    /// `break`: the data segment ends at `address`, rounded up, and the address of its end is
+    /// returned. One below the segment's start changes nothing. It grows to `dataLimit` bytes
+    /// at most. `ENOMEM`, also for a program without a data segment.
+    public borrowing func moveBreak(
+        to address: UInt64, dataLimit: UInt64, _ context: inout Sleepable
+    ) throws(Errno) -> UInt64 {
+        var spares = try SpareNodes<MapArea<World>>(3)
+        var second = try SpareNodes<MapArea<World>>(1)
+        var removed = RemovedEntries<MapArea<World>>()
+        var new: UInt64 = 0
+        try withExclusive(&context) { map, context throws(Errno) in
+            let start = map.dataStart
+            if start == 0 { throw .ENOMEM }
+            let old = start + map.dataPages
+            new = address >> 12 + (address & 4095 != 0 ? 1 : 0)
+            if new < start {
+                new = old
+                return
+            }
+            if new > old {
+                if (new - start) > dataLimit >> 12 { throw .ENOMEM }
+                var request = MapRequest<World>(
+                    .exclusive(old), pages: new - old, Protection.read.union(.write))
+                try map.check(request)
+                let range = try map.find(request)
+                map.place(&request, at: range, &spares, &second)
+            } else if new < old {
+                let range = PageSpan(first: new, end: old)
+                map.cut(range, &spares, into: &removed)
+                world.clear(tables, range, &context)
+            }
+            map.dataPages = new - start
+        }
+        end(&removed, &context)
+        return new << 12
+    }
+
+    // MARK: What a word is
+
+    /// What a word that processes wait on is to them: for a mapping that is inherited as
+    /// shared, the object and the byte of it, which are the same wherever it is mapped; else
+    /// nil, and the word is the address in this space. It must be writable, as stock's
+    /// `umtx_key_get` asks. `object` gets a use of the object: while the caller has it, no
+    /// other object can have the same address. `EFAULT`.
+    public borrowing func sharedPlace(
+        of address: UInt64, _ object: inout World.ObjectUse?, _ context: inout Sleepable
+    ) throws(Errno) -> (object: ObjectRef, offset: UInt64)? {
+        // A write fault, so that shared memory has its object before it is named.
+        do throws(FaultRefusal) {
+            _ = try fault(address >> 12, .write, holding: false, grows: true, &context)
+        } catch {
+            throw .EFAULT
+        }
+        return withShared(&context) { map, _ -> (ObjectRef, UInt64)? in
+            map.areas.withEntry(at: address >> 12) { pages, area -> (ObjectRef, UInt64)? in
+                if area.inheritance != .share || !area.hasObject { return nil }
+                object = area.shareUse()
+                return (area.object, (area.offset + ((address >> 12) - pages.first)) << 12 | (address & 4095))
+            } ?? nil
+        }
+    }
+
     // MARK: Writing from outside
 
     /// Writes into the space, whether or not a CPU has it: `execve` puts a new program's

@@ -102,6 +102,19 @@ public struct DescriptorTable: ~Copyable, Used {
         while let slot = table.object.takeNext(from: &next, .none, &context) { end(slot, &context) }
     }
 
+    /// How many descriptors are open: `getrlimitusage`.
+    public borrowing func openCount(_ context: inout Sleepable) -> Int {
+        slots.withLock(&context) { slots, _ in
+            var count = 0
+            var next = 0
+            while let index = slots.table.nextTaken(from: next) {
+                next = index + 1
+                count += 1
+            }
+            return count
+        }
+    }
+
     // MARK: Look-up
 
     /// A use of the file of a descriptor, which the caller ends. `EBADF`, and `ENOTCAPABLE`

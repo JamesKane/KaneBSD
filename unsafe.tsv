@@ -42,7 +42,7 @@ core/mem/AddressSpace.swift	6
 core/mem/Allocate.swift	46
 core/mem/DataMover.swift	5
 core/mem/Frames.swift	43
-core/mem/KernelObjects.swift	13
+core/mem/KernelObjects.swift	14
 core/mem/KernelSpace.swift	29
 core/mem/KernelSpaceRoot.swift	10
 core/mem/Magazines.swift	38
@@ -70,7 +70,7 @@ foundation/Text.swift	1
 image/ArchTest+AMD64.swift	14
 image/ArchTest+ARM64.swift	10
 image/ArchTest+RISCV64.swift	15
-image/CallTest.swift	5
+image/CallTest.swift	6
 image/ConsoleTest.swift	10
 image/CpuTest.swift	5
 image/DevicesTest.swift	1

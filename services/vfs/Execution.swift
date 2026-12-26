@@ -68,22 +68,12 @@ public struct Executable: ~Copyable {
 
     /// A use of the file's memory object, which its mappings take uses of. `ENOEXEC` for a
     /// filesystem that has none.
-    @inline(never) public borrowing func memory(_ context: inout Sleepable) throws(Failure) -> Use<MemoryObject> {
-        let vnode = file.shareVnode()
-        var found: Ref<MemoryObject>? = nil
-        do throws(Failure) {
-            found = try retrying(&context) { (context) throws(Refusal) -> Ref<MemoryObject>? in
-                try vnode.object.withShared(&context) { (locked, _) throws(Refusal) in try locked.memory() }
-            }
+    @inline(never) public borrowing func memory(_ context: inout Sleepable) throws(Errno) -> Use<MemoryObject> {
+        do throws(Errno) {
+            return try file.shareVnode().memoryUse(&context)
         } catch {
-            vnode.end(&context)
-            throw error
+            throw error == .ENODEV ? .ENOEXEC : error
         }
-        vnode.end(&context)
-        guard let object = found.take() else { throw .errno(.ENOEXEC) }
-        var use: Use<MemoryObject>? = nil
-        object.object.withLock(&context) { _, spinning in use = Use(adding: object, &spinning) }
-        return use.take()!
     }
 }
 

@@ -65,9 +65,13 @@ extension Exit: SystemCall {
 extension ThrExit: SystemCall {
     consuming func perform(_ caller: inout Caller, _ context: inout Sleepable) throws(Failure) -> Reply {
         if state.rawValue != 0 {
-            // Stock does not look whether it could be stored, and wakes who waits there:
-            // that wake comes with `_umtx_op`, without which nobody waits.
+            // Stock does not look whether it could be stored, and wakes all who wait there.
             do throws(Errno) { try copyOut(1 as Int, to: state, of: caller, &context) } catch {}
+            do throws(Errno) {
+                var object: Use<MemoryObject>? = nil
+                let key = try caller.umtxKey(UInt64(state.rawValue), isPrivate: false, &object, &context)
+                wakeWord(key, count: Int32.max, &context)
+            } catch {}
         }
         return .threadEnds
     }

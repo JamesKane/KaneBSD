@@ -243,6 +243,23 @@ func outstandingOfProcesses() -> (frames: UInt64, items: UInt64) {
     return (outstandingFrames() - 4 * UInt64(cachedStacks()) - pageTableFrames(), items)
 }
 
+/// What the zones and frames have out, once what ended threads leave behind has gone: a
+/// thread's stack and record go only after it, and a zombie is collected before its thread
+/// has ended. A count taken earlier is too high, and what follows seems to have freed more.
+func settled(_ context: inout Sleepable) -> (frames: UInt64, items: UInt64) {
+    var last = outstandingOfProcesses()
+    var same = 0
+    for _ in 0..<500 {
+        sleepThread(until: platform.value.now() &+ platform.value.frequency / 100, &context)
+        finishDropped(&context)
+        let now = outstandingOfProcesses()
+        same = now.frames == last.frames && now.items == last.items && reapedThreads() >= endedThreads() ? same + 1 : 0
+        last = now
+        if same == 5 { break }
+    }
+    return last
+}
+
 /// Whether that comes back to what it was, once the reaper and the ender are done.
 func isNothingLeft(_ before: (frames: UInt64, items: UInt64), _ context: inout Sleepable) -> Bool {
     var after = before

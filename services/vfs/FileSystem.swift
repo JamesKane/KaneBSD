@@ -37,9 +37,6 @@ public protocol FileSystem: ContentKind {
     /// How the device that a node of kind *character device* stands for is opened. Nil:
     /// there is none, `ENXIO`.
     static func device(_ file: borrowing Locked<Self>) throws(Refusal) -> DeviceOpener?
-    /// The memory object that has a regular file's bytes, which `execve` and `mmap` map. Nil:
-    /// the filesystem has none. It stays as long as the vnode is in use.
-    static func memory(_ file: borrowing Locked<Self>) throws(Refusal) -> Ref<MemoryObject>?
 
     // MARK: Under the exclusive lock, in the write section
 
@@ -80,6 +77,9 @@ public protocol FileSystem: ContentKind {
     /// Whether `lastUse` has work to do, if nobody used the file any more. The layer asks after
     /// each hold of the lock, so it is a look at the node and no more.
     static func needsLastUse(_ file: borrowing Locked<Self>) -> Bool
+    /// The memory object of a file's data, for `mmap` and `execve` (A file's memory). Nil
+    /// where the filesystem offers none.
+    static func memory(_ file: borrowing Locked<Self>) -> Ref<MemoryObject>?
     /// Under the exclusive lock, in the second class of the write section. It may come more
     /// than once.
     static func lastUse(_ file: inout Locked<Self>, _: inout Sleepable) throws(Refusal) -> Fate
@@ -123,7 +123,6 @@ extension FileSystem {
         throw .errno(.EINVAL)
     }
     public static func device(_ file: borrowing Locked<Self>) throws(Refusal) -> DeviceOpener? { nil }
-    public static func memory(_ file: borrowing Locked<Self>) throws(Refusal) -> Ref<MemoryObject>? { nil }
     public static func find(_ directory: inout Locked<Self>, _ name: Name, for: Purpose, _: inout Sleepable) throws(Refusal) -> Found {
         throw .errno(.EOPNOTSUPP)
     }
@@ -163,6 +162,7 @@ extension FileSystem {
     }
     public static func synchronise(_ file: inout Locked<Self>, dataOnly: Bool, _: inout Sleepable) throws(Refusal) {}
     public static func needsLastUse(_ file: borrowing Locked<Self>) -> Bool { false }
+    public static func memory(_ file: borrowing Locked<Self>) -> Ref<MemoryObject>? { nil }
     public static func lastUse(_ file: inout Locked<Self>, _: inout Sleepable) throws(Refusal) -> Fate { .keep }
     public static func reclaim(_ file: inout Locked<Self>, _: inout Sleepable) {}
     public static func beforeRetry(_ mount: borrowing Mount, _ volume: borrowing Volume, _ work: Retry, _: inout Sleepable) {}

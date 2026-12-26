@@ -7,4 +7,5 @@ kane_swift_module(process-swift MODULE Processes LAYER 5
     CallServices.swift Deliver.swift
     ForkSteps.swift Fork.swift ExitSteps.swift Exit.swift Places.swift
     Random.swift ExecveArguments.swift ExecveSteps.swift ExecveLoad.swift Execve.swift StartProgram.swift
+    CallSignals.swift CallThreads.swift Umtx.swift CallIdentity.swift CallReapers.swift
   IMPORTS foundation-swift arch-swift core-swift security-swift vfs-swift signals-swift elf-swift C_IMPORTS CFoundation)

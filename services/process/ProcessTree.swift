@@ -388,6 +388,20 @@ extension ProcessTree: TreeFamily {
         }
     }
 
+    /// Why `caller` may not change how `target` is scheduled, or nil.
+    public mutating func unschedulable(
+        _ target: ProcessRef, by caller: ProcessRef, _ spinning: inout Spinning
+    ) -> Errno? {
+        do throws(Errno) {
+            try asked(target, by: caller, &spinning) { (credential, other) throws(Errno) in
+                _ = try authorize(ScheduleProcess(), credential, on: other)
+            }
+            return nil
+        } catch {
+            return error
+        }
+    }
+
     public mutating func hidden(
         _ target: ProcessRef, from caller: ProcessRef, _ spinning: inout Spinning
     ) -> Errno? {

@@ -255,7 +255,9 @@ public protocol Used: Counted, ~Copyable {
 | `mmap` | `MAP_ANON`, `PRIVATE`, `SHARED`, `FIXED`, `EXCL`, `GUARD`, `STACK`, `ALIGNED(n)`, `NOCORE`, `PREFAULT_READ`. `FIXED` replaces what is there, in one step |
 | `munmap`, `mprotect` | With `PROT_MAX`. Raising above the maximum is `EACCES` |
 | `minherit`, `madvise`, `msync`, `mincore` | `madvise`: `DONTNEED` **keeps the contents**, as on stock, and so does nothing until M3. `FREE` may throw pages away, if the object is anonymous with `soleView`. Other advice is accepted, as stock does |
-| `break` | By stock's rules, though nothing in the exit test uses it |
+| `break` | By stock's rules, though nothing in the exit test uses it. amd64 alone has the call. `execve` says where the data segment begins (`setDataSegment`); a program without one gets `ENOMEM` |
+
+*Built*, but for what follows. `mincore` says only whether a page is there (`INCORE`); the other bits come with the page cache (M3). Of `madvise`, only `FREE` does anything. `msync` has nothing to write for `tmpfs`. No mount forbids execution yet, and the flags of an immutable or append-only file are not looked at for a shared mapping: with the filesystems that have them.
 
 - **Files**: a vnode offers a memory object ([`vnode-layer`](vnode-layer.md#a-files-memory)). A private mapping is an entry on that object with `needsCopy`. **As long as an entry or a shadow has a `Use` of the object, the object has a `Use` of its vnode.** `mmap` puts it there, under the object's lock, if there is none. `giveBackLast` takes it out, and ends it after the lock.
 - **Stacks grow** into their gap by stock's rules: `RLIMIT_STACK`, `sgrowsiz`, and the guard's pages.

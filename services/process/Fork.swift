@@ -48,15 +48,17 @@ public enum ForkedProgram: ForkedThread {
 }
 
 /// What the child's thread takes with it.
-private struct ForkStart: Counted, ~Copyable {
+struct ForkStart: Counted, ~Copyable {
     let references = RefCount()
     let thread: Ref<ProgramThread>
     /// The parent's, with the result of a child.
     let frame: UserFrame
     let registers: ThreadOwned<UserRegisters>
+    /// `thr_new`'s base of the thread's own data, on the ISAs that keep it outside the frame.
+    var threadPointer: UInt64? = nil
 }
 
-private enum ForkedBody<Child: ForkedThread>: ThreadBody {
+enum ForkedBody<Child: ForkedThread>: ThreadBody {
     static func run(_ object: consuming Ref<ForkStart>, _ context: inout Sleepable) {
         programs.value.give(object.object.thread.share())
         _ = programs.value.withCurrent { thread -> Void in
@@ -64,6 +66,7 @@ private enum ForkedBody<Child: ForkedThread>: ThreadBody {
             object.object.registers.adopt()
             giveUserRegisters(object.object.registers.take())
             withUserFrame { $0.adopt(object.object.frame) }
+            if let base = object.object.threadPointer { setThreadBase(base) }
             thread.withCaller(&context) { caller, _ in AddressSpace.enter(caller.space) }
         }
         // Before the program runs: this function may not return.
@@ -71,6 +74,16 @@ private enum ForkedBody<Child: ForkedThread>: ThreadBody {
         Child.run(&context)
         endCurrentThread(consume context)
     }
+}
+
+/// The base that the running thread's program reaches its own data by. It passed the
+/// caller's checks. riscv64 has it in the frame.
+private func setThreadBase(_ base: UInt64) {
+    #if arch(x86_64)
+    do throws(Errno) { try setUserFsBase(base) } catch { panic("a thread's base that was checked is refused") }
+    #elseif arch(arm64)
+    setUserThreadPointer(base)
+    #endif
 }
 
 // MARK: The call
@@ -395,6 +408,7 @@ private struct Holdings: ~Copyable {
     var image = Image()
     var contract = Contract.freebsd
     var hasChangedIdentity = false
+    var nice: Int8 = 0
 
     /// All that can fail, one after the other. What is here after a failure, `end` gives
     /// back. `ENOMEM`.
@@ -407,6 +421,7 @@ private struct Holdings: ~Copyable {
             copied.copy(from: state.signals.actions)
             contract = state.contract
             hasChangedIdentity = state.hasChangedIdentity
+            nice = state.nice
             limits = state.limits?.share()
             credential = state.credential.share()
         }
@@ -441,6 +456,7 @@ private struct Holdings: ~Copyable {
                 if (state.image.arguments?.count ?? -1) != count { return false }
                 for index in 0..<max(count, 0) { copy![index] = state.image.arguments?[index] ?? 0 }
                 image.name = state.image.name
+                // The child's memory is the parent's, so it returns from a handler the same way.
                 image.signalCode = state.image.signalCode
                 text = state.image.text?.shareVnode()
                 interpreter = state.image.interpreter?.shareVnode()
@@ -527,6 +543,7 @@ private struct Holdings: ~Copyable {
             contract: contract)
         swap(&state.image, &image)
         state.hasChangedIdentity = hasChangedIdentity
+        state.nice = nice
         state.isBorrowing = options.contains(.parentWaits)
         return state
     }

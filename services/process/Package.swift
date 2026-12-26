@@ -18,6 +18,7 @@ let package = Package(
             "Wait.swift", "Terminals.swift", "Contract.swift", "Caller.swift", "CallServices.swift", "Fork.swift",
             "Exit.swift", "Places.swift", "Deliver.swift", "Random.swift", "ExecveArguments.swift", "ExecveLoad.swift",
             "Execve.swift", "StartProgram.swift",
+            "CallSignals.swift", "CallThreads.swift", "Umtx.swift", "CallIdentity.swift", "CallReapers.swift",
         ], sources: [
             "SignalSteps.swift", "Gather.swift", "Stop.swift", "LookAtAttention.swift", "ReturnToUser.swift",
             "TreeValues.swift", "ProcessId.swift", "TreeSteps.swift", "GroupSteps.swift", "WaitSteps.swift",

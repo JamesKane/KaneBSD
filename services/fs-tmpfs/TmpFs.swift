@@ -33,6 +33,13 @@ enum TmpFs: FileSystem {
         file.node.file.object.attributes.links == 0
     }
 
+    static func memory(_ file: borrowing Locked<Self>) -> Ref<MemoryObject>? {
+        switch file.node.file.object.object {
+        case .some(let object): object.share()
+        case .none: nil
+        }
+    }
+
     static func lastUse(_ file: inout Locked<Self>, _ context: inout Sleepable) throws(Refusal) -> Fate {
         file.node.file.object.attributes.links == 0 ? .reclaim : .keep
     }
@@ -66,14 +73,6 @@ enum TmpFs: FileSystem {
         let attributes = file.node.file.object.attributes
         return FileAttributes(owner: attributes.user, group: attributes.group, mode: attributes.mode,
                               isDirectory: file.node.file.object.kind == .directory)
-    }
-
-    static func memory(_ file: borrowing Locked<Self>) throws(Refusal) -> Ref<MemoryObject>? {
-        let node = file.node.file.share()
-        switch node.object.object {
-        case .some(let object): return object.share()
-        case .none: return nil
-        }
     }
 
     static func status(_ file: borrowing Locked<Self>, _ context: inout Sleepable) throws(Refusal) -> FileStatus {

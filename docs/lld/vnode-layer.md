@@ -237,6 +237,7 @@ public struct Mount: ~Copyable, Counted {
 A vnode offers a [`MemoryObject`](address-spaces.md#the-parts), for `mmap` and `execve`:
 
 - **`tmpfs` keeps its data in an object of the kind `file`, which its node owns.** It is never treated like a program's anonymous memory, or a private mapping could write to it. `read`, `write` and mappings use the same pages, so they agree. The node has a `Ref` to it, and it is born with no uses (`MemoryObject.makeFile`). The object has a `Use` of the vnode as long as any entry **or shadow** uses it ([`address-spaces`](address-spaces.md#what-programs-ask-for)).
+- *Built*: a filesystem gives the object by its function `memory`, and `Use<Vnode>.memoryUse` makes of a use of the vnode a use of the object. The object keeps the first use of the vnode that it is given, and `ObjectWorld.releaseOwner` ends it when the object's last use ends.
 - UFS will have an object whose pages come from `map` and the disk (M3).
 - **Truncating** takes the whole file as its [range](#open-files), so it is never inside somebody's `write`. Under the vnode's exclusive lock it takes the pages out of the object and all page tables ([how](address-spaces.md#the-parts)). So the order is vnode, then objects. A fault never takes a vnode's lock while it holds a claim, or the map.
 - Who writes to a program that runs, or runs a file that is open for writing, gets `ETXTBSY`: two counts in `life`.

@@ -135,3 +135,27 @@ extension Vnode {
         }
     }
 }
+
+/// What a file's memory object keeps: the use of its vnode, which dropping this gives back.
+private struct KeptVnode: ~Copyable {
+    let use: Use<Vnode>
+    // As `VnodeFile`: without it the compiler (6.4.4) fails over the type's metadata.
+    deinit {}
+}
+
+extension Use where Object == Vnode {
+    /// A use of the memory object of its file's data, for a mapping (A file's memory). The
+    /// object keeps this use of the vnode until it has no use left. `ENODEV` for a dead
+    /// vnode, and where the filesystem offers none; `ENOMEM`.
+    public consuming func memoryUse(_ context: inout Sleepable) throws(Errno) -> Use<MemoryObject> {
+        let memory = object.withShared(&context) { (locked, _) -> Ref<MemoryObject>? in
+            if locked.isDead { return nil }
+            return locked.vnode.mount.object.type.object.functions.memory(locked, ())
+        }
+        guard let memory else {
+            end(&context)
+            throw .ENODEV
+        }
+        return memory.use(keeping: try Erased(KeptVnode(use: self)), &context)
+    }
+}

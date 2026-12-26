@@ -53,6 +53,39 @@ void show_success(const char *what, struct result result);
 /* "<what> is <value>". */
 void say(const char *what, uint64_t value);
 
+/*
+ * Forks. The child runs `body` and exits with what it returns; the parent waits and writes
+ * "<what> ends with <status>".
+ */
+void in_child(const char *what, int (*body)(void));
+/* Makes the system call `number` with `argument`; the child of it stores 1 at `flag` and
+ * exits with 7, touching no stack: for `vfork` and `rfork` with `RFMEM`. */
+struct result share_and_exit(uint64_t number, uint64_t argument, volatile int *flag);
+/* Waits for one byte of the pipe at 8 and 9, and writes one: how processes of a test wait
+ * for each other without a time. */
+void hold(void);
+void release(void);
+/* Sleeps for about this long, by `thr_suspend`. */
+void pause_milliseconds(uint64_t milliseconds);
+
+/* The signal actions of the tests, laid out as the kernel has them. */
+typedef void handler_t(int, uint64_t *, void *);
+struct action {
+	handler_t *handler;
+	int flags;
+	uint32_t mask[4];
+};
+struct result set_action(int signal, handler_t *handler, int flags);
+struct result set_mask(int how, uint32_t low);
+uint32_t current_mask(void);
+
+void test_processes(void);
+void test_credentials(void);
+void test_signals(void);
+void test_threads(void);
+void test_memory(void);
+/* Not compared with stock: the stress test. */
+void mode_stress(void);
 void test_identity(void);
 void test_files(void);
 void test_missing(void);

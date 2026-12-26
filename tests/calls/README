@@ -40,3 +40,10 @@ system's calls go on in `out.2` to `out.4` (`page` in fs.h), which record.sh and
 image/CallTest.swift put behind `out`.
 
 The umask is 022, `RLIMIT_FSIZE` is 32 KiB, and SIGPIPE, SIGSYS and SIGXFSZ are ignored.
+
+`show` writes the second result, which on amd64 is what the third argument's register held:
+often an address in the program. So any change to the program may change lines that it did
+not touch, and all of it is recorded again.
+
+The program also has the stress test (stress.c), which image/CallTest.swift runs with the
+argument "stress" and stock does not run.

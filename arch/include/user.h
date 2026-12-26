@@ -135,6 +135,15 @@ user_signal_program(int which)
 	}
 }
 
+/* `sigcode` for the call tests' program. */
+extern __attribute__((__visibility__("hidden"))) char user_sigcode[], user_sigcode_end[];
+
+static inline const char *_Nonnull
+user_sigcode_bytes(int end)
+{
+	return (end ? user_sigcode_end : user_sigcode);
+}
+
 /* Where the programs' data is in their own memory, for the assembly and the test. */
 static inline const char *_Nonnull
 user_program(int which)

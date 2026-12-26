@@ -171,6 +171,21 @@ private func triples(_ values: [UInt32]) -> [Three] {
         }
     }
 
+    /// The forms for a list that is too long for a stack do what the others do.
+    @Test func aListInATableIsTheSame() throws {
+        let before = credential(user: 0, group: 3)
+        for list in lists {
+            var table = try Table<UInt32>(capacity: list.count)
+            for group in list { try table.append(group) }
+            let new = try before.settingSupplementaryGroups(table)
+            #expect(supplementary(new) == Set(list).sorted())
+            #expect(new.group == 3)
+            let old = try before.settingGroupsWithEffectiveFirst(table)
+            #expect(old.group == list.first ?? 3)
+            #expect(supplementary(old) == Set(list.dropFirst()).sorted())
+        }
+    }
+
     /// The limit comes before the privilege, as stock's check of the size does.
     @Test func limitAndPrivilege() {
         #expect(Credential.maximumGroups == 1023)

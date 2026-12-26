@@ -46,5 +46,18 @@ user_signals_code:
 	call	USER_CALL_SIGNAL_RETURN
 	j	2b
 user_signals_end:
+
+/*
+ * Stock's `sigcode` with its own `sigreturn`, for the call tests (image/CallTest.swift), which
+ * have no `execve` to give them one.
+ */
+	.globl	user_sigcode, user_sigcode_end
+	.hidden	user_sigcode, user_sigcode_end
+user_sigcode:
+	addi	a0, sp, 80
+	li	t0, 417
+	ecall
+3:	j	3b
+user_sigcode_end:
 	.option	pop
 	.section .note.GNU-stack, "", @progbits

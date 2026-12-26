@@ -264,6 +264,15 @@ They come in M4. The rules are fixed now, since they decide who frees a zombie.
 
 What differs from stock, apart from `ENOMEM`: there are no 32-bit programs, so a frame whose `cs` or `ss` is not the 64-bit one is refused with `EINVAL` and `SIGBUS`; a frame's `fsbase` or `gsbase` outside the user half is `EINVAL`; the data segment selectors are neither reset for a handler nor taken from a frame; arm64 and riscv64 frames always say that the floating point state is valid.
 
+## The calls
+
+*Built*, in `contract/syscall`, with what they need in `services/process` (`CallSignals`, `CallThreads`, `CallIdentity`, `CallReapers`, `Umtx`).
+
+- **A change of the real user moves the process's place** from one user's count to the other's, with the change and under the same lock.
+- **`rfork`** without `RFPROC` that changes the descriptor table, and the forms that share a thread's state or signal actions, are `EOPNOTSUPP`.
+- **`_umtx_op`** has the plain wait and wake. A private word is its address in its space. A shared one is the object and the offset, so that it is the same wherever it is mapped. Who waits there keeps a use of the object, or a later one at the same address would share the key. A thread that ends by `thr_exit` wakes those that wait on its word.
+- **`sigreturn`** and the handlers are tried with real programs: the call tests give their program the code that returns from a handler, as `execve` does.
+
 ## Process 1
 
 The kernel makes process 0 for its own threads, and process 1 as a fork of nothing, in process 0's group and session, as stock: `init` calls `setsid` and complains if that fails. Process 1 tries the paths of `init_path` in stock's order, with stock's flags. For the exit test both kernels run `/rescue/init` with `init_script`, as `./kb oracle` does now. So `init`'s own calls (`setsid`, `revoke`, `setlogin`, `reboot`, and `kenv`, by which it learns of `init_script`) belong to M2. `reboot` does what stock does, in order: signals to all from `init`, unmounting everything by force, stopping the CPUs, power off.
@@ -321,9 +330,10 @@ The kernel makes process 0 for its own threads, and process 1 as a fork of nothi
 
 ## Left out
 
-- A forked child starts with the usual priority and may run on any CPU. Stock gives it its parent's of both: with the calls that change them.
+- A process's nice value is kept, given to its children and reported, and the scheduler does not look at it yet. Stock also gives a child its parent's CPUs: with the calls that change them.
+- CPU time and the other counts of `getrusage`, `wait4` and `wait6` are zeros: nothing accounts them yet.
+- `thr_create`, which no program of stock's calls, `pdfork`, a thread's name (checked and thrown away), `UMTX_ABSTIME` and the 32-bit forms of `_umtx_op`.
 - `rfork` without `RFPROC`, which changes what the caller itself shares; `RFHIGHPID`, `RFSIGSHARE`, and `PDEATHSIG`.
-- A change of the real user (`setuid` and its like) has to move the process's place from one user's count to the other's, with the call that makes it.
 - `ptrace`, `procdesc`, `procctl` beyond the reaper, `thr_new` beyond what the tests need, `umtx` beyond a plain wait and wake, jails, `rctl`, accounting, core dumps: M4.
 - Whole job control and terminals: M4. M2 has a console terminal in canonical and raw mode, with one session.
 

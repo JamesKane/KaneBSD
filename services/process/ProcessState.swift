@@ -62,6 +62,8 @@ public struct ProcessState: CellGuard, ~Copyable {
     public var hasChangedIdentity = false
     /// It has called `execve`, so its parent cannot move it to another group: stock's `P_EXEC`.
     public var hasExecuted = false
+    /// `p_nice`, which `setpriority` sets. The scheduler does not read it yet.
+    public var nice: Int8 = 0
     public var signals: SignalState
     /// How many signals to its group it has been sent. Fork compares it.
     public var groupSignals: UInt64 = 0

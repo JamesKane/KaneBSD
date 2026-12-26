@@ -432,8 +432,7 @@ private func until(
         let processes = try TestProcesses(mountNumber: 94, &context)
         // Once to fill what stays, such as the zones' first pages and stacks.
         try stressRounds(processes, 4, &context)
-        finishDropped(&context)
-        let before = outstandingOfProcesses()
+        let before = settled(&context)
         try stressRounds(processes, rounds, &context)
         let isEmpty = isNothingLeft(before, &context)
         setPreemptSeed(setting)

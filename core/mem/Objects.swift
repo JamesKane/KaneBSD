@@ -33,6 +33,9 @@ extension ObjectCore {
 private enum PageFound { case page, hole, busy, claimed }
 
 extension ObjectWorld {
+    /// A world without vnodes has no owners.
+    public func releaseOwner(_ owner: UInt64, _ context: inout Sleepable) {}
+
     // MARK: The end
 
     /// What `giveBackLast` does (Uses): the count goes to 0 under the object's lock, unless
@@ -46,14 +49,19 @@ extension ObjectWorld {
         while true {
             var backing: ObjectUse? = nil
             var isFile = false
+            var owner: UInt64 = 0
             let isLast = self[object].withLock(&context) { state, spinning in
                 if !giveBackLastUse(object, &spinning) { return false }
                 backing = state.takeBacking()
                 isFile = state.kind == .file
-                // A file's owner will take its vnode's use out here, and end it below.
+                if isFile {
+                    owner = state.owner
+                    if owner != 0 { state.setOwner(0) }
+                }
                 return true
             }
             if !isLast { return }
+            if owner != 0 { releaseOwner(owner, &context) }
             if !isFile { self[object].freePages(self, &context) }
             forget(object)
             guard let use = backing.take(), let next = endUnlessLast(use) else { return }

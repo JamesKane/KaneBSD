@@ -82,6 +82,10 @@ extension TreeFamily where Self: ~Copyable {
                 return .found
             }
             if reportAlive(child, of: waiter, options, &report, &spinning) { return .found }
+            // Stock fills `wait6`'s `siginfo` for every child that fits, before it looks what
+            // there is to tell of it: with `WNOHANG` the program sees the last one.
+            fill(&report, about: child, &spinning)
+            report.code = .exited
         }
         if !isAny {
             // One that a debugger has keeps `wait` from `ECHILD`.

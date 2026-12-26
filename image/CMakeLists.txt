@@ -94,7 +94,9 @@ elseif(KANE_ISA STREQUAL "riscv64")
 endif()
 set(_calls_sources ${_calls}/calls.c ${_calls}/identity.c ${_calls}/files.c ${_calls}/missing.c
   ${_calls}/capability.c ${_calls}/endings.c ${_calls}/modes.c
-  ${_calls}/paths.c ${_calls}/status.c ${_calls}/handles.c ${_calls}/execve.c)
+  ${_calls}/paths.c ${_calls}/status.c ${_calls}/handles.c ${_calls}/execve.c
+  ${_calls}/processes.c ${_calls}/credentials.c ${_calls}/signals.c ${_calls}/threads.c ${_calls}/memory.c
+  ${_calls}/stress.c)
 add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/calls.elf"
   COMMAND ${CMAKE_C_COMPILER} -target ${_calls_triple} -std=c17 -ffreestanding -nostdlib -nostdlibinc -static
     -fuse-ld=lld -O1 -Wall -Wextra -Werror -fno-stack-protector

@@ -922,7 +922,7 @@ private func report(_ name: StaticString, _ passed: Bool) { log("  test \(name):
 
 @inline(never) private func test(_ context: inout Sleepable) throws(Errno) {
     let processes = try TestProcesses(mountNumber: 95, &context)
-    let before = outstandingOfProcesses()
+    let before = settled(&context)
     report("a handler runs, and sigreturn puts every register back", try run(.registers, processes, &context))
     report("signals nest as their actions say", try run(.nested, processes, &context))
     report("a handler runs on the alternate stack", try run(.alternate, processes, &context))

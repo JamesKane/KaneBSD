@@ -10,27 +10,6 @@ public enum FileKind: UInt8, BitwiseCopyable, Sendable {
     case messageQueue = 7, sharedMemory, semaphore, terminal, device, process
 }
 
-/// What a file is open for. It may change (`fcntl`), except for `read`, `write` and `run`.
-public struct OpenMode: BitFlags {
-    public let rawValue: UInt32
-    public init(rawValue: UInt32) { self.rawValue = rawValue }
-    public static var read: OpenMode { OpenMode(rawValue: 1) }
-    public static var write: OpenMode { OpenMode(rawValue: 2) }
-    /// `O_EXEC`, and `O_SEARCH` for a directory.
-    public static var run: OpenMode { OpenMode(rawValue: 4) }
-    public static var append: OpenMode { OpenMode(rawValue: 8) }
-    public static var doNotWait: OpenMode { OpenMode(rawValue: 16) }
-    /// `O_SYNC` and `O_DSYNC`.
-    public static var synchronise: OpenMode { OpenMode(rawValue: 32) }
-    public static var synchroniseData: OpenMode { OpenMode(rawValue: 64) }
-    /// `O_ASYNC`: signals when there is something to read.
-    public static var signals: OpenMode { OpenMode(rawValue: 128) }
-    /// `O_DIRECT`
-    public static var direct: OpenMode { OpenMode(rawValue: 256) }
-
-    static var fixed: OpenMode { .read | .write | .run }
-}
-
 /// One `read` or `write`, or a part of one.
 public struct Transfer: BitwiseCopyable, Sendable {
     /// Where in the file, for a file that has offsets. After an append, where it began.
@@ -120,7 +99,19 @@ struct FileFunctions: BitwiseCopyable {
         truncate = Method { (file, size, transfer, context) throws(Failure) in
             try file[bodyAs: B.self].truncate(to: size, transfer, &context)
         }
-        close = Method { file, _, _, context in file.takeBody().take(as: B.self).close(&context) }
+        close = Method { file, _, _, context in
+            let body = file.takeBody().take(as: B.self)
+            // A file that goes takes its `flock` with it.
+            if file.object.lockWord.load(ordering: .relaxed) != 0 {
+                var held: Use<Vnode>? = body.vnodeUse()
+                switch held {
+                case .some(let vnode): releaseLock(file.object, vnode, &context)
+                case .none: break
+                }
+                held.take()?.end(&context)
+            }
+            body.close(&context)
+        }
         vnode = LookMethod { file, _ in file[bodyAs: B.self].vnodeUse() }
     }
 }
@@ -135,6 +126,8 @@ public struct File: ~Copyable, Bodied {
     public let isSeekable: Bool
     public let deviceNumber: UInt64
     public let position = PositionGate()
+    /// The `flock` that it holds (`FileLocks`).
+    let lockWord = Atomic<UInt8>(0)
     fileprivate let functions: FileFunctions
     private let modeWord: Atomic<UInt32>
     private let ending = SpinLock(())

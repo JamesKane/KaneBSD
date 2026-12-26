@@ -92,13 +92,15 @@ elseif(KANE_ISA STREQUAL "riscv64")
   set(_calls_triple riscv64-unknown-freebsd15.0)
 endif()
 set(_calls_sources ${_calls}/calls.c ${_calls}/identity.c ${_calls}/files.c ${_calls}/missing.c
-  ${_calls}/capability.c ${_calls}/endings.c ${_calls}/modes.c)
+  ${_calls}/capability.c ${_calls}/endings.c ${_calls}/modes.c
+  ${_calls}/paths.c ${_calls}/status.c ${_calls}/handles.c)
 add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/calls.elf"
   COMMAND ${CMAKE_C_COMPILER} -target ${_calls_triple} -std=c17 -ffreestanding -nostdlib -nostdlibinc -static
     -fuse-ld=lld -O1 -Wall -Wextra -Werror -fno-stack-protector
     -Wl,--image-base=0x400000,--build-id=none -I "${PROJECT_SOURCE_DIR}/contract/abi/freebsd/sys"
+    -I "${PROJECT_BINARY_DIR}/abi" -I "${PROJECT_SOURCE_DIR}/contract/abi/freebsd/include"
     ${_calls_sources} -o "${CMAKE_CURRENT_BINARY_DIR}/calls.elf"
-  DEPENDS ${_calls_sources} ${_calls}/calls.h VERBATIM)
+  DEPENDS ${_calls_sources} ${_calls}/calls.h ${_calls}/fs.h VERBATIM)
 add_custom_target(calls-program DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/calls.elf")
 target_sources(kernel PRIVATE "${_calls}/embed.S")
 set_source_files_properties("${_calls}/embed.S" PROPERTIES

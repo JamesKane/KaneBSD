@@ -109,6 +109,9 @@ public struct VolumeStatistics: BitwiseCopyable, Sendable {
 /// `pathconf`'s names that a filesystem answers. L6 has stock's numbers.
 public enum PathLimit: Equatable, Sendable {
     case links, nameLength, fileSizeBits, symbolicLinkLength, minimumHole, timestampResolution
+    case chownRestricted, noTruncation, synchronisedWrites, pipeBuffer, hiddenAndSystemFlags, noCache, macLabels
+    /// Of a terminal's node only.
+    case lineLength, inputLength, disabledCharacter
 }
 
 /// Who owns a vnode and what its mode allows, as `authorize` asks. It was read under the

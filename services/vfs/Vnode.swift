@@ -23,6 +23,8 @@ public struct Vnode: ~Copyable, Used, GroupLocked {
     let life = SpinLock(Life())
     /// For reading and writing (`ReadWrite`).
     let ranges = SpinLock(RangeList<KernelWorld>(KernelWorld()))
+    /// `flock`'s (`FileLocks`).
+    let advisory = SpinLock(AdvisoryLocks())
 
     /// Without a node: *making*.
     init(_ mount: consuming Ref<Mount>, id: UInt64, _ lock: consuming Ref<GroupLock>) {

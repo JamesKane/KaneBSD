@@ -6,7 +6,7 @@ import Vfs
 // Descriptors, and what moves through them.
 
 /// A descriptor is a C `int`: what the register has above it does not count.
-private func descriptor(_ word: UInt) -> Descriptor { Descriptor(Int32(truncatingIfNeeded: word)) }
+func descriptor(_ word: UInt) -> Descriptor { Descriptor(Int32(truncatingIfNeeded: word)) }
 
 public struct Umask: CallDecoding {
     /// Stock's `ALLPERMS`: the bits above are dropped, without an error.
@@ -35,7 +35,7 @@ public struct Dup2: CallDecoding {
 
 /// The length of one `read` or `write`: `EINVAL` above stock's `IOSIZE_MAX`, before the
 /// descriptor is looked at.
-private func length(_ word: UInt) throws(Errno) -> Int {
+func length(_ word: UInt) throws(Errno) -> Int {
     guard let length = Int(exactly: word) else { throw .EINVAL }
     return length
 }

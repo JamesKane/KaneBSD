@@ -132,7 +132,16 @@ enum DevFs: FileSystem {
         case .nameLength: return Int64(Name.longest)
         case .symbolicLinkLength: return 1024
         case .fileSizeBits: return 64
-        case .minimumHole, .timestampResolution: throw .errno(.EINVAL)
+        case .chownRestricted, .macLabels: return 1
+        case .hiddenAndSystemFlags, .noCache: return 0
+        // Stock's `MAX_CANON`, `MAX_INPUT` and `_POSIX_VDISABLE`.
+        case .lineLength, .inputLength, .disabledCharacter:
+            guard case .device(let opener) = file.node.node.object.published.kind, opener.isTerminal else {
+                throw .errno(.EINVAL)
+            }
+            return 255
+        case .minimumHole, .timestampResolution, .noTruncation, .synchronisedWrites, .pipeBuffer:
+            throw .errno(.EINVAL)
         }
     }
 

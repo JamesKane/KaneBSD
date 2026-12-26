@@ -366,6 +366,12 @@ public struct Tty: Counted, ~Copyable {
 
     public borrowing func outputSent(_ context: inout Sleepable) { ttySent(state, KernelWorld(), &context) }
 
+    /// `revoke` of its node: every file that is open on it is dead from now on.
+    public borrowing func revoke(_ context: inout Sleepable) {
+        state.withLock(&context) { state, spinning in state.hangUp(KernelWorld(), &spinning) }
+        kick(&context)
+    }
+
     // MARK: Open and close
 
     /// Counts an open, and resets the settings at the first. `EBUSY` while it is open for

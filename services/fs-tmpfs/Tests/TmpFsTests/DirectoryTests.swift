@@ -129,9 +129,9 @@ private struct Reader {
 }
 
 @Test func stocksHash() {
-    // FNV-1 from the offset basis plus the length, as `fnv_32_buf` gives it, in 30 bits.
-    #expect(span([]) { Directory.hash($0) } == 0x811c_9dc5 & 0x3fff_ffff)
-    let expected = ((0x811c_9dc5 &+ 1) &* 0x0100_0193 as UInt32) ^ 0x61
+    // `fnv_32_buf` from stock's own `FNV1_32_INIT` plus the length, in 30 bits.
+    #expect(span([]) { Directory.hash($0) } == 33_554_467)
+    let expected = ((33_554_467 &+ 1) &* 0x0100_0193 as UInt32) ^ 0x61
     #expect(span([0x61]) { Directory.hash($0) } == expected & 0x3fff_ffff)
 }
 

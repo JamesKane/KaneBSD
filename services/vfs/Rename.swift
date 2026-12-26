@@ -11,6 +11,9 @@ public struct RenameOptions: BitFlags {
     public init(rawValue: UInt32) { self.rawValue = rawValue }
     /// `AT_RENAME_NOREPLACE`
     public static var noReplace: RenameOptions { RenameOptions(rawValue: 1) }
+    /// `ENOTCAPABLE` for a directory, which stock does not move for a walk that was to stay
+    /// beneath its start.
+    public static var filesOnly: RenameOptions { RenameOptions(rawValue: 2) }
 }
 
 /// What the source is, before the target's path is walked: so that its errors come first, and
@@ -116,6 +119,7 @@ private func lookAtSource(
     }
     do throws(Refusal) {
         if from.object.mount.address != to.object.mount.address { throw .errno(.EXDEV) }
+        if isSourceDirectory && options.contains(.filesOnly) { throw .errno(.ENOTCAPABLE) }
         try renameIn(tree, from, to, &context)
     } catch {
         to.end(&context)

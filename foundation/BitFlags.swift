@@ -15,4 +15,5 @@ extension BitFlags {
     @inline(__always) public static func & (left: Self, right: Self) -> Self { Self(rawValue: left.rawValue & right.rawValue) }
     /// Whether all of `flags` are set.
     @inline(__always) public func contains(_ flags: Self) -> Bool { rawValue & flags.rawValue == flags.rawValue }
+    @inline(__always) public mutating func remove(_ flags: Self) { self = Self(rawValue: rawValue & ~flags.rawValue) }
 }

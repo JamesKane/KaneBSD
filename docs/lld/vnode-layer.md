@@ -280,6 +280,14 @@ struct Slot { var file: Use<File>; var flags: DescriptorFlags; var rights: Capab
 - A bad buffer takes no bytes out of the pipe and puts none in, part by part, as on stock.
 - The last close of an end wakes those who wait at the other. A write without a reader is `EPIPE`, which `write` returns as `WriteFailure.brokenPipe`, for the call to post `SIGPIPE`.
 
+**Added for the file system's calls**, each small, in `services/vfs`:
+
+- **`flock`** (`FileLocks.swift`): a word of holders on each vnode and a wait list; a lock is the open file's, and goes with its last use. Stock's order of errors, and `O_SHLOCK` and `O_EXLOCK` of `open`. POSIX record locks are not built.
+- **What the calls ask of a found file** (`Attributes.swift`, `Queries.swift`, `Listing.swift`): `changeStatus`, `checkVnodeAccess`, `statusOf`, the path of a directory, `statfs`'s numbers, and a directory's entries as stock lays them out. Who may change what is decided here, by stock's rules, since a filesystem's `setStatus` only obeys.
+- **An immutable file** takes no write from anybody: `open` and `access` say `EPERM` before the permissions are looked at, as stock's filesystems do.
+- **`FD_RESOLVE_BENEATH`** is a flag of the descriptor that stays once set, goes with each copy of it and to what is opened from it, and refuses `fchdir`, `fchroot` and the rename of a directory.
+- **`copy_file_range`** (`CopyRange.swift`) moves through a page of the kernel's.
+
 ## `devfs` and `tmpfs`
 
 - **`devfs`**: a tree in memory, one for each mount, rendered from one list of published nodes. M2 publishes `console`, `null`, `zero`, `full`, `random`, `tty`, `fd/`, `ttyv0` or `ttyu0`, by name, owner and mode as stock. Opening returns a file, or *the same as descriptor 3*, which the layer then copies: that is `/dev/fd/3`. `/dev/tty` stands for the terminal of the process's session, which the terminal's code looks up. A terminal can also be closed by a thread that belongs to no program, such as an ender: then there is no session to look at. Opening a device goes to its own table, through a **gate** ([07](../design/07-lifetimes.md)) in M3.
@@ -376,7 +384,7 @@ An address-space map comes last, but no vnode's holder ever takes one: that woul
 
 ## Left out
 
-- The name cache, disk filesystems, file locks (`flock`, POSIX), `kqueue`, ACLs, extended attributes, quotas, `nullfs` and its stacked locks: from M3 on. A filesystem that lies on another shares the lock of the lower one, which `lock` allows.
+- The name cache, disk filesystems, POSIX record locks, `kqueue`, ACLs, extended attributes, quotas, `nullfs` and its stacked locks: from M3 on. A filesystem that lies on another shares the lock of the lower one, which `lock` allows.
 - `sendfile`, asynchronous I/O: M4 and M5.
 
 ## What the owner decided

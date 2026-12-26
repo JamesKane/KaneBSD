@@ -17,20 +17,6 @@ extension Walked {
     }
 }
 
-/// What a call says about its path.
-public struct WalkOptions: BitFlags {
-    public let rawValue: UInt32
-    public init(rawValue: UInt32) { self.rawValue = rawValue }
-    /// A link that the path ends in is not followed: `O_NOFOLLOW`, `AT_SYMLINK_NOFOLLOW`.
-    public static var noFollow: WalkOptions { WalkOptions(rawValue: 1) }
-    /// An empty path is the descriptor itself: `AT_EMPTY_PATH`, `O_EMPTY_PATH`.
-    public static var emptyPath: WalkOptions { WalkOptions(rawValue: 2) }
-    /// Nothing above where the path starts: `AT_RESOLVE_BENEATH`, `O_RESOLVE_BENEATH`.
-    public static var beneath: WalkOptions { WalkOptions(rawValue: 4) }
-    /// The result must be a directory: `O_DIRECTORY`.
-    public static var directory: WalkOptions { WalkOptions(rawValue: 8) }
-}
-
 /// What the walk is to come to.
 enum Wanted: Equatable {
     /// The file.

@@ -56,6 +56,10 @@ void say(const char *what, uint64_t value);
 void test_identity(void);
 void test_files(void);
 void test_missing(void);
+void test_paths(void);
+void test_status(void);
+void test_handles(void);
+void test_files_in_capability_mode(void);
 void test_capability_mode(void);
 void test_endings(void);
 /* What only our kernel's test runs: it starts a second thread, and sends signals. */

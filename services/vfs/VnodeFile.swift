@@ -7,18 +7,6 @@ import Security
 // `write` and truncation do with one part. `ReadWrite` holds the offset and the range, and
 // the program's pages, around them.
 
-/// What `open` says beside what the file is opened for.
-public struct OpenOptions: BitFlags {
-    public let rawValue: UInt32
-    public init(rawValue: UInt32) { self.rawValue = rawValue }
-    public static var create: OpenOptions { OpenOptions(rawValue: 1) }
-    public static var exclusive: OpenOptions { OpenOptions(rawValue: 2) }
-    public static var truncate: OpenOptions { OpenOptions(rawValue: 4) }
-    public static var noFollow: OpenOptions { OpenOptions(rawValue: 8) }
-    public static var beneath: OpenOptions { OpenOptions(rawValue: 16) }
-    public static var directory: OpenOptions { OpenOptions(rawValue: 32) }
-}
-
 /// The body of a file on a vnode: the use that keeps the vnode, and its place among those who
 /// write it.
 struct VnodeFile: FileBody, ~Copyable {
@@ -26,6 +14,8 @@ struct VnodeFile: FileBody, ~Copyable {
 
     let vnode: Use<Vnode>
     let isWriter: Bool
+    /// What stock's `tmpfs_write` asks of the credential that opened the file.
+    let keepsSetIds: Bool
 
     // Without it the compiler (6.4.4) fails over the type's metadata, which it then makes
     // with the generic `deinit` of the field.
@@ -125,6 +115,7 @@ struct VnodeFile: FileBody, ~Copyable {
         try data.withLimit(Int(min(limit - at, UInt64(Int.max)))) { (data) throws(Refusal) in
             try locked.write(at: at, &data, &context)
         }
+        if !keepsSetIds && isRegular && left != data.remaining { try locked.clearSetIds(&context) }
         if transfer.mode.contains(.synchronise) || transfer.mode.contains(.synchroniseData) {
             try locked.synchronise(dataOnly: !transfer.mode.contains(.synchronise), &context)
         }
@@ -219,6 +210,7 @@ func unlockFileRange(_ vnode: borrowing Use<Vnode>, _ place: Int, _ context: ino
     let asked = wanted
     try retrying(&context) { (context) throws(Refusal) in
         try vnode.object.withShared(&context) { (locked, context) throws(Refusal) in
+            try refuseImmutable(try locked.status(&context).flags, asked)
             let attributes = try locked.attributes()
             _ = try refusing { () throws(Errno) in
                 try authorize(.access(asked), caller.credential.object, on: attributes)
@@ -242,10 +234,15 @@ public struct DeviceOpener: BitwiseCopyable {
     ) throws(Failure) -> OpenResult
     let code: Code
     let number: UInt64
-    public init(number: UInt64, _ code: Code) {
+    /// Stock's `VV_ISTTY`: `pathconf` answers more for it, and `revoke` hangs it up.
+    let marksTerminal: Bool
+    public init(number: UInt64, isTerminal: Bool = false, _ code: Code) {
         self.number = number
         self.code = code
+        marksTerminal = isTerminal
     }
+    public var isTerminal: Bool { marksTerminal }
+    public var terminalNumber: UInt64? { marksTerminal ? number : nil }
 }
 
 /// An open file on a vnode, which was there unless `isNew`: then permission is not asked, as
@@ -279,7 +276,8 @@ private func openVnodeFully(
         throw error
     }
     if vnode.object.kind == .characterDevice { return try openDevice(vnode, mode, caller, &context) }
-    return .file(try openRegular(vnode, mode, options, isNew: isNew, &context))
+    let keepsSetIds = caller.credential.object.mayUse(.PRIV_VFS_RETAINSUGID)
+    return .file(try openRegular(vnode, mode, options, isNew: isNew, keepsSetIds: keepsSetIds, &context))
 }
 
 /// `O_TRUNC` does nothing to a device.
@@ -303,7 +301,8 @@ private func openVnodeFully(
 }
 
 private func openRegular(
-    _ vnode: consuming Use<Vnode>, _ mode: OpenMode, _ options: OpenOptions, isNew: Bool, _ context: inout Sleepable
+    _ vnode: consuming Use<Vnode>, _ mode: OpenMode, _ options: OpenOptions, isNew: Bool, keepsSetIds: Bool,
+    _ context: inout Sleepable
 ) throws(Failure) -> Use<File> {
     let isWriter = mode.contains(.write)
     if isWriter {
@@ -319,7 +318,7 @@ private func openRegular(
     do throws(Failure) {
         let file: Use<File>
         do throws(Errno) {
-            file = try File.open(VnodeFile(vnode: vnode, isWriter: isWriter), mode)
+            file = try File.open(VnodeFile(vnode: vnode, isWriter: isWriter, keepsSetIds: keepsSetIds), mode)
         } catch {
             if isWriter { kept.object.removeWriter(&context) }
             throw .errno(error)
@@ -375,6 +374,7 @@ public func openPath(
     if options.contains(.noFollow) { how = how | .noFollow }
     if options.contains(.beneath) { how = how | .beneath }
     if options.contains(.directory) { how = how | .directory }
+    if options.contains(.emptyPath) { how = how | .emptyPath }
     let vnode = try walk(from: descriptor, path, how, caller, &context)
     return try openVnodeFully(vnode, mode, options, isNew: false, caller, &context)
 }

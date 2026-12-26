@@ -28,7 +28,7 @@ trap '' PIPE SYS XFSZ
 ulimit -f 64
 ./calls > out
 status=$?
-cat out
+cat out out.2 out.3 out.4
 echo "exit $status"
 END
     } > build/tmp/calls/script-$isa

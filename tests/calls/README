@@ -35,4 +35,8 @@ record.sh sets them up for stock, and image/CallTest.swift for ours.
     9    the same pipe, write end
     all others are free
 
+No file may grow past `RLIMIT_FSIZE`, the transcript neither. So the families of the file
+system's calls go on in `out.2` to `out.4` (`page` in fs.h), which record.sh and
+image/CallTest.swift put behind `out`.
+
 The umask is 022, `RLIMIT_FSIZE` is 32 KiB, and SIGPIPE, SIGSYS and SIGXFSZ are ignored.

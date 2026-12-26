@@ -119,7 +119,7 @@ private func moveParts(
 }
 
 /// Lends the file's offset (`PositionGate`), and notes it among the thread's locks.
-private func withFileOffset<R: ~Copyable, E: Error>(
+func withFileOffset<R: ~Copyable, E: Error>(
     _ file: borrowing Use<File>, _ context: inout Sleepable,
     _ body: (inout UInt64, inout Sleepable) throws(E) -> R
 ) throws(E) -> R {

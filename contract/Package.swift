@@ -11,7 +11,7 @@ let package = Package(
         .package(path: "../services/process"), .package(path: "../services/vfs"),
     ],
     targets: [
-        .target(name: "ABI", path: "abi", sources: ["SyscallWords.swift"]),
+        .target(name: "ABI", path: "abi", sources: ["SyscallWords.swift", "Ioctl.swift"]),
         .target(name: "SystemCalls", dependencies: [
             "ABI", .product(name: "KernelFoundation", package: "foundation"), .product(name: "Core", package: "core"),
             .product(name: "Signals", package: "signals"), .product(name: "Processes", package: "process"),

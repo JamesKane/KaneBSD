@@ -207,6 +207,15 @@ So the file's method table has a `control` that L6 supplies when it registers th
 
 `kern.signosys`, which turns the signal off, is honoured.
 
+### The file system's calls
+
+A decoder for each is in `contract/syscall/decode/` (`PathWords`, `StatusWords`, `DescriptorWords`), and what it does in `calls/` (`Paths`, `Status`, `Descriptors`, `Control`, `Capabilities`). `calls/Support.swift` is what they share: the path's copy, the start of its walk, and the capability rights of each. Not built, and why:
+
+- **`poll`, `ppoll`, `select`, `pselect`**: a thread waits on one wait list, and these wait on many. It needs a design: what a file registers a waiter with (stock's `selinfo`), and who takes the registrations back.
+- **POSIX record locks** (`fcntl`'s `F_SETLK` and its sisters): `EINVAL` and a log line.
+- **`O_PATH`, `O_NAMEDATTR`**: `EINVAL`. **`F_KINFO`**, the owners of `SIGIO`, `renameat2`'s exchange, block devices and whiteouts in `mknodat`: refused.
+- **`mount`, `nmount`, `unmount`, `__realpathat`, `posix_fadvise`, `posix_fallocate`**: `init` does not need them for a shell, since the kernel mounts `devfs` itself.
+
 ## Waiting, signals and restarts
 
 `threads` gets a wait that something else than its condition can end:

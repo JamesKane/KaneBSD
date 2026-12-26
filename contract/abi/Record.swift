@@ -47,3 +47,20 @@ public struct Record<T: BitwiseCopyable>: ~Copyable {
         }
     }
 }
+
+/// `T` built in `words`, which are cleared first, and lent as its bytes: for who has no
+/// memory of its own that it may lend as above.
+public func withRecord<let count: Int, T: BitwiseCopyable, E: Error>(
+    _: T.Type, in words: inout InlineArray<count, UInt64>, fill: (inout T) -> Void,
+    lend: (RawSpan) throws(E) -> Void
+) throws(E) {
+    // Sound: `words` is alive and used by nothing else for as long as the closure runs.
+    let isBuilt = withUnsafeMutableBytes(of: &words) { memory in
+        // Sound: as above, and the record ends inside the closure.
+        guard var record = unsafe Record<T>(in: ZeroedBuffer(clearing: memory)) else { return false }
+        record.fill(fill)
+        return true
+    }
+    precondition(isBuilt, "a structure does not fit its words")
+    try lend(words.span.bytes.extracting(0..<MemoryLayout<T>.size))
+}

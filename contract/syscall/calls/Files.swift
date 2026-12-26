@@ -43,21 +43,21 @@ extension Dup2: SystemCall {
 }
 
 /// The file of a descriptor for `read` or `write`, which the caller ends.
-private func lookUp(
+func lookUp(
     _ file: Descriptor, _ needed: CapabilityRights, _ caller: borrowing Caller, _ context: inout Sleepable
 ) throws(Failure) -> Use<File> {
     try or { () throws(Errno) in try caller.file.files.object.file(file, needed, &context) }
 }
 
 /// `read` and `readv`, once the buffers are known. `file` is ended here.
-@inline(never) private func read(
-    _ file: consuming Use<File>, into buffers: borrowing Buffers, _ caller: borrowing Caller,
+@inline(never) func read(
+    _ file: consuming Use<File>, into buffers: borrowing Buffers, at position: Int64? = nil, _ caller: borrowing Caller,
     _ context: inout Sleepable
 ) throws(Failure) -> Reply {
     var moved = 0
     var failure: Failure? = nil
     do throws(Failure) {
-        moved = try file.read(into: buffers, of: caller.space.object, &context)
+        moved = try file.read(into: buffers, of: caller.space.object, at: position, &context)
     } catch {
         failure = error
     }
@@ -67,14 +67,14 @@ private func lookUp(
 }
 
 /// `write` and `writev`.
-@inline(never) private func write(
-    _ file: consuming Use<File>, from buffers: borrowing Buffers, _ caller: borrowing Caller,
+@inline(never) func write(
+    _ file: consuming Use<File>, from buffers: borrowing Buffers, at position: Int64? = nil, _ caller: borrowing Caller,
     _ context: inout Sleepable
 ) throws(Failure) -> Reply {
     var moved = 0
     var failure: WriteFailure? = nil
     do throws(WriteFailure) {
-        moved = try file.write(from: buffers, of: caller.space.object, caller.file, &context)
+        moved = try file.write(from: buffers, of: caller.space.object, at: position, caller.file, &context)
     } catch {
         failure = error
     }
@@ -90,7 +90,7 @@ private func lookUp(
 }
 
 /// One range of a program as the file layer takes it.
-private func buffers(_ start: UInt, _ count: Int) throws(Failure) -> Buffers {
+func buffers(_ start: UInt, _ count: Int) throws(Failure) -> Buffers {
     try or { () throws(Errno) in try Buffers(programRange(start, count)) }
 }
 
@@ -114,7 +114,7 @@ extension Write: SystemCall {
 
 /// Stock's `copyinuio`: the whole array is read, and its lengths are looked at after. So an
 /// entry that cannot be read is `EFAULT`, also after one that is too long.
-@inline(never) private func buffers(
+@inline(never) func buffers(
     _ list: VectorList, _ caller: borrowing Caller, _ context: inout Sleepable
 ) throws(Failure) -> Buffers {
     try or { () throws(Errno) in

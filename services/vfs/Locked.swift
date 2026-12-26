@@ -80,6 +80,13 @@ extension Held where Object == Vnode, Kind == UnknownContent {
         return try functions(dead: .EBADF).readDirectory(self, &entries, &cookie, &context)
     }
 
+    /// The layer's own look, for which nobody is asked: the name of a directory in the one
+    /// above it, as `__getcwd` needs.
+    borrowing func lookupUnasked(_ name: Name, _ context: inout Sleepable) throws(Refusal) -> UInt64 {
+        var name = name, nothing: Void = ()
+        return try functions(dead: .ENOENT).lookup(self, &name, &nothing, &context)
+    }
+
     /// Of an open file, as above.
     public borrowing func read(at: UInt64, _ data: inout DataMover, _ context: inout Sleepable) throws(Refusal) {
         var at = at
@@ -179,6 +186,16 @@ extension Held where Object == Vnode, Kind == UnknownContent {
     ) throws(Refusal) {
         check(token, .none)
         var change = change, nothing: Void = ()
+        try functions(dead: .EBADF).setStatus(&self, &change, &nothing, &context)
+    }
+
+    /// What a write by who may not keep them does to the set-ID bits. No permission is asked:
+    /// it only takes away.
+    mutating func clearSetIds(_ context: inout Sleepable) throws(Refusal) {
+        let mode = try status(&context).mode
+        if mode & 0o6000 == 0 { return }
+        var change = StatusChange(), nothing: Void = ()
+        change.mode = mode & ~0o6000
         try functions(dead: .EBADF).setStatus(&self, &change, &nothing, &context)
     }
 

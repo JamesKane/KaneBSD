@@ -14,30 +14,6 @@ public enum NodeType: Equatable, Sendable {
     case characterDevice(UInt64)
 }
 
-/// What `linkat` says about its source.
-public struct LinkOptions: BitFlags {
-    public let rawValue: UInt32
-    public init(rawValue: UInt32) { self.rawValue = rawValue }
-    /// `AT_SYMLINK_FOLLOW`
-    public static var followSource: LinkOptions { LinkOptions(rawValue: 1) }
-    /// `AT_EMPTY_PATH`: an empty source path is the source's descriptor.
-    public static var emptyPath: LinkOptions { LinkOptions(rawValue: 2) }
-    /// `AT_RESOLVE_BENEATH`, for both paths.
-    public static var beneath: LinkOptions { LinkOptions(rawValue: 4) }
-}
-
-/// What `open` with `O_CREAT` says.
-public struct CreateOptions: BitFlags {
-    public let rawValue: UInt32
-    public init(rawValue: UInt32) { self.rawValue = rawValue }
-    /// `O_EXCL`
-    public static var exclusive: CreateOptions { CreateOptions(rawValue: 1) }
-    /// `O_NOFOLLOW`: `EMLINK` for a link that is there.
-    public static var noFollow: CreateOptions { CreateOptions(rawValue: 2) }
-    /// `O_RESOLVE_BENEATH`
-    public static var beneath: CreateOptions { CreateOptions(rawValue: 4) }
-}
-
 /// The file that `open` with `O_CREAT` came to. Opening it, with the checks of permission
 /// that belong to that, is the caller's.
 public struct Opened: ~Copyable {
@@ -247,8 +223,14 @@ private func linkName(
 
 private func removeEntry(
     _ kind: RemoveKind, from descriptor: borrowing Use<Vnode>?, _ path: RawSpan, _ options: WalkOptions,
-    _ caller: borrowing FileCaller, _ context: inout Sleepable
+    expecting: borrowing Use<Vnode>?, _ caller: borrowing FileCaller, _ context: inout Sleepable
 ) throws(Failure) {
+    // The number and the mount of the file that the name must still be of.
+    var expected: (id: UInt64, mount: UInt)? = nil
+    switch expecting {
+    case .some(let file): expected = (file.object.id, file.object.mount.address)
+    case .none: break
+    }
     try retrying(&context) { (context) throws(Refusal) in
         try withWalk(descriptor, path, options, caller, .remove, &context) { (walker, walked, context) throws(Refusal) in
             switch consume walked {
@@ -259,7 +241,12 @@ private func removeEntry(
                 var failure: Refusal? = nil
                 do throws(Refusal) {
                     try directory.object.mount.object.changing(&context) { (context) throws(Refusal) in
-                        try walker.tree.removeName(kind, from: directory, &places, &file, &context)
+                        var wanted: UInt64? = nil
+                        if let expected {
+                            // No number of another mount's is meant.
+                            wanted = expected.mount == directory.object.mount.address ? expected.id : .max
+                        }
+                        try walker.tree.removeName(kind, from: directory, expecting: wanted, &places, &file, &context)
                     }
                 } catch {
                     failure = error
@@ -278,13 +265,14 @@ private func removeEntry(
     }
 }
 
-/// `unlink`.
+/// `unlink`. With `expecting`, stock's `funlinkat`: `EDEADLK` unless the name is still that
+/// file's.
 public func unlink(
     from descriptor: borrowing Use<Vnode>?, _ path: RawSpan, _ options: WalkOptions = .none,
-    _ caller: borrowing FileCaller, _ context: inout Sleepable
+    expecting: borrowing Use<Vnode>? = nil, _ caller: borrowing FileCaller, _ context: inout Sleepable
 ) throws(Failure) {
     do throws(Failure) {
-        try removeEntry(.file, from: descriptor, path, options, caller, &context)
+        try removeEntry(.file, from: descriptor, path, options, expecting: expecting, caller, &context)
     } catch {
         // `.` and `..` are `EPERM` here, as on stock.
         if error == .errno(.EINVAL) && endsInDot(path) { throw .errno(.EPERM) }
@@ -301,12 +289,12 @@ private func endsInDot(_ path: RawSpan) -> Bool {
     return count >= 1 && count <= 2 && path.byte(start) == 0x2e && path.byte(end - 1) == 0x2e
 }
 
-/// `rmdir`.
+/// `rmdir`, with `expecting` as above.
 public func removeDirectory(
     from descriptor: borrowing Use<Vnode>?, _ path: RawSpan, _ options: WalkOptions = .none,
-    _ caller: borrowing FileCaller, _ context: inout Sleepable
+    expecting: borrowing Use<Vnode>? = nil, _ caller: borrowing FileCaller, _ context: inout Sleepable
 ) throws(Failure) {
-    try removeEntry(.directory, from: descriptor, path, options, caller, &context)
+    try removeEntry(.directory, from: descriptor, path, options, expecting: expecting, caller, &context)
 }
 
 /// `open` with `O_CREAT`: the file that the path names, made if it is not there. What is

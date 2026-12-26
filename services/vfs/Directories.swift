@@ -76,6 +76,24 @@ public struct Directories: ~Copyable, Used {
         old?.end(&context)
     }
 
+    /// `chroot`: as above. The first one is also where `..` stops, as stock's `pwd_jdir`.
+    public borrowing func setRoot(_ new: consuming Use<Vnode>, _ context: inout Sleepable) {
+        var jail: Use<Vnode>? = new.share()
+        var new: Use<Vnode>? = new
+        var spare: Use<Vnode>? = nil
+        let old = state.withLock(&context) { state, _ -> Use<Vnode>? in
+            var isJailed = false
+            switch state.jailRoot {
+            case .some: isJailed = true
+            case .none: break
+            }
+            if isJailed { spare = jail.take() } else { state.jailRoot = jail.take() }
+            return exchange(&state.root, with: new.take())
+        }
+        old?.end(&context)
+        spare.take()?.end(&context)
+    }
+
     /// `umask`. Returns the old one.
     public borrowing func setCreationMask(_ mask: UInt16, _ context: inout Sleepable) -> UInt16 {
         state.withLock(&context) { state, _ in exchange(&state.creationMask, with: mask & 0o7777) }

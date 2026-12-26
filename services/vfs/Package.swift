@@ -13,7 +13,7 @@ let package = Package(
             .product(name: "KernelFoundation", package: "foundation"), .product(name: "Core", package: "core"),
         ], path: ".", sources: ["Gates.swift", "Life.swift", "Name.swift", "Path.swift", "Refusal.swift", "Tree.swift",
                           "TreeRename.swift", "DescriptorSlots.swift", "Ranges.swift", "PipeSteps.swift",
-                          "PipeRing.swift"],
+                          "PipeRing.swift", "Options.swift"],
                 // As for `Core`: a model's thread can stop anywhere in this code.
                 swiftSettings: [
                     .enableExperimentalFeature("Lifetimes"), .strictMemorySafety(),

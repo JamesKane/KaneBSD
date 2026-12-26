@@ -8,32 +8,12 @@ import Security
 // look-up or a change of slots and never over an end of a file: the slot is taken out, and the
 // file ended with nothing held.
 
-/// What `fcntl`'s `F_GETFD` tells, with the bits of stock's `FD_CLOEXEC` and `FD_CLOFORK`.
-public struct DescriptorFlags: BitFlags {
-    public let rawValue: UInt32
-    public init(rawValue: UInt32) { self.rawValue = rawValue }
-    public static var closeOnExec: DescriptorFlags { DescriptorFlags(rawValue: 1) }
-    public static var closeOnFork: DescriptorFlags { DescriptorFlags(rawValue: 4) }
-}
-
-/// Which of the `fcntl` commands that need `CAP_FCNTL` a descriptor allows: the bit of each is
-/// that of its number.
-public struct FcntlRights: BitFlags {
-    public let rawValue: UInt32
-    public init(rawValue: UInt32) { self.rawValue = rawValue }
-    public static var getStatus: FcntlRights { FcntlRights(rawValue: 1 << 3) }
-    public static var setStatus: FcntlRights { FcntlRights(rawValue: 1 << 4) }
-    public static var getOwner: FcntlRights { FcntlRights(rawValue: 1 << 5) }
-    public static var setOwner: FcntlRights { FcntlRights(rawValue: 1 << 6) }
-    public static var all: FcntlRights { .getStatus | .setStatus | .getOwner | .setOwner }
-}
-
 /// The codes that `cap_ioctls_limit` left. It never changes: a new limit is another list.
 struct IoctlList: Counted, ~Copyable {
     let references = RefCount()
-    let codes: Table<UInt32>
+    let codes: Table<UInt64>
 
-    borrowing func contains(_ code: UInt32) -> Bool {
+    borrowing func contains(_ code: UInt64) -> Bool {
         for index in 0..<codes.count where codes[index] == code { return true }
         return false
     }
@@ -51,7 +31,7 @@ enum IoctlLimit: ~Copyable {
         }
     }
 
-    borrowing func allows(_ code: UInt32) -> Bool {
+    borrowing func allows(_ code: UInt64) -> Bool {
         switch self {
         case .all: return true
         case .none: return false
@@ -69,7 +49,36 @@ struct Slot: ~Copyable {
 
     /// For `dup` and `fork`: the same file, rights and limits.
     borrowing func copy(_ flags: DescriptorFlags) -> Slot {
-        Slot(file: file.share(), flags: flags, rights: rights, ioctls: ioctls.share(), fcntls: fcntls)
+        Slot(file: file.share(), flags: flags | (self.flags & .resolveBeneath), rights: rights, ioctls: ioctls.share(),
+             fcntls: fcntls)
+    }
+}
+
+/// What `place` gives. The file is for the caller to end.
+public struct StartingPlace: ~Copyable {
+    public var file: Use<File>?
+    public let flags: DescriptorFlags
+    public var allowances: Allowances?
+    init(file: consuming Use<File>, flags: DescriptorFlags, allowances: consuming Allowances) {
+        self.file = consume file
+        self.flags = flags
+        self.allowances = consume allowances
+    }
+}
+
+/// What a descriptor allows.
+public struct Allowances: ~Copyable {
+    public let rights: CapabilityRights
+    let ioctls: IoctlLimit
+    let fcntls: FcntlRights
+    /// Stock's: a lookup beneath a descriptor that allows less than everything stays beneath.
+    public var isLimited: Bool {
+        if rights != .all || fcntls != .all { return true }
+        switch ioctls {
+        case .all: return false
+        case .none: return true
+        case .list: return true
+        }
     }
 }
 
@@ -112,7 +121,7 @@ public struct DescriptorTable: ~Copyable, Used {
     ) throws(Errno) -> Use<File> {
         try withSlot(descriptor, &context) { (slot) throws(Errno) -> Use<File> in
             try slot.rights.require(.CAP_IOCTL)
-            if !slot.ioctls.allows(code.rawValue) { throw .ENOTCAPABLE }
+            if !slot.ioctls.allows(UInt64(code.rawValue)) { throw .ENOTCAPABLE }
             if !slot.file.object.mode.contains(.read) && !slot.file.object.mode.contains(.write) { throw .EBADF }
             return slot.file.share()
         }
@@ -177,6 +186,82 @@ public struct DescriptorTable: ~Copyable, Used {
         var room: Table<Slot?>? = try SlotTable<Slot>.room(capacity)
         let old: Table<Slot?> = slots.withLock(&context) { slots, _ in slots.table.adopt(room.take()!) }
         _ = consume old
+    }
+
+    // MARK: Opening by way of a descriptor
+
+    /// The file of a descriptor with what the descriptor allows, for a walk that starts there:
+    /// a file opened beneath it gets the same. **All of it is from one look.** Between two,
+    /// another thread could put a descriptor that allows more under the same number, and what
+    /// is opened beneath the first would get the rights of the second.
+    public borrowing func place(
+        _ descriptor: Descriptor, _ needed: CapabilityRights, _ context: inout Sleepable
+    ) throws(Errno) -> StartingPlace {
+        try withSlot(descriptor, &context) { (slot) throws(Errno) -> StartingPlace in
+            try slot.rights.require(needed)
+            return StartingPlace(
+                file: slot.file.share(), flags: slot.flags,
+                allowances: Allowances(rights: slot.rights, ioctls: slot.ioctls.share(), fcntls: slot.fcntls))
+        }
+    }
+
+    /// `enter`, with what another descriptor allowed.
+    public borrowing func enter(
+        _ file: consuming Use<File>, _ flags: DescriptorFlags, as allowed: consuming Allowances, limit: Int,
+        _ context: inout Sleepable
+    ) throws(Errno) -> Descriptor {
+        var entry: Slot? = Slot(file: file, flags: flags, rights: allowed.rights, ioctls: allowed.ioctls.share(),
+                                fcntls: allowed.fcntls)
+        do throws(Errno) {
+            return try putLowest(&entry, from: 0, limit: limit, &context)
+        } catch {
+            if let slot = entry.take() { Self.end(slot, &context) }
+            throw error
+        }
+    }
+
+    /// `open` of `/dev/fd/N` (stock's `dupfdopen`): a copy of N, if what it is opened for
+    /// covers `wanted`. `EBADF`, `EACCES`, `EMFILE`, `ENOMEM`.
+    public borrowing func duplicate(
+        forOpen descriptor: Descriptor, _ wanted: OpenMode, _ flags: DescriptorFlags, limit: Int,
+        _ context: inout Sleepable
+    ) throws(Errno) -> Descriptor {
+        var entry: Slot? = try withSlot(descriptor, &context) { (slot) throws(Errno) -> Slot in
+            let asked = wanted & (.read | .write)
+            if !slot.file.object.mode.contains(asked) { throw .EACCES }
+            return slot.copy(flags)
+        }
+        do throws(Errno) {
+            return try putLowest(&entry, from: 0, limit: limit, &context)
+        } catch {
+            if let slot = entry.take() { Self.end(slot, &context) }
+            throw error
+        }
+    }
+
+    /// Whether any descriptor is a directory, which `chroot` refuses.
+    public borrowing func holdsDirectory(_ context: inout Sleepable) -> Bool {
+        var next = 0
+        while true {
+            var found: Use<File>? = nil
+            var from = next
+            slots.withLock(&context) { slots, _ in
+                guard let index = slots.table.nextTaken(from: from) else { return }
+                from = index + 1
+                slots.table.with(index) { slot in found = slot.file.share() }
+            }
+            next = from
+            guard let file = found.take() else { return false }
+            var vnode: Use<Vnode>? = file.vnodeUse()
+            var isDirectory = false
+            switch vnode {
+            case .some(let vnode): isDirectory = vnode.object.kind == .directory
+            case .none: break
+            }
+            vnode.take()?.end(&context)
+            file.end(&context)
+            if isDirectory { return true }
+        }
     }
 
     // MARK: dup
@@ -359,7 +444,9 @@ public struct DescriptorTable: ~Copyable, Used {
     public borrowing func setFlags(
         _ descriptor: Descriptor, _ flags: DescriptorFlags, _ context: inout Sleepable
     ) throws(Errno) {
-        try changeSlot(descriptor, &context) { (slot) throws(Errno) in slot.flags = flags }
+        try changeSlot(descriptor, &context) { (slot) throws(Errno) in
+            slot.flags = flags | (slot.flags & .resolveBeneath)
+        }
     }
 
     /// `cap_rights_get`
@@ -387,12 +474,12 @@ public struct DescriptorTable: ~Copyable, Used {
     /// `cap_ioctls_limit`: only codes that are allowed already. `EINVAL` for more than 256,
     /// `ENOTCAPABLE`, `ENOMEM`.
     public borrowing func limitIoctls(
-        _ descriptor: Descriptor, _ codes: Span<UInt32>, _ context: inout Sleepable
+        _ descriptor: Descriptor, _ codes: Span<UInt64>, _ context: inout Sleepable
     ) throws(Errno) {
         if codes.count > mostIoctls { throw .EINVAL }
         var new = IoctlLimit.none
         if codes.count != 0 {
-            var table: Table<UInt32> = try Table(capacity: codes.count)
+            var table: Table<UInt64> = try Table(capacity: codes.count)
             for index in 0..<codes.count { try table.append(codes[index]) }
             guard let list = Ref(IoctlList(codes: table)) else { throw .ENOMEM }
             new = .list(list)
@@ -416,7 +503,7 @@ public struct DescriptorTable: ~Copyable, Used {
     /// `cap_ioctls_get`: fills `into` with as many as it takes, and returns how many there
     /// are. Nil: all are allowed.
     public borrowing func ioctls(
-        _ descriptor: Descriptor, _ into: inout MutableSpan<UInt32>, _ context: inout Sleepable
+        _ descriptor: Descriptor, _ into: inout MutableSpan<UInt64>, _ context: inout Sleepable
     ) throws(Errno) -> Int? {
         try withSlot(descriptor, &context) { (slot) throws(Errno) -> Int? in
             switch slot.ioctls {

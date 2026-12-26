@@ -185,7 +185,11 @@ start(const uint64_t *words)
 		test_identity();
 		test_files();
 		test_missing();
+		test_paths();
+		test_status();
+		test_handles();
 		test_capability_mode();
+		test_files_in_capability_mode();
 		test_endings();
 	}
 	for (;;)

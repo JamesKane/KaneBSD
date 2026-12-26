@@ -60,9 +60,10 @@ public struct Directory: ~Copyable {
     public var count: Int { entries.count }
 
     /// Stock's: FNV-1 of 32 bits, started with the length added (`tmpfs_dirent_hash`), and
-    /// 30 bits of it.
+    /// 30 bits of it. Its start, `FNV1_32_INIT`, is not the one that the hash is published
+    /// with.
     public static func hash(_ name: RawSpan) -> UInt32 {
-        var hash: UInt32 = 0x811c_9dc5 &+ UInt32(truncatingIfNeeded: name.byteCount)
+        var hash: UInt32 = 33_554_467 &+ UInt32(truncatingIfNeeded: name.byteCount)
         for index in 0..<name.byteCount {
             hash = hash &* 0x0100_0193
             hash ^= UInt32(name.load(fromByteOffset: index, as: UInt8.self))

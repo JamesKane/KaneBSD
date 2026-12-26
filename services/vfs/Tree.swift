@@ -150,7 +150,8 @@ extension TreeWorld where Self: ~Copyable {
     /// the file, which is under it. The file's use goes into `kept`, for the caller to end
     /// outside the write section: its `lastUse` is then done at once.
     borrowing func removeName(
-        _ kind: RemoveKind, from directory: borrowing Node, _ places: inout Places, _ kept: inout Node?,
+        _ kind: RemoveKind, from directory: borrowing Node, expecting: UInt64? = nil, _ places: inout Places,
+        _ kept: inout Node?,
         _ context: inout Sleepable
     ) throws(Refusal) {
         try withExclusive(directory, &context) { (locked, context) throws(Refusal) in
@@ -161,6 +162,7 @@ extension TreeWorld where Self: ~Copyable {
             case .some(let node):
                 try withExclusive(node, &context) { (file, context) throws(Refusal) in
                     try mayRemove(kind, locked, file, &context)
+                    if let expecting, expecting != id { throw .errno(.EDEADLK) }
                     try remove(kind, &locked, &file, &places, &context)
                 }
             case .none: break

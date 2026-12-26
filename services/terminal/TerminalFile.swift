@@ -24,7 +24,7 @@ struct TerminalFile: FileBody, ~Copyable {
     var deviceNumber: UInt64 { tty.object.number }
     borrowing func vnodeUse() -> Use<Vnode>? { vnode.share() }
 
-    private var isDead: Bool { tty.object.revocations != revocations }
+    fileprivate var isDead: Bool { tty.object.revocations != revocations }
 
     borrowing func read(_ data: inout DataMover, _ transfer: inout Transfer, _ context: inout Sleepable) throws(Failure) {
         // Stock's dead terminal reads as at its end.
@@ -122,7 +122,9 @@ struct TerminalFile: FileBody, ~Copyable {
 
 /// The terminal that `file` is open on, for who decodes its `ioctl`s.
 public func terminal(of file: borrowing Use<File>, _ context: inout Sleepable) -> Ref<Tty>? {
-    terminal(numbered: file.object.deviceNumber, &context)
+    // Stock's revoked file is no terminal any more. Only a `TerminalFile` has a number.
+    if file.object.deviceNumber == 0 || file[bodyAs: TerminalFile.self].isDead { return nil }
+    return terminal(numbered: file.object.deviceNumber, &context)
 }
 
 /// Opens the terminal `number` on the node `vnode`, whose use becomes the file's.
@@ -173,7 +175,7 @@ private func openControlling(
 }
 
 private func terminalNode(_ number: UInt64) -> DevfsKind {
-    .device(DeviceOpener(number: number) { (number, vnode, mode, caller, context) throws(Failure) in
+    .device(DeviceOpener(number: number, isTerminal: true) { (number, vnode, mode, caller, context) throws(Failure) in
         try openTerminal(number, vnode, mode, caller, &context)
     })
 }

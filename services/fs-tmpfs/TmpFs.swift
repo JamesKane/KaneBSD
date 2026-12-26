@@ -106,6 +106,14 @@ enum TmpFs: FileSystem {
         case .fileSizeBits: return 64
         case .minimumHole: return Int64(pageBytes)
         case .timestampResolution: return 1
+        case .chownRestricted, .noTruncation, .synchronisedWrites, .hiddenAndSystemFlags, .noCache: return 1
+        case .macLabels: return 0
+        // Stock's `PIPE_BUF`.
+        case .pipeBuffer:
+            let kind = file.node.file.object.kind
+            if kind != .directory && kind != .fifo { throw .errno(.EINVAL) }
+            return 512
+        case .lineLength, .inputLength, .disabledCharacter: throw .errno(.EINVAL)
         }
     }
 

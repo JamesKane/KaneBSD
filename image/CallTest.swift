@@ -2,6 +2,7 @@
 import Arch
 import CFoundation
 import Core
+import DevFs
 import Elf
 import KernelFoundation
 import KernelLinked
@@ -156,26 +157,12 @@ private func literal(_ text: StaticString) -> RawSpan {
         AddressSpace.enter(space)
         var at = 0, line = 0
         var isSame = true
-        let file = try openFile(from: nil, literal("/out"), .read, .none, creationMode: 0, files, &context)
-        while isSame {
-            let buffers = try or { () throws(Errno) in try Buffers(UserRange(UInt(scratch), count: 256)) }
-            let count = try file.read(into: buffers, of: space.object, &context)
-            if count == 0 { break }
-            let chunk = try or { () throws(Errno) in
-                try space.object.read(InlineArray<32, UInt64>.self, UserInput(truncatingIfNeeded: UInt(scratch)), &context)
-            }
-            for index in 0..<count {
-                let got = UInt8(truncatingIfNeeded: chunk[index / 8] >> (8 * (index % 8)))
-                if at >= wanted.byteCount || wanted.load(fromByteOffset: at, as: UInt8.self) != got {
-                    isSame = false
-                    break
-                }
-                at += 1
-                if got == 10 { line = at }
-            }
+        let paged = theRun.value.mode.load(ordering: .relaxed) == Mode.calls.rawValue
+        for page in 0..<(paged ? 4 : 1) where isSame {
+            let name: StaticString = page == 0 ? "/out" : page == 1 ? "/out.2" : page == 2 ? "/out.3" : "/out.4"
+            try compare(name, with: wanted, &at, &line, &isSame, files, space, &context)
         }
         leaveProgramMemory()
-        file.end(&context)
         space.end(&context)
         files.end(&context)
         // What is left is the last line.
@@ -193,6 +180,39 @@ private func literal(_ text: StaticString) -> RawSpan {
         log("  calls: what the program wrote cannot be read")
     }
     return false
+}
+
+/// Compares the file `name` with what comes next in `wanted`, through the scratch page of
+/// `space`, which the running thread has for now.
+@inline(never) private func compare(
+    _ name: StaticString, with wanted: RawSpan, _ at: inout Int, _ line: inout Int, _ isSame: inout Bool,
+    _ files: borrowing FileCaller, _ space: borrowing Use<AddressSpace>, _ context: inout Sleepable
+) throws(Failure) {
+    let file = try openFile(from: nil, literal(name), .read, .none, creationMode: 0, files, &context)
+    var failure: Failure? = nil
+    do throws(Failure) {
+        while isSame {
+            let buffers = try or { () throws(Errno) in try Buffers(UserRange(UInt(scratch), count: 256)) }
+            let count = try file.read(into: buffers, of: space.object, &context)
+            if count == 0 { break }
+            let chunk = try or { () throws(Errno) in
+                try space.object.read(InlineArray<32, UInt64>.self, UserInput(truncatingIfNeeded: UInt(scratch)), &context)
+            }
+            for index in 0..<count {
+                let got = UInt8(truncatingIfNeeded: chunk[index / 8] >> (8 * (index % 8)))
+                if at >= wanted.byteCount || wanted.load(fromByteOffset: at, as: UInt8.self) != got {
+                    isSame = false
+                    break
+                }
+                at += 1
+                if got == 10 { line = at }
+            }
+        }
+    } catch {
+        failure = error
+    }
+    file.end(&context)
+    if let failure { throw failure }
 }
 
 @inline(never) private func report(_ wanted: RawSpan, _ start: Int) {
@@ -531,15 +551,41 @@ private func interrupt(_ process: borrowing Ref<Process>, _ context: inout Sleep
     return isRight
 }
 
+/// Makes `/dev` in the tests' root and mounts `devfs` there, as stock's has it.
+@inline(never) private func mountDeviceNodes(
+    _ processes: borrowing TestProcesses, _ context: inout Sleepable
+) throws(Errno) -> Ref<Mount> {
+    let files = try newDescriptorTable()
+    let caller = try rootCaller(processes.top, files)
+    var mount: Ref<Mount>? = nil
+    var failure: Errno? = nil
+    do throws(Failure) {
+        let directory = try createDirectory(from: nil, literal("/dev"), mode: 0o755, caller, &context)
+        do throws(Errno) {
+            mount = try mountDevfs(on: directory, number: 96, &context)
+        } catch {
+            failure = error
+        }
+    } catch {
+        if case .errno(let errno) = error { failure = errno }
+    }
+    caller.end(&context)
+    guard let mount else { throw failure ?? .EINTR }
+    return mount
+}
+
 func testCalls(_ context: inout Sleepable) {
     do throws(Errno) {
         let processes = try TestProcesses(mountNumber: 95, &context)
+        let devices = try mountDeviceNodes(processes, &context)
         let calls = try runProgram(.calls, processes, &context)
         log("  test calls as on stock: \(calls ? "passed" : "FAILED")")
         let waits = try runProgram(.waits, processes, &context)
         log("  test calls that a signal ends: \(waits ? "passed" : "FAILED")")
         let beside = try runProgram(.beside, processes, &context)
         log("  test calls beside a second thread: \(beside ? "passed" : "FAILED")")
+        finishDropped(&context)
+        try removeMount(devices, isForced: true, &context)
         processes.end(&context)
     } catch {
         log("  test calls: FAILED, errno \(error.rawValue)")

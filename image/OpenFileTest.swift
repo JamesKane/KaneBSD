@@ -330,18 +330,18 @@ private func newTable() throws(Errno) -> Use<DescriptorTable> {
 ) throws(Errno) {
     let limit = descriptorLimit
     let first = Descriptor(0), high = Descriptor(10)
-    var codes = InlineArray<2, UInt32>(repeating: 7)
+    var codes = InlineArray<2, UInt64>(repeating: 7)
     codes[1] = 9
     try table.object.limitIoctls(high, codes.span, &context)
     try table.object.file(high, control: ControlCode(9), &context).end(&context)
     expectRefused(.ENOTCAPABLE, "an ioctl that is not listed") { () throws(Errno) in
         try table.object.file(high, control: ControlCode(8), &context).end(&context)
     }
-    let more = InlineArray<1, UInt32>(repeating: 8)
+    let more = InlineArray<1, UInt64>(repeating: 8)
     expectRefused(.ENOTCAPABLE, "another ioctl") { () throws(Errno) in
         try table.object.limitIoctls(high, more.span, &context)
     }
-    var listed = InlineArray<4, UInt32>(repeating: 0)
+    var listed = InlineArray<4, UInt64>(repeating: 0)
     var into = listed.mutableSpan
     expect(try table.object.ioctls(high, &into, &context) == 2, "two ioctls")
     expect(try table.object.ioctls(first, &into, &context) == nil, "all ioctls")

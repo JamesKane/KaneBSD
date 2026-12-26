@@ -2,9 +2,10 @@
 # SPDX-License-Identifier: BSD-2-Clause
 """Lists what macOS applications import from outside of their own bundles.
 
-    python3 -I scan.py ARCH NAME=PATH... > imports-ARCH.tsv
+    python3 -I scan.py ARCH [--skip=FILE]... NAME=PATH... > imports-ARCH.tsv
 
-Runs on a Mac with Xcode's tools. It only reads the applications. One line for each
+Runs on a Mac with Xcode's tools. It only reads the applications.
+`--skip` leaves out a file or a folder by its name, such as an updater. One line for each
 library and symbol, and one column for each application: `x` is an import, `w` is a weak
 one, `-` is none. A summary goes to the standard error. It counts each symbol once, also
 when two applications take it from different libraries.
@@ -22,10 +23,13 @@ def run(*command):
     return subprocess.run(command, capture_output=True, text=True, errors="replace").stdout
 
 
-def programs(root):
+def programs(root, skip):
     """Every Mach-O file below `root`, with its architectures."""
-    for directory, _, names in os.walk(root):
+    for directory, folders, names in os.walk(root):
+        folders[:] = [name for name in folders if name not in skip]
         for name in names:
+            if name in skip:
+                continue
             path = os.path.join(directory, name)
             if os.path.islink(path):
                 continue
@@ -38,21 +42,25 @@ def programs(root):
                 yield path, archs
 
 
-def imports(root, arch):
+def imports(root, arch, skip):
     """The imports of a bundle, as {(library, symbol): is_weak}, and its count of files."""
-    files = list(programs(root))
+    files = list(programs(root, skip))
     own = {os.path.basename(path) for path, _ in files}
     own |= {name.removesuffix(".dylib") for name in own}
-    found, count = {}, 0
+    # A versioned name is cut short in a list of imports: `libvips-cpp.8.17` is `libvips-cpp.8.17.3.dylib`.
+    ours = lambda library: library in own or "." in library and any(name.startswith(library + ".") for name in own)
+    found, count, exported = {}, 0, set()
     for path, archs in files:
         if arch not in archs:
             continue
         count += 1
         for line in run("nm", "-arch", arch, "-m", "-u", path).splitlines():
-            if (match := IMPORT.match(line)) and match[3] not in own:
+            if (match := IMPORT.match(line)) and not (match[3] and ours(os.path.basename(match[3]))):
                 key = (match[3] or "?", match[2])
                 found[key] = found.get(key, True) and bool(match[1])
-    return found, count
+        exported.update(run("nm", "-arch", arch, "-g", "-U", "-j", path).split())
+    # A plug-in may take a symbol from whoever has it (`?`), and that is mostly its own program.
+    return {key: weak for key, weak in found.items() if key[0] != "?" or key[1] not in exported}, count
 
 
 def symbols(found):
@@ -61,10 +69,13 @@ def symbols(found):
 
 def main():
     arch, *pairs = sys.argv[1:]
+    skip = {pair.removeprefix("--skip=") for pair in pairs if pair.startswith("--skip=")}
     apps = {}
     for pair in pairs:
+        if pair.startswith("--skip="):
+            continue
         name, _, path = pair.partition("=")
-        apps[name], count = imports(path, arch)
+        apps[name], count = imports(path, arch, skip)
         print(f"{name}: {count} files, {len(symbols(apps[name]))} symbols", file=sys.stderr)
         if not count:
             del apps[name]

@@ -65,7 +65,7 @@ Rules, beside those of the [architecture](../architecture.md):
 | **Threads** | Threads, lending of priorities | See [Threads](#threads) |
 | **Files** | The vnode layer | Lookup that ignores case, chosen for each mount; `getattrlist` and its sisters; clones; extended attributes under Darwin's names |
 | **Events** | `kqueue`, from M4 | `EVFILT_MACHPORT`, `EVFILT_WORKLOOP` and the calls `kevent64` and `kevent_qos` |
-| **Security** | `authorize`, with places for policies | Answers about code signatures (`csops`). Whether signatures are enforced is open. arm64 programs are always signed, at least by the linker |
+| **Security** | `authorize`, with places for policies | Answers about code signatures (`csops`). Whether signatures are enforced is open. **A sandbox that a process puts on itself, by rules in Apple's language**: [browsers will not be safe without it](../research/darwin-app-survey.md#what-it-asks-of-the-kernel). arm64 programs are always signed, at least by the linker |
 | **Devices** | The machine graph | IOKit's registry as one more projection of it, as `devinfo` is. Clients for each driver only where an application needs one |
 
 ### Memory
@@ -95,7 +95,7 @@ Rules, beside those of the [architecture](../architecture.md):
 ### Threads
 
 - **Thread-local storage.** On x86-64 it is found through `gs`, which each thread has already. On arm64 it is found through `TPIDRRO_EL0`, which `arch/include/user.h` sets to zero. That becomes a word of each thread.
-- **`ulock` and `psynch`**: the waits below locks and condition variables. If `libpthread` is ours, they may be built on `umtx`'s queues, and need not be Darwin's calls.
+- **`ulock` and `psynch`**: the waits below locks and condition variables. If `libpthread` is ours, they may be built on `umtx`'s queues, and need not be Darwin's calls. `__ulock_wait` and `__ulock_wake` are exported all the same, because [Brave](../research/darwin-app-survey.md#what-it-asks-of-the-kernel) calls them itself.
 - **Work queues.** libdispatch wants the kernel to add a thread when one of its own blocks, and to hold one back when enough run. `core/exec` must tell L5 when a program's thread blocks and wakes. libdispatch also has a way without this, by its own pool of threads. **Begin with that, and measure.**
 - **Quality of service** classes become priorities, and later a preference for a CPU class ([05](05-execution.md)).
 
@@ -123,11 +123,11 @@ This is the larger half, and is a project of its own, in a tree of its own.
 | The C++ and Swift runtimes | LLVM's and Swift's, open source |
 | launchd, XPC, notifications, preferences | Ours, by observed behaviour. XPC's library is not published |
 | Foundation, CoreFoundation | Swift's open-source versions are a start. The Objective-C side is not in them |
-| CoreGraphics, CoreText, CoreAnimation, AppKit | Ours, or from existing free implementations |
+| CoreGraphics, CoreText, CoreAnimation, AppKit | Ours. AppKit, CoreGraphics and the text engine begin with [Otorongo's](17-desktop.md#one-appkit-built-twice), in Swift |
 | OpenGL, Metal | Mesa for the first, with its compatibility profile. Metal needs its library, and a compiler both for its shaders' source and for the compiled `metallib` format, above Vulkan |
 | CoreAudio, GameController, IOKit's library | Ours, for what games need |
 
-- **What to build is counted, not guessed.** A tool reads the imports of a chosen set of applications, and gives the list of symbols by library and by how many need each. It is [13](13-contract.md#measure-first)'s rule, applied to libraries. [The first five games](../research/darwin-app-survey.md) import 2,038 symbols together.
+- **What to build is counted, not guessed.** A tool reads the imports of a chosen set of applications, and gives the list of symbols by library and by how many need each. It is [13](13-contract.md#measure-first)'s rule, applied to libraries. [The first five games](../research/darwin-app-survey.md) import 2,038 symbols together on x86-64. On arm64, three games, a browser and five other applications import 7,967, a quarter of them for one program made with SwiftUI.
 - **No silent stubs** here either. A missing symbol fails with its name.
 - **Some applications go below the libraries**, with system calls of their own: Go's older programs, copy protection, anti-cheat. So XNU's public call numbers are kept where we have the call. The rest is refused and logged.
 
@@ -152,7 +152,7 @@ B and C share their upper half, so choosing between them can wait. **To keep the
 
 | When | What |
 |---|---|
-| **Now** | The rest of X0. [The first five games](../research/darwin-app-survey.md) need AppKit, and OpenGL before Metal. 32-bit programs are still open |
+| **Now** | The rest of X0. [The first five games](../research/darwin-app-survey.md) need AppKit, and OpenGL before Metal. [Brave](../research/darwin-app-survey.md#brave) needs a sandbox, and Mach whole. 32-bit programs are still open |
 | **M2** | The three choices below |
 | **M3** | Lookup that ignores case, before the name cache is designed in `reclamation`: a cached "not there" for `Foo` must go when `foo` is created |
 | **M4** | One answer to cycles, for `sockets` and for ports. Room in `kqueue` for a source that is a port |
@@ -175,11 +175,11 @@ A track of its own, **X**. Each stage names what it needs of the [roadmap](../ro
 
 | # | Work | Needs | Low-level design | Exit test |
 |---|---|---|---|---|
-| X0 | Count imports of a chosen set of applications. Record how they behave on macOS | — | — | The lists are checked in. *Begun: [five games](../research/darwin-app-survey.md)* |
+| X0 | Count imports of a chosen set of applications. Record how they behave on macOS | — | — | The lists are checked in. *Begun: [five games and a browser](../research/darwin-app-survey.md)* |
 | X1 | Mach-O, the second table of calls, pages of 16 KiB, dyld, the base of `libSystem` | M4 | `contract-selection` (I) | Command-line programs, unmodified, on both ISAs, give macOS's output |
 | X2 | Ports, messages, detached copies, exceptions; libdispatch, Objective-C, Swift | X1 | `mach-ipc` (I, C) | Threaded programs run. The checker finds every planted bug in the models of ports |
 | X3 | launchd, XPC, CoreFoundation and Foundation | X2, M5 | — | A chosen set of tools and services runs |
-| X4 | Windows, drawing, input, sound; AppKit | X3, G2 | To be planned | `DOSBox -version` runs, then a small application, unmodified, is usable |
+| X4 | Windows, drawing, input, sound; AppKit | X3, G2 | To be planned | `DOSBox -version` runs, then a small application, unmodified, is usable. Brave without a window opens a page from the disk |
 | X5 | OpenGL | X4, G4 or G5 | To be planned | Pool of Radiance and Baldur's Gate: Enhanced Edition are playable |
 | X6 | Metal | X5 | To be planned | Return to Monkey Island is playable |
 
@@ -194,7 +194,7 @@ X0 can be done at any time, and corrects all that follows.
 Proposed rules, for the owner to settle, with legal advice before anything is released:
 
 1. **XNU's source is not read by those who write the kernel.** It is under the APSL, whose terms cover files derived from it. The kernel's sources are the SDK's public headers for facts of the interface, CMU's Mach under its permissive terms, published books and papers, and what programs observe.
-   - **Some of the interfaces above are, as far as we know, not in the public SDK**: `ulock`, `psynch`, `EVFILT_WORKLOOP` and `kevent_qos`. Each needs a source by name before it is built: published code under another licence, or a specification written behind a wall, as in `../chinese-wall`. Without one it is left out, and our own libraries do without it.
+   - **Some of the interfaces above are, as far as we know, not in the public SDK**: `ulock`, `psynch`, `EVFILT_WORKLOOP` and `kevent_qos`. `ulock` now has one: LLVM's libc++ declares it. Each of the others needs a source by name before it is built: published code under another licence, or a specification written behind a wall, as in `../chinese-wall`. Without one it is left out, and our own libraries do without it.
 2. **APSL files stay in the userland's tree**, unmixed with BSD-licensed files, as CDDL ones do under the charter.
 3. **Nothing of Apple's is redistributed**: no library, framework, font, or header from the SDK. Declarations are written by us.
 4. **GPL implementations of the same thing are not read**, as everywhere. That is to be checked file by file for each project that looks useful.
@@ -211,7 +211,7 @@ Proposed rules, for the owner to settle, with legal advice before anything is re
 
 ## Open questions
 
-- Which applications and games are the target set? [Five are surveyed](../research/darwin-app-survey.md). Cyberpunk 2077 and Baldur's Gate 3 are wanted too.
+- Which applications and games are the target set? [Five games and a browser are surveyed](../research/darwin-app-survey.md). Cyberpunk 2077 and Baldur's Gate 3 are wanted too, and so are ordinary applications: Brave is the first, and more are to be chosen.
 - Is a file system that ignores case a property of the mount, or of a directory? Many applications expect it without knowing.
 - Are code signatures checked, or only reported as valid? A false report is a silent stub, by [13](13-contract.md#stubs)'s own rule. Two of the five surveyed games have signatures that do not hold, so a broken one cannot be a reason to refuse a program.
 - Which copy-protection schemes do the wanted games have? Some will not run here, whatever we build.

@@ -17,6 +17,7 @@ function(kane_swift_module target)
     message(FATAL_ERROR "${target}: LAYER is a number from 0 to 7 (docs/architecture.md)")
   endif()
   set(import_names)
+  set(import_modules)
   set(headers)
   list(TRANSFORM arg_FEATURES PREPEND "-enable-experimental-feature " OUTPUT_VARIABLE features)
   list(JOIN features " " features)
@@ -33,6 +34,7 @@ function(kane_swift_module target)
     endif()
     get_target_property(import_name ${import} Swift_MODULE_NAME)
     list(APPEND import_names ${import_name})
+    list(APPEND import_modules "${PROJECT_BINARY_DIR}/modules/${import}/${import_name}.swiftmodule")
     get_target_property(import_includes ${import} KANE_INCLUDES)
     list(APPEND includes "${PROJECT_BINARY_DIR}/modules/${import}" ${import_includes})
     get_target_property(import_depends ${import} KANE_DEPENDS)
@@ -73,11 +75,13 @@ function(kane_swift_module target)
     DEPENDS ${headers} COMMENT "The headers of ${arg_MODULE}" VERBATIM)
   target_sources(${target} PRIVATE "${changed}")
   set(stamp "${CMAKE_CURRENT_BINARY_DIR}/${target}.checked")
+  # The code of a module has that of its imports in it, so it is checked again when one of
+  # their module files changes. To name the target of an import only orders the two.
   add_custom_command(OUTPUT "${stamp}"
     COMMAND ${CMAKE_COMMAND} "-DSWIFTC=${CMAKE_Swift_COMPILER}" "-DTRIPLE=${KANE_SWIFT_TRIPLE}"
       "-DFLAGS=${CMAKE_Swift_FLAGS} ${features} -module-name ${arg_MODULE}" "-DINCLUDES=${includes}"
       "-DSOURCES=${sources}" "-DSTAMP=${stamp}" -P "${PROJECT_SOURCE_DIR}/cmake/CheckModule.cmake"
-    DEPENDS ${sources} ${headers} ${arg_IMPORTS} "${PROJECT_SOURCE_DIR}/cmake/CheckModule.cmake"
+    DEPENDS ${sources} ${headers} ${arg_IMPORTS} ${import_modules} "${PROJECT_SOURCE_DIR}/cmake/CheckModule.cmake"
       "${PROJECT_SOURCE_DIR}/cmake/CheckBoxedErrors.cmake" "${PROJECT_SOURCE_DIR}/cmake/CheckForbiddenCode.cmake"
     COMMENT "Checking ${arg_MODULE} for code the kernel may not contain" VERBATIM)
   add_custom_target(${target}-checks DEPENDS "${stamp}")

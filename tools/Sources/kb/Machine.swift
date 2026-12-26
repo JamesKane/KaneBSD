@@ -39,7 +39,9 @@ struct Machine {
             ("qemu-system-aarch64", ["-machine", "virt,gic-version=3" + (isAtEL2 ? ",virtualization=on" : ""), "-cpu", "neoverse-n1"],
              "aarch64/QEMU_EFI-pflash.raw", "aarch64/vars-template-pflash.raw")
         case .riscv64:
-            ("qemu-system-riscv64", ["-machine", "virt,acpi=off", "-cpu", "max"],
+            // No countdown of the firmware's before it starts the loader: about one in 45 stood
+            // still in it for 65 seconds, which a test's time does not have.
+            ("qemu-system-riscv64", ["-machine", "virt,acpi=off", "-cpu", "max", "-boot", "menu=on,splash-time=0"],
              "riscv/RISCV_VIRT_CODE.fd", "riscv/RISCV_VIRT_VARS.fd")
         }
     }

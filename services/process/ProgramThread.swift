@@ -31,44 +31,6 @@ public struct ThreadShare: ~Copyable {
     init(signals: consuming ThreadSignals) { self.signals = signals }
 }
 
-/// What the layer's threads ask of code that is built on it: delivery, exit and the calls.
-/// Functions, set once at boot, so that each can be built by itself.
-public struct ProgramHooks {
-    public typealias Release = @convention(thin) (borrowing ProgramThread, inout Sleepable) -> Void
-    public typealias Deliver = @convention(thin) (borrowing ProgramThread, TakenSignal, inout Sleepable) -> Void
-    public typealias Exit = @convention(thin) (borrowing ProgramThread, ExitStatus, inout Sleepable) -> Void
-    public typealias Trapped = @convention(thin) (borrowing ProgramThread, Trap, FaultRefusal?, inout Sleepable) -> Void
-
-    /// A thread that ends, and is in the kernel's memory already, empties what it has lent.
-    /// It is still on its process's list.
-    let release: Release
-    /// A signal that it has taken, and that has a handler. It changes the thread's mask by
-    /// `changeMask`, which passes on what is newly blocked, and uses `maskBefore` up.
-    let deliver: Deliver
-    /// Steps 2 to 8 of exit. The thread is its process's only one, and gathers. It may sleep,
-    /// and leaves the process's memory itself.
-    let exit: Exit
-    /// `ProgramObject.trapped`.
-    let trapped: Trapped
-
-    public init(release: Release, deliver: Deliver, exit: Exit, trapped: Trapped) {
-        self.release = release
-        self.deliver = deliver
-        self.exit = exit
-        self.trapped = trapped
-    }
-}
-
-/// The kernel's one kind of program object.
-public let programs = Late<Programs<ProgramThread>>()
-private let hooks = Late<ProgramHooks>()
-
-/// Once, at boot, before there is a program. `EBUSY` for a second one.
-public func startPrograms(_ functions: consuming ProgramHooks) throws(Errno) {
-    try hooks.start(functions)
-    try programs.start(Programs())
-}
-
 /// The program's side of a thread. `Programs` keeps it for the running thread.
 public struct ProgramThread: Numbered, ~Copyable {
     public let references = RefCount()
@@ -80,6 +42,8 @@ public struct ProgramThread: Numbered, ~Copyable {
     /// 0 until it is made.
     let thread = Atomic<UInt64>(0)
     public let share: GuardedCell<ThreadShare, ProcessState>
+    /// Filled by the thread itself, as it starts.
+    private let caller: ThreadOwned<Caller>
 
     private static let lastSerial = Atomic<UInt64>(0)
 
@@ -95,6 +59,7 @@ public struct ProgramThread: Numbered, ~Copyable {
         // Relaxed: only that no two are the same matters.
         serial = Self.lastSerial.wrappingAdd(1, ordering: .relaxed).newValue
         share = GuardedCell(ThreadShare(signals: ThreadSignals(mask: mask)), key: process.object.serial)
+        caller = ThreadOwned(Caller(thread: id, process: process.share()))
         self.process = process
     }
 
@@ -102,7 +67,36 @@ public struct ProgramThread: Numbered, ~Copyable {
     /// put it on the list, with `ProcessState.add`.
     public borrowing func startRunning(_ context: inout Sleepable) {
         runs(as: KernelWorld().currentThread())
+        caller.adopt()
+        // Before it looks for an end that is under way: whoever gathers for one waits until
+        // this thread has left the list, so the process still has all of it.
+        caller.withValue { $0.refresh(&context) }
         begin(&context)
+    }
+
+    /// Lends what the thread has of its process, up to date, for one call or one step of the
+    /// way back. Not again inside `body`.
+    public borrowing func withCaller<R: ~Copyable, E: Error>(
+        _ context: inout Sleepable, _ body: (inout Caller, inout Sleepable) throws(E) -> R
+    ) throws(E) -> R {
+        try caller.withValue { (caller) throws(E) -> R in
+            caller.refresh(&context)
+            return try body(&caller, &context)
+        }
+    }
+
+    /// The format of what it runs. Nothing is lent.
+    private var format: ProgramFormat { Processes.format(of: caller.withValue { $0.contract }) }
+
+    /// Steps 3 to 9 of a system call.
+    borrowing func enterSystemCall(_ context: inout Sleepable) {
+        let enter = format.systemCall
+        let ending = withCaller(&context) { caller, context in enter(self, &caller, &context) }
+        switch ending {
+        case .none: break
+        case .thread: _ = exitThread(&context)
+        case .process(let status): endProcess(status, &context)
+        }
     }
 
     /// `_exit`: leaves the note and asks itself to end. The way back does the rest.
@@ -266,10 +260,13 @@ extension ProgramThread: ThreadHost {
     public borrowing func clearOwnAttention(_ bits: Attention) { Core.clearOwnAttention(bits) }
 
     public borrowing func leaveMemory() { leaveProgramMemory() }
-    public borrowing func release(_ context: inout Sleepable) { hooks.value.release(self, &context) }
+    public borrowing func release(_ context: inout Sleepable) {
+        caller.withValue { $0.empty(&context) }
+        format.released(self, &context)
+    }
 
     public borrowing func deliver(_ taken: TakenSignal, _ context: inout Sleepable) {
-        hooks.value.deliver(self, taken, &context)
+        format.deliver(self, taken, &context)
     }
 
     public borrowing func exit(_ context: inout Sleepable) {
@@ -277,7 +274,9 @@ extension ProgramThread: ThreadHost {
             name.withObject(&state) { thread, state in thread.share.withValue(&state) { $0.note } }
         }
         guard case .process(let status) = note else { panic("an exit without its note") }
-        hooks.value.exit(self, status, &context)
+        // Now, so that the last uses of the files and the memory are the process's own.
+        caller.withValue { $0.empty(&context) }
+        format.exit(self, status, &context)
     }
 }
 
@@ -293,6 +292,6 @@ extension ProgramThread: ProgramObject {
     public static func trapped(
         _ object: borrowing ProgramThread, _ trap: Trap, _ refusal: FaultRefusal?, _ context: inout Sleepable
     ) {
-        hooks.value.trapped(object, trap, refusal, &context)
+        object.format.trapped(object, trap, refusal, &context)
     }
 }

@@ -500,6 +500,14 @@ public struct FileCaller: ~Copyable {
         self.directories = directories
     }
 
+    /// Ends the uses, with a thread that may sleep: the last one of a table closes its files.
+    public consuming func end(_ context: inout Sleepable) {
+        let files = files.share(), directories = directories.share()
+        _ = consume self
+        files.end(&context)
+        directories.end(&context)
+    }
+
     /// `RLIMIT_NOFILE`, as `enter` and `duplicate` take it.
     public var mostDescriptors: Int { Int(min(limits.object[.openFiles].current, UInt64(Int32.max))) }
 }

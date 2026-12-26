@@ -69,24 +69,25 @@ public enum Reply { case value(UInt), pair(UInt, UInt), registersAreSet, process
 public enum Failure: Error { case errno(Errno), interrupted(restart: Bool), overFileLimit }     // the last: EFBIG and SIGXFSZ
 // L5, services/process
 public struct Caller: ~Copyable {                       // one for each program thread
-    public let thread: ThreadId
-    public var process: Ref<Process>                    // all these are lent through functions of the same name, from
-    public var space: Use<AddressSpace>                 // optionals: `execve` replaces some, the thread's end takes all
+    public let thread: Int32
+    public let process: Ref<Process>
+    public var contract: Contract                       // these three are the process's, taken anew when it has others
+    public var space: Use<AddressSpace>
     public var file: FileCaller                         // declared by `services/vfs`, which is below this module:
                                                         //   files: Use<DescriptorTable>
                                                         //   directories: Use<Directories>: root, current directory, umask
                                                         //   credential: Ref<Credential>, the one the call began with
                                                         //   limits: Ref<Limits>, taken anew with it, as stock
-    public mutating func withFrame<R>(_ body: (inout UserFrame) -> R) -> R       // the registers of the program
 }
+// The registers of the program: `withUserFrame`, of `core/exec`.
 ```
 
 - `ERESTART` and `EJUSTRETURN` are gone: they are `.interrupted(restart: true)` and `.registersAreSet`. A service throws `Errno`, or `Failure` if it may wait for long.
 - **The `switch` over the generated `Syscall` enum has no `default`.** A number without a type is in one list, `notBuilt`, by name. So a new entry in FreeBSD's table does not compile until somebody has decided.
-- **Credential**: refreshed in step 3, by comparing a generation, as stock's `td_ucred`. So a call sees one credential from start to end. Nobody posts it.
+- **All that `Caller` has is refreshed in step 3**, by comparing one generation of the process, as stock's `td_ucred`. So a call sees one credential from start to end. Nobody posts it. Whoever changes the process's credential, limits, contract, memory or tables says so under its lock (`lentHasChanged`).
 - **The file layer takes a `FileCaller`** and cannot name `Caller`. What stands above it, such as the terminal, finds the process through the current `ProgramThread`, whose reference to it is a constant, so nothing is lent twice. `caller.files` and its sisters lead to `caller.file`. Capability mode is a flag in the credential, as on stock.
 - **`SIGPIPE` and `SIGXFSZ`** are posted by the calls (`write` and its sisters, `truncate`), which see `EPIPE`, or `Failure.overFileLimit`. A plain `EFBIG` has no signal. The file layer posts nothing.
-- **No call counts references** for what the thread has already. `execve` and exit put new values into `Caller` themselves, and nothing after them can reach the old ones.
+- **No call counts references** for what the thread has already. `execve` refreshes its `Caller` in its commit, and exit empties it, so nothing after them can reach the old values.
 - A call whose restart depends on its arguments (`fcntl`, `ioctl`, `_umtx_op`) has `restarts` true, and turns `interrupted` into `EINTR` itself.
 - A call's type holds decoded values only: flags as `BitFlags`, descriptors as `Descriptor`, user addresses as `UserInput` and its sisters, never a raw word. L5 never sees a `SyscallWords`.
 
@@ -100,9 +101,9 @@ Thread (core/exec) ── user: UserSide ─── registers' area, the root, th
 - **A trap finds it** through the current thread: `core/exec` keeps the address of the program's object, and lends it. Its type needs no check: `services/process` makes the kernel's only `Programs<ProgramThread>`, and objects are given to threads and lent again through that alone. With it come `lookAtAttention` and `returnToUser`, as code words. L5 needs no `unsafe`.
 - **`UserSide`** is a part of `Thread`: atomic words, changed only by the thread itself, with interrupts masked.
 - **A fault inside a copy** happens while `Caller` is lent. The handler does not need it: it takes the space from `UserSide`. The `Use` in `Caller` keeps that space alive, and `execve` changes both together.
-- **The frame** is always at the same place, at the top of the thread's stack. So `withFrame` needs no pointer to be handed around. It is the **only** way to the frame, for `enter` and `returnToUser` too: two `inout` to the same memory would break Swift's rules without a word from the compiler.
+- **The frame** is always at the same place, at the top of the thread's stack. So `withUserFrame` needs no pointer to be handed around. It is the **only** way to the frame, for `enter` and `returnToUser` too: two `inout` to the same memory would break Swift's rules without a word from the compiler.
 - **The way back lends `Caller` anew**, after step 9 has given it up. Signals and stops use it there.
-- **Endings happen in one place.** `_exit` and `thr_exit` return `processEnds` or `threadEnds`. `enter` notes which, with the status, in the `ProgramThread`, and sets *end* for its own thread, so that the way back is taken. There the *end* step looks at the note first; without one, somebody else is gathering. A fatal signal leaves the same note and sets the same bit, and the loop comes round again. There nothing is lent, `Caller` is *taken* out of its place, and [exit](process-lifecycle.md#exit) runs. At its end `returnToUser` says *never again*, and L1, which made the `Sleepable`, gives it to `endCurrentThread(_: consuming Sleepable) -> Never`, which drops the `ProgramThread` and joins the usual end of a thread.
+- **Endings happen in one place.** `_exit` and `thr_exit` return `processEnds` or `threadEnds`. `enter` notes which, with the status, in the `ProgramThread`, and sets *end* for its own thread, so that the way back is taken. There the *end* step looks at the note first; without one, somebody else is gathering. A fatal signal leaves the same note and sets the same bit, and the loop comes round again. There nothing is lent, `Caller` is emptied, and [exit](process-lifecycle.md#exit) runs. At its end `returnToUser` says *never again*, and L1, which made the `Sleepable`, gives it to `endCurrentThread(_: consuming Sleepable) -> Never`, which drops the `ProgramThread` and joins the usual end of a thread.
 
 **Which unknown bits are refused, and with which errno, differs by call.** The decoder of each says so, and its call test shows it on stock. Where stock checks a flag after something that can fail differently, the check belongs in `perform`, in stock's place.
 
@@ -310,11 +311,11 @@ Three points, fixed now: *raw* (number and words), *decoded* (the call's type an
 | Job | Files | Needs |
 |---|---|---|
 | Shared 1, before all else in M2 | `core/exec`: `ThreadOwned`, `WaitEnd`, `EndsFor`, `Failure`, `lookAtAttention`'s interface, `UserSide`, `wait(on:)`, `tryShared` and `tryExclusive`, `endCurrentThread`, `Use` and the ender; the list of what a thread holds, the order of sleep locks and its check. `foundation`: `UserRange`, `ControlCode`, `UserInput` and its sisters. The bare types `Credential`, `Limits` and `UserFrame` | |
-| Shared 2, after the other three designs' shared jobs | `Caller`, `Reply`, `SystemCall` | |
+| Shared 2, after the other three designs' shared jobs | `Caller`, `Contract`, `ProgramFormat`. *Built* | |
 | Permission | `services/security/`: `Credential`, `authorize`, `Limits`, capability mode and the rights of descriptors | Shared 1 |
 | Entry and exit | `arch/*/trap.S`, `Trap.swift`, `UserFrame`'s rules, `UserRegisters`, `leaveUser` and `enterUser`; copy routines and `UserMemory` without `hold` | Shared 1; the fault's entry point, declared in `address-spaces`' shared job |
 | Waits and attention | `core/exec/`: `WaitList`, `Switch`, `ThreadCore`, `SleepLock`, `Attention`, and the models, with the calls of `leaveUser` and `enterUser` in `Switch`. Nobody else changes these files meanwhile | Shared 1 |
-| Dispatch | `contract/syscall/`: `Enter`, the `switch`, hooks, the log of what is missing | Shared 2, permission, entry and exit |
+| Dispatch | `contract/syscall/`: `Reply`, `SystemCall`, `Enter`, the `switch`, hooks, the log of what is missing | Shared 2, permission, entry and exit |
 | The calls | One file for each family, with its call test | Dispatch, and each family's service |
 
 ## Left out

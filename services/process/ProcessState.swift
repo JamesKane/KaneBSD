@@ -41,7 +41,10 @@ public struct ProcessState: CellGuard, ~Copyable {
     public var stopped: Stop? = nil
     /// It went on after a complete stop, and `wait` has not collected that.
     public var isContinued = false
-    /// These are nil from the exit on.
+    /// Changes only at `execve`'s commit, when no other thread is left.
+    public var contract: Contract
+    /// These are nil from the exit on. After a change of one of them, or of the credential or
+    /// the contract: `Process.lentHasChanged`.
     public var space: Use<AddressSpace>?
     public var files: Use<DescriptorTable>?
     public var directories: Use<Directories>?
@@ -61,8 +64,9 @@ public struct ProcessState: CellGuard, ~Copyable {
     public init(
         serial: UInt64, space: consuming Use<AddressSpace>?, files: consuming Use<DescriptorTable>,
         directories: consuming Use<Directories>, limits: consuming Ref<Limits>, credential: consuming Ref<Credential>,
-        signals: consuming SignalState
+        signals: consuming SignalState, contract: Contract
     ) {
+        self.contract = contract
         cellKey = serial
         self.space = space
         self.files = consume files

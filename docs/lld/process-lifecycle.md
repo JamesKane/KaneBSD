@@ -130,7 +130,7 @@ The commit, in this order: the gathering changes from *boundary* to *end*, and t
 
 [Design 16](../design/16-darwin-contract.md) may add a second kind of program. These rules keep that possible, and add nothing that a program sees.
 
-- A process has a `contract`, an enum of this layer. Its only case is `.freebsd`. Fork copies it. **It changes only at `execve`'s commit**, when no other thread is left. Each thread keeps a copy for itself, so that a system call reads it without a lock.
+- A process has a `contract`, an enum of this layer: `.freebsd`, and `.test` for the threads that the kernel's tests at boot run as programs, which have a format of their own. Fork copies it. **It changes only at `execve`'s commit**, when no other thread is left. Each thread keeps a copy for itself in its `Caller`, so that a system call reads it without a lock.
 - **`ProgramFormat` is chosen by the contract**: a table with one place for each case, filled once at boot, before there is a program. It holds plain functions of L6: the start of a program and its map's layout, the signal frame, the entry of a system call, and which signal and code a refused fault or another trap gives.
 - L6's formats do not import each other, and nothing in this layer asks which contract it is, except to choose the format.
 
@@ -284,8 +284,8 @@ The kernel makes process 0 for its own threads, and process 1 as a fork of nothi
 | Shared, first, by one hand | The types above with all their wait lists, `ProcessTree`, `TreeCell`, `SignalRecord`, `SignalState` with its values in `lib/signals`, `isBorrowing` | `syscall-path`'s shared 1; the shared jobs of `address-spaces` and `vnode-layer` |
 | Signals, their core | `lib/signals`: which comes next and what it does; `Post`, passing a signal on, the `SIGCHLD` record at work | Shared |
 | The tree | `ProcessTree`, `ProcessId`, `Groups` (`setsid`, `setpgid`, `tcsetpgrp`'s part, `kill` to one, a group and all), `Wait`; host tests and model | Shared; signals' core; waits and attention |
-| Threads of a program | `ProgramThread`, `Gather`, `Stop`, `ReturnToUser`, `LookAtAttention`. *Built*; what a delivery, an exit step and the release of what a thread has lent do are functions given to `startPrograms` | The same |
-| Fork and exit | `Fork` with the wait of `vfork`, `Exit`; `contract` and the table of `ProgramFormat` | All above; address spaces; descriptor tables |
+| Threads of a program | `ProgramThread`, `Gather`, `Stop`, `ReturnToUser`, `LookAtAttention`. *Built*; `Caller`, `Contract` and the table of `ProgramFormat` too, given by `setProgramFormat`. Exit's steps 2 to 8 are a function in the format until *Fork and exit* has them | The same |
+| Fork and exit | `Fork` with the wait of `vfork`, `Exit` | All above; address spaces; descriptor tables |
 | Signals, their delivery | `Deliver`, `contract/program/SignalFrame`, `sigreturn` | Threads of a program |
 | Execve | `lib/elf`, `Execve`; `contract/program/` for the stack and shared page | Threads of a program, signals' core, address spaces, vnodes, descriptor tables |
 | Calls | `contract/syscall/Process.swift`, `Signals.swift` | Each |

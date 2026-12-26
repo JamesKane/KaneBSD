@@ -9,7 +9,7 @@ import Synchronization
 
 // Threads that have a program's object, and end without returning (docs/lld/syscall-path.md,
 // The program thread's record), and waits of such threads that posts end (Waiting, signals
-// and restarts). Nothing runs in user mode here. The hooks of `ProgramThread` are set here.
+// and restarts). Nothing runs in user mode here. The tests' `ProgramFormat` is set here.
 
 private func report(_ name: StaticString, _ passed: Bool) { log("  test \(name): \(passed ? "passed" : "FAILED")") }
 
@@ -54,7 +54,7 @@ private let attendees = Late<Attendees>()
 
 private func slot(_ number: Int32) -> Int { number == closeAttender ? attenders : Int(number - firstAttender) }
 
-// MARK: The hooks
+// MARK: The format of the tests' programs
 
 /// There is one kind of program in the kernel, so these answer for UserModeTest.swift's and
 /// ThreadsTest.swift's threads too, by their numbers.
@@ -424,7 +424,9 @@ private var runners: Int32 { 100 }
 /// Not inlined, as `testUsesAndOwners`.
 @inline(never) func testPrograms(_ loader: borrowing LoaderMetadata, _ context: inout Sleepable) {
     do throws(Errno) {
-        try startPrograms(ProgramHooks(release: released, deliver: delivered, exit: exits, trapped: trapped))
+        try startPrograms()
+        try setProgramFormat(of: .test, ProgramFormat(
+            systemCall: userSystemCall, trapped: trapped, deliver: delivered, exit: exits, released: released))
     } catch {
         panic("no programs: error \(error.rawValue)")
     }

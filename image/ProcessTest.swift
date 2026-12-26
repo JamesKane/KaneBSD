@@ -33,7 +33,8 @@ private func newRecord(for process: UInt64) throws(Errno) -> Ref<SignalRecord> {
     let space = try AddressSpace.make(MapLayout(first: 1, end: AddressSpace.endPage, text: 0x400, heapEnd: 0x600))
     return ProcessState(
         serial: serial, space: space, files: caller.files.share(), directories: caller.directories.share(),
-        limits: caller.limits.share(), credential: caller.credential.share(), signals: SignalState(try SignalActions()))
+        limits: caller.limits.share(), credential: caller.credential.share(), signals: SignalState(try SignalActions()),
+        contract: .test)
 }
 
 /// A process that is alive, first in the tree, and a child of `parentRef`.

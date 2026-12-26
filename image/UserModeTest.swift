@@ -8,6 +8,7 @@ import Maps
 import Processes
 import Signals
 import Synchronization
+import Vfs
 
 // Programs in user mode, and the kernel's copies to and from them (docs/lld/syscall-path.md,
 // Tests). Each program has an address space, whose pages its faults make, and its code is
@@ -262,11 +263,17 @@ private func vectorsAreRight(_ slot: Int) -> Bool {
 
 // MARK: System calls
 
-private func systemCall(_ context: inout Sleepable) {
-    guard let number = programs.value.withCurrent({ $0.id }), number >= firstUser else {
-        panic("a system call of no program of the test's")
-    }
-    let slot = Int(number - firstUser)
+/// `ProgramFormat.systemCall`.
+func userSystemCall(_ thread: borrowing ProgramThread, _ caller: inout Caller, _ context: inout Sleepable) -> CallEnding {
+    if thread.id < firstUser || thread.id >= firstStressed { panic("a system call of no program of the test's") }
+    let slot = Int(thread.id - firstUser)
+    // What is lent is the thread's own.
+    check(slot, 8, caller.thread == thread.id && caller.process.object.serial == thread.process.object.serial
+        && caller.contract == .test && caller.file.mostDescriptors > 0 && caller.space.object.userRoot != 0)
+    return answer(slot, &context)
+}
+
+private func answer(_ slot: Int, _ context: inout Sleepable) -> CallEnding {
     let frame = withUserFrame { $0.all }
     let call = withUserFrame { $0.callNumber }
     state.value.programs[slot].calls.wrappingAdd(1, ordering: .relaxed)
@@ -312,7 +319,7 @@ private func systemCall(_ context: inout Sleepable) {
         // Once more: the program makes the call again, with all as it was.
         if state.value.programs[slot].calls.load(ordering: .relaxed) == 2 { withUserFrame { $0.restartSystemCall() } }
     case USER_CALL_DONE:
-        exitProgram(&context)
+        return .process(.exited(0))
     case USER_CALL_CLOSED:
         break
     case USER_CALL_UNREACHABLE:
@@ -330,6 +337,7 @@ private func systemCall(_ context: inout Sleepable) {
         check(slot, 8, false)
         exitProgram(&context)
     }
+    return .none
 }
 
 /// What a signal frame, `fork` and `sigreturn` do with the registers, to no effect: the next
@@ -466,7 +474,7 @@ private func expectedTrace(_ kind: Kind) -> UInt64 {
     }
 }
 
-/// `ProgramHooks.trapped`.
+/// `ProgramFormat.trapped`.
 func userTrapped(_ slot: Int, _ trap: Trap, _ refusal: FaultRefusal?, _ context: inout Sleepable) {
     check(slot, 0, !isUserAccessOpen())
     check(slot, 9, heldLocks().isEmpty)
@@ -516,7 +524,7 @@ private func exitProgram(_ context: inout Sleepable) {
     _ = programs.value.withCurrent { $0.endProcess(.exited(0), &context) }
 }
 
-/// `ProgramHooks.exit`: as exit does, out of the program's memory before the thread ends.
+/// `ProgramFormat.exit`: as exit does, out of the program's memory before the thread ends.
 func userExits(_ slot: Int, _ status: ExitStatus, _ process: borrowing Ref<Process>, _ context: inout Sleepable) {
     state.value.programs[slot].status.store(status == .exited(0) ? 1 : status == .killed(.kill, hasCore: false) ? 2 : 3,
                                             ordering: .relaxed)
@@ -524,12 +532,12 @@ func userExits(_ slot: Int, _ status: ExitStatus, _ process: borrowing Ref<Proce
     exitStage(process, &context)
 }
 
-/// `ProgramHooks.release`: the thread is on its way out.
+/// `ProgramFormat.released`: the thread is on its way out.
 func userReleased(_ slot: Int) {
     state.value.programs[slot].done.store(1, ordering: .releasing)
 }
 
-/// `ProgramHooks.deliver`: a post has brought it to the way back.
+/// `ProgramFormat.deliver`: a post has brought it to the way back.
 func userDelivered(_ slot: Int) {
     check(slot, 9, heldLocks().isEmpty)
     state.value.programs[slot].boundaries.wrappingAdd(1, ordering: .releasing)
@@ -1054,7 +1062,6 @@ private func testCopies(_ context: inout Sleepable) throws(Errno) {
 
 private func test(seed: UInt64, _ context: inout Sleepable) throws(Errno) {
     try state.start(State())
-    try setSystemCallEntry(systemCall)
     try processLock.start(SpinLock(0))
     let codeFrame = try Mapping.memory(pages: 1, &context)
     let code = codeFrame.start.rawValue

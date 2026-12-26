@@ -70,7 +70,7 @@ private func milliseconds(_ count: UInt64) -> UInt64 { platform.value.now() &+ p
 
 private func slot(_ number: Int32) -> Int { Int(number) % slots }
 
-// MARK: The hooks
+// MARK: The format
 
 func stressReleased(_ number: Int32, _ context: inout Sleepable) {
     stress.value.slots[slot(number)].isAtWork.store(false, ordering: .sequentiallyConsistent)
@@ -240,16 +240,31 @@ private func release(_ process: borrowing Ref<Process>, _ context: inout Sleepab
 ) -> Bool {
     let has = process.object.state.withLock(&context) { state, _ in state.threads.count }
     if has >= mostThreads { return false }
+    start(listThread(process, mask: mask, &context), &context)
+    return true
+}
+
+/// On the list, and not running yet.
+private func listThread(
+    _ process: borrowing Ref<Process>, mask: SignalSet, _ context: inout Sleepable
+) -> Ref<ProgramThread> {
     let number = stress.value.nextNumber.wrappingAdd(1, ordering: .relaxed).oldValue
+    stress.value.slots[slot(number)].doing.store(0, ordering: .relaxed)
     do throws(Errno) {
-        let thread = try newProgramThread(number, of: process, mask: mask, &context)
-        stress.value.slots[slot(number)].doing.store(0, ordering: .relaxed)
-        // It goes on alone: the list and its program's object keep what it needs.
-        _ = try spawn(Worker.self, thread, ThreadName("thread", slot(number)), priority: 120, &context)
+        return try newProgramThread(number, of: process, mask: mask, &context)
     } catch {
         panic("no thread for a test: error \(error.rawValue)")
     }
-    return true
+}
+
+private func start(_ thread: consuming Ref<ProgramThread>, _ context: inout Sleepable) {
+    let name = ThreadName("thread", slot(thread.object.id))
+    do throws(Errno) {
+        // It goes on alone: the list and its program's object keep what it needs.
+        _ = try spawn(Worker.self, thread, name, priority: 120, &context)
+    } catch {
+        panic("no thread for a test: error \(error.rawValue)")
+    }
 }
 
 private func newThread(_ thread: borrowing ProgramThread, _ context: inout Sleepable) {
@@ -281,11 +296,27 @@ private func fail(_ why: StaticString, _ process: borrowing Ref<Process>, _ cont
     panic("a thread of a program does not get out of the way")
 }
 
-/// Whether the process is on its way out, so that stops and signals may come to nothing.
+/// Whether the process is on its way out, so that stops and signals may come to nothing. The
+/// commit of `execve` ends threads too, but the process stays, and takes them after it.
 private func isEnding(_ process: borrowing Ref<Process>, _ context: inout Sleepable) -> Bool {
     let stage = process.object.stage
     return stage != .alive || process.object.state.withLock(&context) { state, _ in
-        state.gathering?.kind == .end && state.stopped == nil || state.threads.count == 0
+        state.isExiting && state.stopped == nil || state.threads.count == 0
+    }
+}
+
+extension ProcessState {
+    /// Who gathers for the end has the note of an exit.
+    fileprivate var isExiting: Bool {
+        mutating get {
+            guard let gathering, gathering.kind == .end else { return false }
+            var at = firstThread()
+            while let name = at {
+                if standing(of: name).serial == gathering.gatherer { return noteKind(of: name) == .process }
+                at = thread(after: name)
+            }
+            return false
+        }
     }
 }
 
@@ -345,7 +376,14 @@ private func until(
     catchSignals(SignalSet(.user2), .none, in: process, &context)
     let member = processReference(process, &context)
     let exits = stress.value.exits.load(ordering: .relaxed)
-    for _ in 0..<4 { addThread(process, mask: .none, &context) }
+    // All are on the list before one runs. In a program only its own threads make others, so
+    // none comes while the rest are gathered.
+    let first = listThread(process, mask: .none, &context), second = listThread(process, mask: .none, &context)
+    let third = listThread(process, mask: .none, &context), fourth = listThread(process, mask: .none, &context)
+    start(first, &context)
+    start(second, &context)
+    start(third, &context)
+    start(fourth, &context)
     let steps = 4 + random(40)
     for _ in 0..<steps {
         if isEnding(process, &context) { break }

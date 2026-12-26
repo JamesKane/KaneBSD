@@ -19,6 +19,8 @@ public struct Process: Numbered, ~Copyable {
     public let serial: UInt64
     private let stageWord = Atomic<UInt64>(ProcessStage.making.rawValue)
     public let state: SpinLock<ProcessState>
+    /// Grows with each change of what the threads keep in their `Caller`.
+    let lentGeneration = Atomic<UInt64>(1)
     public let links: GuardedCell<ProcessLinks, ProcessTree>
     /// Who waits for something to happen to a child.
     public let children = GuardedWaitList<ProcessTree>()

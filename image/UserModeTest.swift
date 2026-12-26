@@ -5,6 +5,8 @@ import CFoundation
 import Core
 import KernelFoundation
 import Maps
+import Processes
+import Signals
 import Synchronization
 
 // Programs in user mode, and the kernel's copies to and from them (docs/lld/syscall-path.md,
@@ -14,8 +16,8 @@ import Synchronization
 // QEMU does not check caches, orders or barriers, and keeps no x87 pointers, so that
 // `user_registers_restore` clears them on AMD's CPUs cannot be seen.
 
-/// The numbers of `TestProgram` from here on are of the threads of this test.
-var firstUser: UInt64 { 2000 }
+/// The threads with numbers from here on are of this test.
+var firstUser: Int32 { 2000 }
 
 private var codePage: UInt64 { 0x40_0000 }
 private var dataPage: UInt64 { UInt64(USER_DATA) }
@@ -49,6 +51,8 @@ private struct Program: ~Copyable {
     let steps = Atomic<UInt64>(0)
     let boundaries = Atomic<UInt64>(0)
     let done = Atomic<UInt64>(0)
+    /// How it exited: 1 by itself, 2 by `SIGKILL`, 3 otherwise.
+    let status = Atomic<UInt64>(0)
 }
 
 private struct State: ~Copyable {
@@ -259,7 +263,7 @@ private func vectorsAreRight(_ slot: Int) -> Bool {
 // MARK: System calls
 
 private func systemCall(_ context: inout Sleepable) {
-    guard let number = programs.value.withCurrent({ $0.number }), number >= firstUser else {
+    guard let number = programs.value.withCurrent({ $0.id }), number >= firstUser else {
         panic("a system call of no program of the test's")
     }
     let slot = Int(number - firstUser)
@@ -300,7 +304,7 @@ private func systemCall(_ context: inout Sleepable) {
         } else if call == UInt64(USER_CALL_CHECK_FULL) {
             changeAndPutBack(slot, round, &context)
         } else if state.value.programs[slot].calls.load(ordering: .relaxed) > 3 * rounds {
-            setOwnAttention(.end)
+            exitProgram(&context)
         }
     case USER_CALL_REPORT:
         // ENOSYS, and the flag that says that it is an error.
@@ -308,7 +312,7 @@ private func systemCall(_ context: inout Sleepable) {
         // Once more: the program makes the call again, with all as it was.
         if state.value.programs[slot].calls.load(ordering: .relaxed) == 2 { withUserFrame { $0.restartSystemCall() } }
     case USER_CALL_DONE:
-        setOwnAttention(.end)
+        exitProgram(&context)
     case USER_CALL_CLOSED:
         break
     case USER_CALL_UNREACHABLE:
@@ -324,7 +328,7 @@ private func systemCall(_ context: inout Sleepable) {
         withUserFrame { $0.setError(78) }
     default:
         check(slot, 8, false)
-        setOwnAttention(.end)
+        exitProgram(&context)
     }
 }
 
@@ -462,7 +466,7 @@ private func expectedTrace(_ kind: Kind) -> UInt64 {
     }
 }
 
-/// `TestProgram.trapped`.
+/// `ProgramHooks.trapped`.
 func userTrapped(_ slot: Int, _ trap: Trap, _ refusal: FaultRefusal?, _ context: inout Sleepable) {
     check(slot, 0, !isUserAccessOpen())
     check(slot, 9, heldLocks().isEmpty)
@@ -503,24 +507,32 @@ func userTrapped(_ slot: Int, _ trap: Trap, _ refusal: FaultRefusal?, _ context:
         check(slot, 11, refusal == nil)
     }
     // Past what trapped. A kind that the program does not expect ends it.
-    if count > 0xffff_ffff { return setOwnAttention(.end) }
+    if count > 0xffff_ffff { return exitProgram(&context) }
     withUserFrame { $0.setProgramCounter(resume) }
 }
 
-/// `TestProgram.returnToUser`.
-func userBoundary(_ slot: Int, _ context: inout Sleepable) -> Boundary {
+/// `_exit`: the way back does the rest.
+private func exitProgram(_ context: inout Sleepable) {
+    _ = programs.value.withCurrent { $0.endProcess(.exited(0), &context) }
+}
+
+/// `ProgramHooks.exit`: as exit does, out of the program's memory before the thread ends.
+func userExits(_ slot: Int, _ status: ExitStatus, _ process: borrowing Ref<Process>, _ context: inout Sleepable) {
+    state.value.programs[slot].status.store(status == .exited(0) ? 1 : status == .killed(.kill, hasCore: false) ? 2 : 3,
+                                            ordering: .relaxed)
+    leaveProgramMemory()
+    exitStage(process, &context)
+}
+
+/// `ProgramHooks.release`: the thread is on its way out.
+func userReleased(_ slot: Int) {
+    state.value.programs[slot].done.store(1, ordering: .releasing)
+}
+
+/// `ProgramHooks.deliver`: a post has brought it to the way back.
+func userDelivered(_ slot: Int) {
     check(slot, 9, heldLocks().isEmpty)
-    let asked = ownAttention()
-    if asked.contains(.end) {
-        // As exit does: out of the program's memory before the thread ends.
-        // Sound: borrows nothing that could end before the mapping does.
-        unsafe setOwnProgramRoot(0, space: 0)
-        state.value.programs[slot].done.store(1, ordering: .releasing)
-        return .neverAgain
-    }
-    clearOwnAttention(.signal)
     state.value.programs[slot].boundaries.wrappingAdd(1, ordering: .releasing)
-    return .goOn
 }
 
 /// A word of the kernel's, which a program asks for.
@@ -532,14 +544,16 @@ private func programKernelAddress() -> UInt64 {
 // MARK: The threads
 
 private enum UserRunner: ThreadBody {
-    static func run(_ object: consuming Ref<TestProgram>, _ context: inout Sleepable) {
-        let slot = Int(object.object.number - firstUser)
+    static func run(_ object: consuming Ref<ProgramThread>, _ context: inout Sleepable) {
+        let slot = Int(object.object.id - firstUser)
         let kind = Kind(rawValue: state.value.programs[slot].kind.load(ordering: .relaxed))!
         programs.value.give(object)
+        _ = programs.value.withCurrent { $0.startRunning(&context) }
         do throws(Errno) {
             giveUserRegisters(try UserRegisters())
         } catch {
             check(slot, 13, false)
+            _ = programs.value.withCurrent { $0.takeOffList(&context) }
             state.value.programs[slot].done.store(1, ordering: .releasing)
             // Sound: borrows nothing that could end before the mapping does.
             endCurrentThread(unsafe Sleepable())
@@ -574,6 +588,7 @@ private func prepare(
     state.value.programs[slot].steps.store(0, ordering: .relaxed)
     state.value.programs[slot].boundaries.store(0, ordering: .relaxed)
     state.value.programs[slot].done.store(0, ordering: .relaxed)
+    state.value.programs[slot].status.store(0, ordering: .relaxed)
     fill(slot)
     state.value.programs[slot].root.store(space.rootAddress, ordering: .relaxed)
     state.value.programs[slot].space.store(space.spaceAddress, ordering: .relaxed)
@@ -583,9 +598,31 @@ private func prepare(
     #endif
 }
 
-private func start(_ slot: Int, on binding: Binding, _ context: inout Sleepable) throws(Errno) -> ThreadHandle {
-    guard let object = Ref(TestProgram(firstUser + UInt64(slot))) else { throw .ENOMEM }
-    return try spawn(UserRunner.self, object, ThreadName("user", slot), priority: 120, on: binding, &context)
+/// A program's thread, and its process, which has one thread.
+private struct Started: ~Copyable {
+    let handle: ThreadHandle
+    let process: Ref<Process>
+
+    var thread: ThreadRef { handle.thread }
+
+    /// Waits for the thread's end, and ends its process.
+    consuming func join(_ context: inout Sleepable) {
+        let process = process.share()
+        handle.join(&context)
+        endProcess(process, &context)
+    }
+}
+
+@inline(never) private func start(
+    _ slot: Int, on binding: Binding, _ processes: borrowing TestProcesses, _ context: inout Sleepable
+) throws(Errno) -> Started {
+    let number = firstUser + Int32(slot)
+    let process = try processes.process(500 + Int32(slot), nil, &context)
+    // What a post to it sends, to bring it to its way back.
+    catchSignals(SignalSet(.user1), in: process, &context)
+    let thread = try newProgramThread(number, of: process, &context)
+    let handle = try spawn(UserRunner.self, thread, ThreadName("user", slot), priority: 120, on: binding, &context)
+    return Started(handle: handle, process: process)
 }
 
 private func isRight(_ slot: Int, _ name: StaticString) -> Bool {
@@ -638,7 +675,9 @@ private func startPreempter(on cpu: Int, _ context: inout Sleepable) throws(Errn
 // MARK: Programs that run
 
 /// Two programs on one CPU and two anywhere, with a thread of the kernel's between them.
-private func testRegisters(_ context: inout Sleepable, code: UInt64) throws(Errno) {
+private func testRegisters(
+    _ processes: borrowing TestProcesses, _ context: inout Sleepable, code: UInt64
+) throws(Errno) {
     let first = try Space(), second = try Space()
     let third = try Space(), fourth = try Space()
     try prepare(0, .registers, first, code: code, &context)
@@ -646,8 +685,9 @@ private func testRegisters(_ context: inout Sleepable, code: UInt64) throws(Errn
     try prepare(2, .registers, third, code: code, &context)
     try prepare(3, .registers, fourth, code: code, &context)
     let preempter = try startPreempter(on: cpu(1), &context)
-    let a = try start(0, on: .cpu(cpu(1)), &context), b = try start(1, on: .cpu(cpu(1)), &context)
-    let c = try start(2, on: .any, &context), d = try start(3, on: .any, &context)
+    let a = try start(0, on: .cpu(cpu(1)), processes, &context)
+    let b = try start(1, on: .cpu(cpu(1)), processes, &context)
+    let c = try start(2, on: .any, processes, &context), d = try start(3, on: .any, processes, &context)
     // Posts until they end: each interrupts a program wherever it computes.
     let threads: InlineArray<4, ThreadRef> = [a.thread, b.thread, c.thread, d.thread]
     var isRunning = true
@@ -678,10 +718,12 @@ private func testRegisters(_ context: inout Sleepable, code: UInt64) throws(Errn
     fourth.end(&context)
 }
 
-private func testOne(_ kind: Kind, _ context: inout Sleepable, code: UInt64) throws(Errno) -> Bool {
+private func testOne(
+    _ kind: Kind, _ processes: borrowing TestProcesses, _ context: inout Sleepable, code: UInt64
+) throws(Errno) -> Bool {
     let space = try Space()
     try prepare(0, kind, space, code: code, &context)
-    try start(0, on: .any, &context).join(&context)
+    try start(0, on: .any, processes, &context).join(&context)
     let right = isRight(0, "traps") && space.isUnused
     space.end(&context)
     return right
@@ -708,11 +750,11 @@ private func waitFor(_ context: inout Sleepable, _ body: () -> Bool) -> Bool {
 
 /// A program that only computes, alone on its CPU, so that no timer of the scheduler's comes:
 /// only the interrupt of a post brings it to the kernel.
-private func testPost(_ context: inout Sleepable, code: UInt64) throws(Errno) {
+private func testPost(_ processes: borrowing TestProcesses, _ context: inout Sleepable, code: UInt64) throws(Errno) {
     let space = try Space()
     try prepare(0, .spin, space, code: code, &context)
-    let handle = try start(0, on: .cpu(cpu(2)), &context)
-    let thread = handle.thread
+    let handle = try start(0, on: .cpu(cpu(2)), processes, &context)
+    let member = processReference(handle.process, &context)
     var right = true
     var longest: UInt64 = 0
     for round: UInt64 in 1...20 {
@@ -720,14 +762,15 @@ private func testPost(_ context: inout Sleepable, code: UInt64) throws(Errno) {
         let count = load(data(0, USER_DATA_COUNT))
         if !waitFor(&context, { load(data(0, USER_DATA_COUNT)) > count + 100 }) { right = false }
         let posted = platform.value.now()
-        post(.signal, to: thread, &context)
+        sendSignal(.user1, to: member, &context)
         if !waitFor(&context, { state.value.programs[0].boundaries.load(ordering: .acquiring) >= round }) {
             right = false
             break
         }
         longest = max(longest, platform.value.now() &- posted)
     }
-    post(.end, to: thread, &context)
+    // Killed where it computes: the way back takes the signal, and exit follows.
+    sendSignal(.kill, to: member, &context)
     if !waitFor(&context, { state.value.programs[0].done.load(ordering: .acquiring) == 1 }) {
         right = false
         // It ends by itself, so that the test can.
@@ -735,6 +778,7 @@ private func testPost(_ context: inout Sleepable, code: UInt64) throws(Errno) {
     }
     handle.join(&context)
     if !right { log("  post: longest \(longest * 1_000_000 / platform.value.frequency) us") }
+    if state.value.programs[0].status.load(ordering: .relaxed) != 2 { right = false }
     report("a computing program notices a post", right && isRight(0, "post"))
     space.end(&context)
 }
@@ -942,8 +986,10 @@ private func entry(of memory: borrowing AddressSpace, at address: UInt64, _ cont
 }
 
 private enum Copier: ThreadBody {
-    static func run(_ object: consuming Ref<TestProgram>, _ context: inout Sleepable) {
-        let slot = Int(object.object.number - firstUser)
+    /// A thread of the kernel's in a program's memory, with no program's object.
+    struct Nothing: Counted, ~Copyable { let references = RefCount() }
+    static func run(_ object: consuming Ref<Nothing>, _ context: inout Sleepable) {
+        let slot = 0
         let space = state.value.programs[slot].space.load(ordering: .relaxed)
         // Sound: the space stays until this thread has been joined.
         unsafe setOwnProgramRoot(state.value.programs[slot].root.load(ordering: .relaxed), space: space)
@@ -992,7 +1038,7 @@ private func testCopies(_ context: inout Sleepable) throws(Errno) {
     let openBefore = userCopyTrapsLeftOpen()
     foundOpen.store(0, ordering: .relaxed)
     let preempter = try startPreempter(on: cpu(1), &context)
-    guard let object = Ref(TestProgram(firstUser)) else { throw .ENOMEM }
+    guard let object = Ref(Copier.Nothing()) else { throw .ENOMEM }
     try spawn(Copier.self, object, "copier", priority: 120, on: .cpu(cpu(1)), &context).join(&context)
     stopPreempting.store(1, ordering: .relaxed)
     preempter.join(&context)
@@ -1020,14 +1066,16 @@ private func test(seed: UInt64, _ context: inout Sleepable) throws(Errno) {
     // programs are switched at their interrupts too.
     setPreemptSeed(seed != 0 ? seed : 0x7573_6572)
     let interruptsBefore = userInterrupts()
-    try testRegisters(&context, code: code)
+    let processes = try TestProcesses(mountNumber: 93, &context)
+    try testRegisters(processes, &context, code: code)
     report("programs were interrupted", userInterrupts() >= interruptsBefore + 20)
     // Without it for the rest: it gives the CPU to any thread that is ready, and these
     // count on the one above to take it.
     setPreemptSeed(0)
-    report("a program's traps come back as they are", try testOne(.traps, &context, code: code))
-    report("what a program sets cannot harm the kernel", try testOne(.hostile, &context, code: code))
-    try testPost(&context, code: code)
+    report("a program's traps come back as they are", try testOne(.traps, processes, &context, code: code))
+    report("what a program sets cannot harm the kernel", try testOne(.hostile, processes, &context, code: code))
+    try testPost(processes, &context, code: code)
+    processes.end(&context)
     try testCopies(&context)
     codeFrame.end(&context)
 }

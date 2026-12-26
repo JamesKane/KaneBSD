@@ -5,28 +5,13 @@ import Security
 import Signals
 import Vfs
 
-/// One thread needs the others out of the way.
-public struct Gathering: BitwiseCopyable, Sendable {
-    public enum Kind: Equatable, BitwiseCopyable, Sendable {
-        /// They park on their way back to the program, for `fork` and the start of `execve`.
-        case boundary
-        /// They end, for exit and the commit of `execve`.
-        case end
-    }
-    /// The serial of the thread that gathers.
-    public let gatherer: UInt64
-    public var kind: Kind
-    public init(gatherer: UInt64, kind: Kind) {
-        self.gatherer = gatherer
-        self.kind = kind
-    }
-}
-
 public struct Stop: BitwiseCopyable, Sendable {
     /// Who stopped it.
     public let signal: Signal
     /// Each stop is told once, when all its threads count as stopped.
     public var isParentTold = false
+    /// `wait` has reported it: stock's `P_WAITED`.
+    public var isWaited = false
     public init(_ signal: Signal) { self.signal = signal }
 }
 
@@ -64,6 +49,10 @@ public struct ProcessState: CellGuard, ~Copyable {
     /// The memory is its parent's, who waits for it on `released`: `vfork`.
     public var isBorrowing = false
     public var credential: Ref<Credential>
+    /// Its identities have changed since `execve`: stock's `P_SUGID`.
+    public var hasChangedIdentity = false
+    /// It has called `execve`, so its parent cannot move it to another group: stock's `P_EXEC`.
+    public var hasExecuted = false
     public var signals: SignalState
     /// How many signals to its group it has been sent. Fork compares it.
     public var groupSignals: UInt64 = 0

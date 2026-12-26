@@ -181,6 +181,13 @@ public func resetOwnUserRegisters() {
 
 // MARK: Its memory
 
+/// The running thread takes the kernel's root, which needs nothing kept: for a thread that
+/// ends.
+public func leaveProgramMemory() {
+    // Sound: no root and no space, so there is nothing that must stay.
+    unsafe setOwnProgramRoot(0, space: 0)
+}
+
 /// The running thread goes to other memory, for `execve` and exit: `root` is the address of a
 /// `UserRoot`, `space` what `UserSide.space` says, both 0 for none. The root must stay until
 /// no thread has it.

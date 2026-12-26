@@ -3,20 +3,6 @@ import Core
 import KernelFoundation
 import Synchronization
 
-/// How far a process is in its life. It only goes forward. Being stopped or traced stands
-/// beside it.
-public enum ProcessStage: UInt64, Sendable {
-    /// Only the thread that forks knows it.
-    case making
-    case alive
-    /// One thread is left, which takes it apart.
-    case exiting
-    /// Only its status is left.
-    case zombie
-    /// Collected.
-    case gone
-}
-
 /// Named without a count, with the tree's lock. Before a process leaves the tree, nobody
 /// there names it any more.
 public typealias ProcessRef = GuardedRef<Process, ProcessTree>

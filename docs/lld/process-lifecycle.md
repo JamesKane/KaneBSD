@@ -77,7 +77,7 @@ A process is *stopped* or *traced* beside that, not instead of it. [10](../desig
 | `Process` | Its threads, one `Ref` each, dropped **before the last switch**; the tree, one; whoever holds it for a moment | The last `Ref`: plain memory, so a `deinit` is enough | After *gone*, or later |
 | Group, session | The members' `Ref`s keep the memory. **The id's mark goes when the last member leaves**, under the tree's lock, and the terminal's note of the group is cleared there too | | |
 | Places under `maxproc` and `RLIMIT_NPROC` | The process, until it is collected: zombies count, as on stock | | |
-| Process id | The table, by four marks: process, group, session, reaper | The last mark. A reaper's is set when it becomes one, and goes when it is collected | |
+| Process id | The table, by four marks: process, group, session, reaper subtree (stock's `p_reapsubtree`: the number of the reaper's child that the processes under it descend from) | The last mark. A subtree's goes when nobody of it is left | |
 | Exit status | The zombie | Who collects it | |
 
 **Nothing that can sleep hangs on the last `Ref` of a `Process`.** All that is ended before *zombie*, by the process's own last thread. So a debugger or `procstat` that still has a reference keeps a small record, and nothing else.
@@ -154,7 +154,7 @@ One thread, the *gatherer*, needs the others out of the way: at the boundary (`f
 
 - **Parked** means: in `returnToUser`, or in `vfork`'s wait, counted, and touching nothing of the process until it has looked again under the process's lock. It waits on `resumed` with `endsFor: .end`. A signal does not end that wait, and is looked at afterwards. *Parked* is a mark in the process's list of threads, not a count beside it, so a thread that ends takes its mark along.
 - **A thread that sleeps where only *end* ends it** is waited for, as on stock.
-- **A new thread** (`thr_new`) is linked, and gets the *stop* or *end* that is under way, under one hold of the process's lock. So none slips through.
+- **A new thread** (`thr_new`) is linked, and gets the *stop* or *end* that is under way, under one hold of the process's lock. So none slips through. In two halves, as its `attention` is the thread's own and there is no thread yet to have one: who makes it marks it as ending, under the hold that links it, if a gathering for *end* is under way; and the new thread, before its first way back, asks itself under the lock for whatever is under way, *end*, *stop* or *signal*. A gatherer counts it as soon as it is on the list, and it is neither parked nor gone until it has looked.
 - **A thread that ends takes the kernel's root, empties its `Caller`, and only then leaves the list** and wakes `gathered`. So the last use of the files and the memory is the gatherer's, in its place in the order of exit. And once the gatherer goes on, the old memory is on no CPU for their sake, though they may still be on their way out.
 - **With a stop at the same time** (`SIGSTOP`):
   - A thread that is stopped inside a wait is [woken by a gathering](syscall-path.md#waiting-signals-and-restarts), goes on to the boundary, and parks there.
@@ -169,7 +169,7 @@ One thread, the *gatherer*, needs the others out of the way: at the boundary (`f
 
 In the way back of the thread that called `_exit` or dies of a signal, with its `Caller` taken out and nothing lent. **The order is stock's**, since others see it.
 
-1. Become the gatherer, *end*, and clear a stop. If another has it for *end*, just end: the process is exiting already, with the other's status. That one may be `execve`'s commit: then the exit is overtaken, and the new program runs. **If it is for *boundary*, wait it out and try again**: that fork or failed `execve` must not lose an exit.
+1. Become the gatherer, *end*, and clear a stop. If another has it for *end*, just end: the process is exiting already, with the other's status. That one may be `execve`'s commit: then the exit is overtaken, and the new program runs. **If it is for *boundary*, wait it out and try again**: that fork or failed `execve` must not lose an exit. Waiting it out is being parked, since that gatherer waits for this thread too; a stop keeps it parked as it does any other.
 2. Under both locks: stage *exiting*. From now on it takes no signals. Its pending ones are thrown away, and records of its children's `SIGCHLD` are taken off its queue.
 3. Stop its timers, and wait for them. They post signals to the process, so it must still be there.
 4. **Close its files**: let go of the descriptor table, its directories, and have the ender [finish](address-spaces.md#uses): another thread may have dropped the last use of a file as it ended. This may take long, and wakes readers of its pipes before the parent hears of the exit.
@@ -178,7 +178,7 @@ In the way back of the thread that called `_exit` or dies of a signal, with its 
 7. **Allocate nothing from here on.**
 8. Under the tree's lock, as one step:
    - if it leads a session: the terminal is let go (what that needs of the terminal was done before, between 6 and 7, and is looked at again);
-   - its children go to their reapers. Those that are zombies are announced there, with `SIGCHLD`. Traced ones are killed and go to their real parents;
+   - its children go to their reapers. Those that are zombies are announced there, with `SIGCHLD`. Traced ones are killed and go to their real parents (to the reaper, if the exiting one was the real parent too);
    - its orphans, which a debugger has, get the reaper as their real parent;
    - write status and usage into `ended`. Stage *zombie*;
    - tell the parent: `SIGCHLD`, and wake `parent.children`. If the parent ignores `SIGCHLD` or has `SA_NOCLDWAIT`, the family's reaper gets the zombie instead, and a parent that waits is woken to find `ECHILD`;
@@ -188,7 +188,7 @@ In the way back of the thread that called `_exit` or dies of a signal, with its 
 9. Drop the thread's `Ref`s, and return *never again* to L1.
 
 - **`SIGCHLD` needs no memory**: its record is made with the child, one for its whole life. It is an object of its own, and the child and a queue each have a `Ref` to it, so it cannot be freed while queued. So step 8 cannot fail. One rule keeps it safe: **the record is on the queue of the current `parent`, or on none.** It is taken off, under that parent's lock, whenever the parent changes, when the parent begins to exit, and in `wait` before the tree lets go of the child. If it is queued already when the child stops, goes on or exits, it is rewritten in place, as on stock.
-- **A reaper that exits** keeps those it reaps until it is collected itself, as on stock. Then they go to its own reaper, those that are zombies with a new `SIGCHLD`.
+- **A reaper that exits** keeps those it reaps until it is collected itself, as on stock. Then they go to its own reaper, those that are zombies with a new `SIGCHLD`. Stock sends none there, so a `wait` that already sleeps in that reaper does not wake for them.
 - **A zombie can be collected while its last thread is still between 8 and 9.** That is safe: the thread has its own `Ref` until the end. The usage in `ended` was taken before, so a few microseconds are missing, as on stock.
 - `SIGCHLD` arrives **before** `wait` can miss the zombie: both happen under one lock.
 - Process 1 that exits is a panic, as on stock.
@@ -206,13 +206,19 @@ In the way back of the thread that called `_exit` or dies of a signal, with its 
 - All threads of a process that wait are woken together, since each may look for something else.
 - **The status is copied out after the lock.** If that fails, `EFAULT`, and the zombie is gone. Stock does the same.
 
+## Groups and job control
+
+- **A group is orphaned by stock's flag** (`PGRP_ORPHANED`), which a signal and a terminal look at, not by a count of 0. It is set when the last member whose parent is in another group of the session leaves, moves or exits, and then, if a member is stopped, all of them get `SIGHUP` and `SIGCONT`. A group that never had such a parent is not flagged.
+- `parentsOutside` is that count (stock's `pgrp_calc_jobc`), kept right at every change. A process's parent for job control is its real parent, or for one that has exited the reaper that stands in. So each process lists those for which it is that parent, and a change of its own group is a walk over one list.
+- *Built*: the steps are `TreeSteps`, `GroupSteps` and `WaitSteps`, against a `TreeFamily`; `ProcessTree` is the kernel's. `Groups` and `Wait` are the calls' side, which lock and allocate.
+
 ## Debuggers, orphans and descriptors
 
 They come in M4. The rules are fixed now, since they decide who frees a zombie.
 
 - **A traced process belongs to its debugger**: `parent` is the debugger, `realParent` stays, and the real parent lists it among its *orphans*. So its `wait` does not say `ECHILD`, and finds nothing until the debugger is done.
 - **`claims`** says who may still collect: the *parent*, by `wait`, and a *descriptor* from `pdfork`. A zombie leaves the tree when its last claim is used. A debugger that collects a traced zombie uses none: it gives the zombie back to the real parent, which gets its `SIGCHLD` then.
-- If the debugger exits, its traced processes are killed (`kern.kill_on_debugger_exit`) and go back to their real parents, with `debugger` cleared.
+- If the debugger exits, its traced processes are killed (`kern.kill_on_debugger_exit`) and go back to their real parents, with `debugger` cleared. A traced **zombie** that it still holds goes to the zombie's reaper instead: stock clears `P_TRACED` at a process's own exit, and so do we.
 - **A debugger that reads memory** takes a `Use` of the space under the process's lock. So exit does not wait for debuggers, as stock does with `p_lock`: the memory lives as long as somebody reads it.
 
 ## Signals, as far as M2 goes
@@ -220,9 +226,9 @@ They come in M4. The rules are fixed now, since they decide who frees a zombie.
 `sh` needs: `sigaction`, `sigprocmask`, `sigsuspend`, `kill`, `sigreturn`, `sigfastblock`, `SIGCHLD`, `SIGINT`, `SIGTSTP`, `SIGTTIN`, `SIGTTOU`, `SIGCONT`, and the signals of faults.
 
 - Which signal comes next, what it does, and what stopping and continuing do to pending ones is a **lib** state machine over values. M4's `signals-and-terminals` completes it and does not replace it.
-- **Posting**: under the target's process lock. Put it into the process's pending set, choose a thread that does not block it, set *signal* in its `attention`, end its wait if it may be interrupted. `SIGCONT` and `SIGKILL` also wake stopped ones. **If every thread is parked, nobody is there to take a stop**, as when a shell's child waits in `vfork`: then the sender takes it, if its action is the default and some thread does not block it, and unless it is one of the [stops that do not happen](syscall-path.md#waiting-signals-and-restarts). It puts down `stopped` and tells the parent. It has the tree's lock, as all who send to another process. A signal to the group adds one to `groupSignals`. The memory for its `siginfo` is allocated without waiting, under these locks. If there is none, the signal goes without it, as on stock.
+- **Posting**: under the target's process lock. Put it into the process's pending set, choose a thread that does not block it, set *signal* in its `attention`, end its wait if it may be interrupted. `SIGCONT` and `SIGKILL` also wake stopped ones. **If every thread is parked, nobody is there to take a stop**, as when a shell's child waits in `vfork`: then the sender takes it, if its action is the default and some thread does not block it, and unless it is one of the [stops that do not happen](syscall-path.md#waiting-signals-and-restarts). It puts down `stopped` and tells the parent. It has the tree's lock, as all who send to another process. A signal to the group adds one to `groupSignals`, **after it is pending**: fork notes the count and then looks, so it finds the signal or a count that has changed. The memory for its `siginfo` is allocated without waiting, under these locks. If there is none, the signal goes without it, as on stock.
 - **Parking and leaving take a stop too.** A stop that is posted just before the last thread that could take it parks, or ends, would be taken by nobody: the sender saw a thread, and the thread does not look. So a thread that parks marks itself, passes on what was sent to it, and then does what the sender does. A thread that leaves does the same. The tree's lock is held for this as for a post, to know whether the group is orphaned.
-- **A stopped process acts on no signal but `SIGKILL`.** The others stay pending until `SIGCONT`. A thread clears its *signal* bit before it looks, and finds nothing to act on while the process is stopped. So **a thread that goes on after a stop sets the bit again** if something is pending that it does not block (`lookAgain`). Otherwise a signal that came during the stop is stranded.
+- **A stopped process acts on no signal but `SIGKILL`.** The others stay pending until `SIGCONT`. A thread clears its *signal* bit before it looks, and finds nothing to act on while the process is stopped. So **a thread that goes on after a stop sets the bit again** if something is pending that it does not block (`lookAgain`). Otherwise a signal that came during the stop is stranded. **Also when the stop is over before the thread has got to it**: `SIGCONT` may come between the look that took the stop and *stop* at the boundary, which then has nothing to wait for.
 - **`SIGSTOP` is taken by a thread**, not done by the sender to threads that sleep, as stock does. So `SIGSTOP` and `SIGCONT` sent at once to a process that sleeps may tell its parent nothing, where stock tells of both. Process 1 takes no default action, a stop included.
 - **The pending queue is emptied before it ends**, and more signals go without `siginfo` rather than wait for memory. Its list has one link, so taking the `SIGCHLD` record off walks it. The queue is at most 128 records and the records of children.
 - **`SIGCONT` is posted with the tree's lock held**, since the parent must be told. Who sends to a process by its id has that lock anyway.
@@ -278,7 +284,7 @@ The kernel makes process 0 for its own threads, and process 1 as a fork of nothi
 | Shared, first, by one hand | The types above with all their wait lists, `ProcessTree`, `TreeCell`, `SignalRecord`, `SignalState` with its values in `lib/signals`, `isBorrowing` | `syscall-path`'s shared 1; the shared jobs of `address-spaces` and `vnode-layer` |
 | Signals, their core | `lib/signals`: which comes next and what it does; `Post`, passing a signal on, the `SIGCHLD` record at work | Shared |
 | The tree | `ProcessTree`, `ProcessId`, `Groups` (`setsid`, `setpgid`, `tcsetpgrp`'s part, `kill` to one, a group and all), `Wait`; host tests and model | Shared; signals' core; waits and attention |
-| Threads of a program | `ProgramThread`, `Gather`, `Stop`, `ReturnToUser`, `LookAtAttention` | The same |
+| Threads of a program | `ProgramThread`, `Gather`, `Stop`, `ReturnToUser`, `LookAtAttention`. *Built*; what a delivery, an exit step and the release of what a thread has lent do are functions given to `startPrograms` | The same |
 | Fork and exit | `Fork` with the wait of `vfork`, `Exit`; `contract` and the table of `ProgramFormat` | All above; address spaces; descriptor tables |
 | Signals, their delivery | `Deliver`, `contract/program/SignalFrame`, `sigreturn` | Threads of a program |
 | Execve | `lib/elf`, `Execve`; `contract/program/` for the stack and shared page | Threads of a program, signals' core, address spaces, vnodes, descriptor tables |

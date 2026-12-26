@@ -2,4 +2,6 @@
 # Processes, their tree and their signals. docs/lld/process-lifecycle.md has the design.
 kane_swift_module(process-swift MODULE Processes LAYER 5
   SOURCES PendingSignals.swift Posting.swift SignalSteps.swift Process.swift ProcessState.swift ProcessTree.swift ProgramThread.swift SignalRecord.swift SignalState.swift
-  IMPORTS foundation-swift core-swift security-swift vfs-swift signals-swift C_IMPORTS CFoundation)
+    TreeValues.swift ProcessId.swift TreeSteps.swift GroupSteps.swift WaitSteps.swift Groups.swift Wait.swift
+    Gather.swift Stop.swift LookAtAttention.swift ReturnToUser.swift
+  IMPORTS foundation-swift arch-swift core-swift security-swift vfs-swift signals-swift C_IMPORTS CFoundation)

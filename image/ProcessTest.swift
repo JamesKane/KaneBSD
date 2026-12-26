@@ -183,7 +183,7 @@ private func become(_ stage: ProcessStage, _ process: borrowing Process, _ conte
 @inline(never) func testProcesses(_ context: inout Sleepable) {
     var isRefused = false
     do throws(Errno) {
-        try startProcessTree()
+        // The boot has made it.
         do throws(Errno) { try startProcessTree() } catch { isRefused = error == .EBUSY }
         report("there is one tree of processes", isRefused)
         let mount = try mountTmpFs(Options(), on: nil, number: 90, &context)

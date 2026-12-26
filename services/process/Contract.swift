@@ -3,6 +3,7 @@ import Arch
 import Core
 import KernelFoundation
 import Signals
+import Synchronization
 
 // Which kind of program a process runs, and what the layer above does for each kind
 // (docs/lld/process-lifecycle.md, The contract of a process). Nothing here asks which one it
@@ -23,6 +24,51 @@ public enum CallEnding: Equatable, BitwiseCopyable, Sendable {
     case process(ExitStatus)
 }
 
+/// Which parts of a new program go to random places: stock's `kern.elf64.aslr`, whose names
+/// the loader's variables have.
+public struct Randomisation: BitFlags {
+    public let rawValue: UInt32
+    public init(rawValue: UInt32) { self.rawValue = rawValue }
+    /// `enable`: a program that has a fixed place has its other parts moved.
+    public static var enable: Randomisation { Randomisation(rawValue: 1) }
+    /// `pie_enable`: a position independent one is moved too.
+    public static var positionIndependent: Randomisation { Randomisation(rawValue: 2) }
+    /// `stack` and `shared_page`.
+    public static var stack: Randomisation { Randomisation(rawValue: 4) }
+    public static var sharedPage: Randomisation { Randomisation(rawValue: 8) }
+    public static var all: Randomisation { .enable | .positionIndependent | .stack | .sharedPage }
+}
+
+/// What holds for programs that start from now on. Stock's default is all of it; the boot and
+/// the tests turn it off, so that what a program says is the same each time.
+public let programRandomisation = Atomic<UInt32>(Randomisation.all.rawValue)
+
+/// What a format is told of the program whose start it makes, beside its space and what it
+/// is given. Addresses are the program's.
+public struct ProgramStart: BitwiseCopyable, Sendable {
+    /// Where it begins: the interpreter's entry, if it has one.
+    public var entry: UInt64 = 0
+    /// The program's own entry.
+    public var programEntry: UInt64 = 0
+    public var programHeaders: UInt64 = 0
+    public var headerCount: Int = 0
+    /// Where the interpreter is, or else the program's base.
+    public var base: UInt64 = 0
+    /// `e_flags`.
+    public var flags: UInt32 = 0
+    /// `PT_GNU_STACK`: its protection as `PROT_*`, 0 without the header.
+    public var stackProtection: UInt8 = 0
+    /// The most that the stack may grow to, in bytes, a multiple of a page.
+    public var stackSize: UInt64 = 0
+    /// `RLIMIT_STACK` as the program has it.
+    public var stackLimit: UInt64 = 0
+    /// Where the largest data segment would end: what has no place of its own goes from there.
+    public var heapEnd: UInt64 = 0
+    /// What holds for this program.
+    public var randomise = Randomisation(rawValue: 0)
+    public init() {}
+}
+
 /// The functions for one contract: plain ones of the layer above.
 public struct ProgramFormat {
     public typealias SystemCall =
@@ -30,6 +76,15 @@ public struct ProgramFormat {
     public typealias Trapped = @convention(thin) (borrowing ProgramThread, Trap, FaultRefusal?, inout Sleepable) -> Void
     public typealias Deliver = @convention(thin) (borrowing ProgramThread, TakenSignal, inout Sleepable) -> Void
     public typealias Released = @convention(thin) (borrowing ProgramThread, inout Sleepable) -> Void
+
+    /// The start of a new program, at `execve`'s step 5: maps its stack and the page that
+    /// it returns from signals through, writes what it finds there, and sets **every**
+    /// starting register. Returns where the code that ends a handler is. An error kills the
+    /// process, whose old program is gone.
+    public typealias Start = @convention(thin) (
+        inout ProgramStart, inout ProgramArguments, borrowing Table<UInt8>, borrowing Use<AddressSpace>,
+        inout TrapFrame, inout Sleepable
+    ) throws(Errno) -> UInt64
 
     /// From the words in the frame to the result in the frame. What the thread has is lent.
     let systemCall: SystemCall
@@ -42,11 +97,14 @@ public struct ProgramFormat {
     /// For the tests: a thread that ends has emptied its `Caller`, and is still on the list.
     /// Not optional: Swift 6.4.4 crashes on an optional `@convention(thin)` function here.
     let released: Released
+    /// The tests' formats start no program.
+    let start: Start
 
     public init(
         systemCall: @escaping SystemCall, trapped: @escaping Trapped, deliver: @escaping Deliver,
-        released: @escaping Released
+        released: @escaping Released, start: @escaping Start = startNothing
     ) {
+        self.start = start
         self.systemCall = systemCall
         self.trapped = trapped
         self.deliver = deliver
@@ -54,8 +112,19 @@ public struct ProgramFormat {
     }
 }
 
+/// For a contract whose programs are not started from a file.
+public let startNothing: ProgramFormat.Start = { _, _, _, _, _, _ throws(Errno) in throw .ENOEXEC }
+
 private let freebsdFormat = Late<ProgramFormat>()
 private let testFormat = Late<ProgramFormat>()
+/// What a program of FreeBSD's may be given. Not a part of its format: a structure of this
+/// size with functions in it stops Swift 6.4.4 in its IR generation.
+private let freebsdBounds = Late<ExecveBounds>()
+
+/// Once, at boot, with the format. `EBUSY` for a second time.
+public func setExecveBounds(_ bounds: ExecveBounds) throws(Errno) { try freebsdBounds.start(bounds) }
+
+var execveBounds: ExecveBounds { freebsdBounds.value }
 
 /// The kernel's one kind of program object.
 public let programs = Late<Programs<ProgramThread>>()

@@ -37,6 +37,9 @@ public protocol FileSystem: ContentKind {
     /// How the device that a node of kind *character device* stands for is opened. Nil:
     /// there is none, `ENXIO`.
     static func device(_ file: borrowing Locked<Self>) throws(Refusal) -> DeviceOpener?
+    /// The memory object that has a regular file's bytes, which `execve` and `mmap` map. Nil:
+    /// the filesystem has none. It stays as long as the vnode is in use.
+    static func memory(_ file: borrowing Locked<Self>) throws(Refusal) -> Ref<MemoryObject>?
 
     // MARK: Under the exclusive lock, in the write section
 
@@ -120,6 +123,7 @@ extension FileSystem {
         throw .errno(.EINVAL)
     }
     public static func device(_ file: borrowing Locked<Self>) throws(Refusal) -> DeviceOpener? { nil }
+    public static func memory(_ file: borrowing Locked<Self>) throws(Refusal) -> Ref<MemoryObject>? { nil }
     public static func find(_ directory: inout Locked<Self>, _ name: Name, for: Purpose, _: inout Sleepable) throws(Refusal) -> Found {
         throw .errno(.EOPNOTSUPP)
     }

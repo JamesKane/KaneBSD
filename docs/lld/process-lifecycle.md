@@ -128,6 +128,15 @@ The commit, in this order: the gathering changes from *boundary* to *end*, and t
 - **When it fails, stock differs.** Stock destroys the old memory before it maps the program. If a segment cannot be mapped, or the ELF interpreter does not exist, there is nothing to return to, and the process ends with `SIGABRT`. We could return an errno. Programs can see that, so we end the process as well, for the failures where stock does. The old memory is still whole when we decide, so this is one line.
 - What a FreeBSD program finds at its start (the auxiliary vector, the stack's layout, the shared page) is FreeBSD's format. L6 supplies it through an interface that this layer defines, [`ProgramFormat`](#the-contract-of-a-process). The same interface has the signal frame, and later the core dump.
 
+**Built** in `services/process` (Execve.swift and the files beside it) and `contract/program`. Where the steps above are not the whole of it:
+
+- **The commit's order** is in ExecveSteps.swift, written against a world, and the model checker runs it against `_exit`, a second `execve`, `fork` and `vfork`.
+- **After the gathering only one thing can fail**: a descriptor table of its own for a shared one (`rfork(RFPROC)` without `RFFDG`). Then the process is killed.
+- **The format's start** gets the program's entry, the interpreter's base and the limits, the strings, the path for `AT_EXECPATH`, the new space, and a register area that it may set as a whole. It returns the address of the signal code.
+- **What the bounds are** (`ARG_MAX`, `MAXDSIZ` and the like) comes from FreeBSD's headers, so L6 gives them to this layer at boot.
+- **Where we differ from stock**: there is no vDSO and no `AT_KPRELOAD`; `AT_BSDFLAGS` is 0, as we have no `sigfastblock`; `AT_HWCAP` names only what the kernel saves; the only page size is 4096; a program that `fexecve` starts has no `AT_EXECPATH` and is named "(fexecv)"; the name is the last part of the path that was given.
+- **Not built**: mount flags `noexec` and `nosuid`; `RLIMIT_NPROC` for a program that the kernel starts.
+
 ### The contract of a process
 
 [Design 16](../design/16-darwin-contract.md) may add a second kind of program. These rules keep that possible, and add nothing that a program sees.

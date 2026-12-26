@@ -43,15 +43,18 @@ extension Process {
         space?.end(&context)
     }
 
-    /// Lets go of the text vnode and the limits.
+    /// Lets go of the files that it runs and the limits.
     @inline(never) borrowing func endRest(_ context: inout Sleepable) {
-        var text: Use<Vnode>? = nil
+        var text: RunningFile? = nil
+        var interpreter: RunningFile? = nil
         var limits: Ref<Limits>? = nil
         state.withLock(&context) { state, _ in
             text = state.image.text.take()
+            interpreter = state.image.interpreter.take()
             limits = state.limits.take()
         }
         text.take()?.end(&context)
+        interpreter.take()?.end(&context)
         _ = consume limits
     }
 }

@@ -43,6 +43,12 @@ private enum Plant {
     case noWake
     /// PLANTED: a thread that goes on after a stop does not look again.
     case noLookAgain
+    /// PLANTED: `execve` puts the new memory in place before the others are gone.
+    case memoryFirst
+    /// PLANTED: `execve` wakes the parent of `vfork` before the memory is swapped.
+    case wakesFirst
+    /// PLANTED: `execve` ends the old program before the others are gone.
+    case oldFirst
 }
 
 /// The words of one process, under its lock.
@@ -68,6 +74,9 @@ private final class World {
     let exits: Plain<UInt64>
     /// 1 while a child of `vfork` has the memory.
     let borrowed: Plain<UInt64>
+    /// What `execve` changes: the memory in the process's place, the rest of its state, and
+    /// whether the old program has been ended. And how often it was committed.
+    let memory, state, oldEnded, commits: Plain<UInt64>
     /// The thread that posts, by the model's number.
     var sender = -1
 
@@ -90,12 +99,17 @@ private final class World {
         ending = (0..<threads).map { model.plain("ending \($0)") }
         note = (0..<threads).map { model.plain("note \($0)") }
         attention = (0..<threads).map { model.atomic("attention \($0)") }
-        inMemory = (0..<threads).map { model.plain("in memory \($0)", 1) }
+        // One that is not on the list at the start has not been in the program.
+        inMemory = (0..<threads).map { model.plain("in memory \($0)", $0 < listed ?? threads ? 1 : 0) }
         news = model.atomic("news")
         delivered = model.atomic("delivered")
         isThrough = model.atomic("through")
         exits = model.plain("exits")
         borrowed = model.plain("borrowed", 1)
+        memory = model.plain("memory")
+        state = model.plain("state")
+        oldEnded = model.plain("old program ended")
+        commits = model.plain("commits")
     }
 
     func host(_ me: Int) -> Host { Host(it: self, me: me) }
@@ -338,6 +352,147 @@ private struct Host: ThreadHost {
     func askUnderWay(_ target: inout Threads, _ name: Int, _ spinning: inout Spinning) {
         if it.isPlanted(.noBit, "a new thread without the bit") { return }
         askForWhatIsUnderWay(&target, name, &spinning)
+    }
+}
+
+// MARK: `execve`
+
+/// What the model's new program is: nothing to hold.
+private struct Program: ~Copyable {}
+
+extension Host: ExecveHost {
+    /// No other thread is on the list, and none is in the program's memory.
+    private func expectAlone(_ target: inout Threads, _ name: Int, _ what: String) {
+        it.model.expect(target.isAlone(name), what)
+        for other in 0..<it.threads where other != me && it.listed[other].load() == 0 {
+            it.model.expect(it.inMemory[other].load() == 0, what)
+        }
+        it.model.expect(it.isThrough.load(ordering: .sequentiallyConsistent) == 0, what)
+    }
+
+    func takeNewMemory(_ new: inout Program, _ context: inout Sleepable) {
+        locked(&context) { target, name, _ in
+            expectAlone(&target, name, "the memory is swapped under another thread")
+            it.model.expect(it.exiting.load() == 0, "an exiting process takes a new program")
+            it.memory.store(1)
+        }
+    }
+
+    func takeNewState(_ new: inout Program, _ context: inout Sleepable) -> Bool {
+        locked(&context) { target, name, _ in
+            expectAlone(&target, name, "the state is changed under another thread")
+            it.state.store(1)
+            it.commits.store(it.commits.load() + 1)
+        }
+        return true
+    }
+
+    func giveMemoryBack(_ context: inout Sleepable) {
+        locked(&context) { _, _, _ in
+            if it.borrowed.load() == 0 { return }
+            it.model.expect(it.memory.load() == 1, "the parent is woken while the child runs on its memory")
+            it.borrowed.store(0)
+            // The parent is the last of the model's threads.
+            _ = it.attention[it.threads - 1].bitwiseOr(woken, ordering: .sequentiallyConsistent)
+        }
+    }
+
+    func endOldProgram(_ new: inout Program, _ context: inout Sleepable) {
+        locked(&context) { target, name, _ in
+            expectAlone(&target, name, "the old program is ended under another thread")
+            it.oldEnded.store(it.oldEnded.load() + 1)
+        }
+    }
+
+    func commitInOrder(_ new: inout Program, _ context: inout Sleepable) -> Bool {
+        if it.plant == .memoryFirst && it.model.mutated("the memory is swapped before the others are gone") {
+            takeNewMemory(&new, &context)
+            endOthers(&context)
+        } else if it.plant == .wakesFirst && it.model.mutated("the parent is woken first") {
+            endOthers(&context)
+            giveMemoryBack(&context)
+            takeNewMemory(&new, &context)
+        } else if it.plant == .oldFirst && it.model.mutated("the old program is ended first") {
+            endOldProgram(&new, &context)
+            endOthers(&context)
+            takeNewMemory(&new, &context)
+        } else {
+            return takeOver(&new, &context)
+        }
+        _ = takeNewState(&new, &context)
+        return true
+    }
+}
+
+/// `execve` by a call: gathered at the boundary, committed, and then the new program's end.
+/// Made again when another thread gathers, as a call that restarts.
+private func execute(_ host: Host) {
+    var context = Sleepable()
+    while !host.gatherAtBoundary(&context) {
+        if !wayBack(host) { return }
+    }
+    var new = Program()
+    _ = host.commitInOrder(&new, &context)
+    if wayBack(host) { leave(host) }
+}
+
+/// What holds at the end of a run with `execve`: it committed once or not at all, and all of
+/// it or nothing.
+private func executed(_ it: World) -> String? {
+    if it.listed.contains(where: { $0.value != 0 }) { return "a thread is left on the list" }
+    if it.commits.value > 1 { return "two threads have committed a program" }
+    if it.memory.value != it.state.value { return "a process has half of a new program" }
+    return nil
+}
+
+/// `execve` against `_exit` of another thread.
+private func exitAndCommit(_ plant: Plant) -> (Model) -> Void {
+    { model in
+        let it = World(model, plant, threads: 2)
+        _ = model.thread("executes") { execute(it.host(0)) }
+        _ = model.thread("exits") { exitProcess(it.host(1)) }
+        model.atEnd { executed(it) }
+    }
+}
+
+/// Two threads that call `execve` at once.
+private func twoExecutions(_ plant: Plant) -> (Model) -> Void {
+    { model in
+        let it = World(model, plant, threads: 2)
+        for number in 0..<2 { _ = model.thread("execve \(number)") { execute(it.host(number)) } }
+        model.atEnd { executed(it) ?? (it.commits.value == 1 ? nil : "no program is committed") }
+    }
+}
+
+/// `execve` against `fork` of another thread, whose copy of the memory may not be disturbed.
+private func forkAndExecution(_ plant: Plant) -> (Model) -> Void {
+    { model in
+        let it = World(model, plant, threads: 2)
+        _ = model.thread("executes") { execute(it.host(0)) }
+        _ = model.thread("forks") {
+            let host = it.host(1)
+            _ = fork(host)
+            _ = run(host)
+        }
+        model.atEnd { executed(it) ?? (it.commits.value == 1 ? nil : "no program is committed") }
+    }
+}
+
+/// A `vfork` child calls `execve`: its parent goes on once the child has its own memory.
+private func childExecutes(_ plant: Plant) -> (Model) -> Void {
+    { model in
+        // The second thread is the parent's, which is not on the child's list.
+        let it = World(model, plant, threads: 2, listed: 1)
+        _ = model.thread("the child") { execute(it.host(0)) }
+        _ = model.thread("the parent") {
+            _ = it.attention[1].wait(ordering: .sequentiallyConsistent) { $0 & woken != 0 }
+            var context = Sleepable()
+            it.world.withLock(it.lock, &context) { _ in
+                model.expect(it.borrowed.load() == 0, "the parent runs while the child has the memory")
+                model.expect(it.memory.load() == 1, "the parent runs while the child runs on its memory")
+            }
+        }
+        model.atEnd { executed(it) }
     }
 }
 
@@ -824,5 +979,21 @@ struct GatherModels {
                preemptions: 2, stoppedInAWaitAndAFork(.noWake))
         verify("a signal during a stop", .deadlock, plant: "no second look after a stop", shorten: 0,
                signalDuringAStop(.noLookAgain))
+    }
+
+    @Test func executionHolds() {
+        verify("execve and _exit", nil, preemptions: 2, exitAndCommit(.nothing))
+        verify("two execve", nil, preemptions: 2, twoExecutions(.nothing))
+        verify("execve and fork", nil, preemptions: 2, forkAndExecution(.nothing))
+        verify("a vfork child's execve", nil, preemptions: 2, childExecutes(.nothing))
+    }
+
+    @Test func plantedExecutionBugsAreFound() {
+        verify("two execve", .assertion, plant: "the memory is swapped before the others are gone", shorten: 0,
+               preemptions: 2, twoExecutions(.memoryFirst))
+        verify("execve and _exit", .assertion, plant: "the old program is ended first", shorten: 0,
+               preemptions: 2, exitAndCommit(.oldFirst))
+        verify("a vfork child's execve", .assertion, plant: "the parent is woken first", shorten: 0,
+               preemptions: 2, childExecutes(.wakesFirst))
     }
 }

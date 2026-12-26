@@ -28,7 +28,10 @@ public struct Image: ~Copyable {
     public var name = InlineArray<20, UInt8>(repeating: 0)
     /// The arguments as `ps` shows them, each with its zero. Nil when they were too long.
     public var arguments: Table<UInt8>? = nil
-    public var text: Use<Vnode>? = nil
+    /// The file that it runs, and its interpreter's, which nobody opens for writing while
+    /// they are here.
+    public var text: RunningFile? = nil
+    public var interpreter: RunningFile? = nil
     /// Where a signal's handler returns to: the code that calls `sigreturn`, in the shared
     /// page, which `execve` maps.
     public var signalCode: UInt64 = 0

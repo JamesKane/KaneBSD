@@ -6,4 +6,5 @@ kane_swift_module(process-swift MODULE Processes LAYER 5
     Gather.swift Stop.swift LookAtAttention.swift ReturnToUser.swift Contract.swift Caller.swift
     CallServices.swift Deliver.swift
     ForkSteps.swift Fork.swift ExitSteps.swift Exit.swift Places.swift
-  IMPORTS foundation-swift arch-swift core-swift security-swift vfs-swift signals-swift C_IMPORTS CFoundation)
+    Random.swift ExecveArguments.swift ExecveSteps.swift ExecveLoad.swift Execve.swift StartProgram.swift
+  IMPORTS foundation-swift arch-swift core-swift security-swift vfs-swift signals-swift elf-swift C_IMPORTS CFoundation)

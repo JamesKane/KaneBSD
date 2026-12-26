@@ -72,3 +72,10 @@ private func errno<C: CallDecoding>(_: C.Type, _ words: SyscallWords) -> Errno? 
     #expect(programRange(UserRange.end, 16).start == 0)
     #expect(programRange(UInt.max, 16).start == 0)
 }
+
+@Test func execveTakesThreeAddressesAndAnInt() throws {
+    let execve = try Execve(words(0x1000, 0x2000, UInt.max))
+    #expect(execve.path.rawValue == 0x1000 && execve.arguments.rawValue == 0x2000 && execve.environment.rawValue == UInt.max)
+    let fexecve = try Fexecve(words(0x1_ffff_ffff, 0x3000, 0))
+    #expect(fexecve.file == -1 && fexecve.arguments.rawValue == 0x3000 && fexecve.environment.rawValue == 0)
+}

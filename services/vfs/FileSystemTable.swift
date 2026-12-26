@@ -57,6 +57,7 @@ struct FileSystemFunctions: BitwiseCopyable {
     let read: Read<DataMover, UInt64, Void>
     let limit: LookMethod<LockedVnode, PathLimit, Int64, Refusal>
     let device: LookMethod<LockedVnode, Void, DeviceOpener?, Refusal>
+    let memory: LookMethod<LockedVnode, Void, Ref<MemoryObject>?, Refusal>
 
     let find: Change<Name, Purpose, Found>
     let create: Change<NameAndPlace, NewNode, Use<Vnode>>
@@ -105,6 +106,9 @@ struct FileSystemFunctions: BitwiseCopyable {
             try file.with(F.self) { (file) throws(Refusal) in try F.limit(file, limit) }
         }
 
+        memory = LookMethod { (file, _) throws(Refusal) in
+            try file.with(F.self) { (file) throws(Refusal) in try F.memory(file) }
+        }
         device = LookMethod { (file, _) throws(Refusal) in
             try file.with(F.self) { (file) throws(Refusal) in try F.device(file) }
         }

@@ -1,0 +1,14 @@
+The probe of a new program's start
+==================================
+
+`probe.c` is a static program without a library. It prints what a new program finds that
+does not depend on where things are: its auxiliary vector's types and values, the distances
+between the parts of its stack, and the rules of its starting registers. Stock's output is in
+transcript-<isa>.txt, and image/ExecveTest.swift compares ours with it.
+
+Record with `sh tests/execve/record.sh`, with stock built. `sh tests/execve/record.sh
+signal` also prints the bytes that a signal's handler returns to, into
+build/tmp/probe/transcript-<isa>.txt: contract/program/ProgramImage.swift has them.
+
+Stock runs it as /mnt/probe, on a tmpfs, as its root is read-only. The test puts it at the
+same path, whose length is in what is compared.

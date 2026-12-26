@@ -31,6 +31,13 @@ private struct Element: ~Copyable {
         #expect(count == 0)
     }
 
+    @Test func anEmptyOneHasAnEmptyRun() throws {
+        var table = try Table<UInt8>(capacity: 0)
+        let count = table.contiguousBytes.byteCount
+        let writable = table.mutableContiguousBytes.byteCount
+        #expect(count == 0 && writable == 0)
+    }
+
     @Test func manyPieces() throws {
         // 24 bytes in each: 2048 to a piece, and the last piece is short.
         var table = try Table<(Int, Int, Int)>(capacity: 10_000)

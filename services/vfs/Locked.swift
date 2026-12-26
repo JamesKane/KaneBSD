@@ -62,6 +62,11 @@ extension Held where Object == Vnode, Kind == UnknownContent {
         try functions(dead: .ENXIO).device(self, ())
     }
 
+    /// The file's memory object, nil where the filesystem has none.
+    public borrowing func memory() throws(Refusal) -> Ref<MemoryObject>? {
+        try functions(dead: .ENXIO).memory(self, ())
+    }
+
     public borrowing func status(_ context: inout Sleepable) throws(Refusal) -> FileStatus {
         var nothing: Void = (), more: Void = ()
         return try functions(dead: .EBADF).status(self, &nothing, &more, &context)

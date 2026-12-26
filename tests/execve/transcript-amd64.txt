@@ -1,0 +1,33 @@
+the first argument is the address of the count 1
+the stack is below it as stock's rule has it 1
+the flags that a program may set 0
+registers that are not zero:
+types: 3 4 5 6 8 9 7 24 15 18 16 17 19 20 21 22 23 27 28 29 30 31 32 35 36
+AT_PHENT 56
+AT_PHNUM 6
+AT_PHDR 2097216
+AT_ENTRY 2102384
+AT_BASE 0
+AT_FLAGS 0
+AT_EHDRFLAGS 0
+AT_PAGESZ 4096
+AT_OSRELDATE 1600033
+AT_CANARYLEN 64
+AT_PAGESIZESLEN 24
+AT_STACKPROT 3
+the first page size 4096
+AT_ARGC 1
+AT_ARGV 1
+AT_ENVC 1
+AT_ENVV 1
+ps_strings has the vectors 1
+the vector follows the environment 1
+the path is 1
+from the path to ps_strings 16
+from the canary to the path 64
+from the page sizes to the canary 24
+from the first argument to the page sizes 24
+from the vector to the strings 640
+the stack's base is above ps_strings by less than a page 1
+the canary is not zero 1
+exit 3

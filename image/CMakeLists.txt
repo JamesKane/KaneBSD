@@ -45,6 +45,7 @@ kane_swift_module(kernel-swift MODULE Kernel LAYER 7 SOURCES "${_expected_source
     ForkTest.swift
     Devices.swift DevicesTest.swift
     SignalDeliveryTest.swift
+    FreeBSDPrograms.swift ExecveTest.swift
   INCLUDES "${CMAKE_CURRENT_SOURCE_DIR}/include"
   IMPORTS foundation-swift arch-swift machine-swift core-swift security-swift vfs-swift fs-tmpfs-swift process-swift signals-swift archive-swift maps-swift abi-swift fs-devfs-swift terminal-swift system-calls-swift elf-swift signal-frame-swift C_IMPORTS ArchC CFoundation CFreeBSD KernelLinked)
 
@@ -93,7 +94,7 @@ elseif(KANE_ISA STREQUAL "riscv64")
 endif()
 set(_calls_sources ${_calls}/calls.c ${_calls}/identity.c ${_calls}/files.c ${_calls}/missing.c
   ${_calls}/capability.c ${_calls}/endings.c ${_calls}/modes.c
-  ${_calls}/paths.c ${_calls}/status.c ${_calls}/handles.c)
+  ${_calls}/paths.c ${_calls}/status.c ${_calls}/handles.c ${_calls}/execve.c)
 add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/calls.elf"
   COMMAND ${CMAKE_C_COMPILER} -target ${_calls_triple} -std=c17 -ffreestanding -nostdlib -nostdlibinc -static
     -fuse-ld=lld -O1 -Wall -Wextra -Werror -fno-stack-protector
@@ -107,3 +108,17 @@ set_source_files_properties("${_calls}/embed.S" PROPERTIES
   COMPILE_OPTIONS "-I;${CMAKE_CURRENT_BINARY_DIR};-DCALLS_TRANSCRIPT=\"${_calls}/transcript-${KANE_ISA}.txt\""
   OBJECT_DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/calls.elf;${_calls}/transcript-${KANE_ISA}.txt")
 add_dependencies(kernel calls-program)
+
+# The probe of a new program's start (tests/execve/README), built as the call tests' program.
+set(_probe "${PROJECT_SOURCE_DIR}/tests/execve")
+add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/probe.elf"
+  COMMAND ${CMAKE_C_COMPILER} -target ${_calls_triple} -std=c17 -ffreestanding -nostdlib -nostdlibinc -static
+    -fuse-ld=lld -O1 -fno-omit-frame-pointer -isystem "${PROJECT_SOURCE_DIR}/contract/abi/freebsd/sys"
+    "${_probe}/probe.c" -o "${CMAKE_CURRENT_BINARY_DIR}/probe.elf"
+  DEPENDS "${_probe}/probe.c" VERBATIM)
+add_custom_target(probe-program DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/probe.elf")
+target_sources(kernel PRIVATE "${_probe}/embed.S")
+set_source_files_properties("${_probe}/embed.S" PROPERTIES
+  COMPILE_OPTIONS "-I;${CMAKE_CURRENT_BINARY_DIR};-DPROBE_TRANSCRIPT=\"${_probe}/transcript-${KANE_ISA}.txt\""
+  OBJECT_DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/probe.elf;${_probe}/transcript-${KANE_ISA}.txt")
+add_dependencies(kernel probe-program)

@@ -101,6 +101,22 @@ number 608: errno 0x4e
 number 5000: errno 0x4e
 number -1: errno 0x4e
 seven words: errno 0x4e
+execve of a path that is nowhere: errno 0xe
+execve of no file: errno 0x2
+execve of an empty path: errno 0x2
+execve of a directory: errno 0xd
+execve of a file that may not be run: errno 0xd
+execve through a file: errno 0x14
+execve without a vector: errno 0xe
+execve without arguments: errno 0x16
+execve of an argument that is nowhere: errno 0xe
+execve of an environment that is nowhere: errno 0xe
+execve of too many bytes: errno 0x7
+execve of a path that is too long: errno 0x7
+fexecve of no descriptor: errno 0x9
+fexecve of a file open for writing: errno 0x9
+fexecve of a file that may not be run: errno 0xd
+fexecve of a pipe: errno 0x9
 a pipe = 0x0 0x0
 to 20 = 0x14 0x0
 to 21 = 0x15 0x0

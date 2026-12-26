@@ -176,6 +176,8 @@ start(const uint64_t *words)
 {
 	const char *mode = words[0] > 1 ? (const char *)words[2] : "";
 
+	if (words[0] > 1)
+		mode_execve(words);
 	if (is(mode, "waits")) {
 		mode_waits();
 	} else if (is(mode, "beside")) {
@@ -185,6 +187,7 @@ start(const uint64_t *words)
 		test_identity();
 		test_files();
 		test_missing();
+		test_execve();
 		test_paths();
 		test_status();
 		test_handles();

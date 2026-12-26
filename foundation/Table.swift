@@ -114,6 +114,30 @@ import CFoundation
     }
 }
 
+extension Table where Element == UInt8 {
+    /// The bytes of a table that is one piece, of at most 64 KiB, as one run.
+    public var contiguousBytes: RawSpan {
+        @_lifetime(borrow self) borrowing get {
+            precondition(capacity <= 65536, "a table in pieces has no span")
+            // Sound: the first piece holds all `count` bytes, which have been made. A table of
+            // no room has no piece, and no byte of the address that stands for it is read.
+            let span = unsafe RawSpan(_unsafeStart: capacity == 0 ? UnsafeRawPointer(bitPattern: 1)! : UnsafeRawPointer(place(0)), byteCount: count)
+            // Sound: the piece stays as long as the table is borrowed.
+            return unsafe _overrideLifetime(span, borrowing: self)
+        }
+    }
+
+    public var mutableContiguousBytes: MutableRawSpan {
+        @_lifetime(&self) mutating get {
+            precondition(capacity <= 65536, "a table in pieces has no span")
+            // Sound: as above, and the table is held exclusively.
+            let span = unsafe MutableRawSpan(_unsafeStart: capacity == 0 ? UnsafeMutableRawPointer(bitPattern: 1)! : UnsafeMutableRawPointer(place(0)), byteCount: count)
+            // Sound: the piece stays as long as the table is held.
+            return unsafe _overrideLifetime(span, mutating: &self)
+        }
+    }
+}
+
 extension Table: @unchecked Sendable where Element: Sendable & ~Copyable {}
 
 extension Table where Element: BitwiseCopyable {

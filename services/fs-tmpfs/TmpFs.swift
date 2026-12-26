@@ -68,6 +68,14 @@ enum TmpFs: FileSystem {
                               isDirectory: file.node.file.object.kind == .directory)
     }
 
+    static func memory(_ file: borrowing Locked<Self>) throws(Refusal) -> Ref<MemoryObject>? {
+        let node = file.node.file.share()
+        switch node.object.object {
+        case .some(let object): return object.share()
+        case .none: return nil
+        }
+    }
+
     static func status(_ file: borrowing Locked<Self>, _ context: inout Sleepable) throws(Refusal) -> FileStatus {
         let node = file.node.file.share()
         let (attributes, entries) = node.object.withState { ($0.attributes, $0.directory.count) }

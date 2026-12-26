@@ -73,6 +73,21 @@ numbers machine/ucontext.h ARM64_CTX_
 numbers machine/ucontext.h RISCV_CTX_
 numbers x86/trap.h T_
 
+# The start of a program (contract/program)
+offsets ps_strings
+numbers sys/elf_common.h AT_
+numbers sys/elf_common.h ELF_BSDF_
+numbers sys/syslimits.h ARG_MAX
+numbers sys/syslimits.h PATH_MAX
+numbers machine/param.h MAXPAGESIZES
+numbers sys/param.h __FreeBSD_version
+numbers sys/syscall.h SYS_sigreturn
+numbers sys/syscall.h SYS_exit
+numbers machine/elf.h HWCAP_
+numbers machine/vmparam.h MAXTSIZ
+numbers machine/vmparam.h MAXDSIZ
+numbers machine/vmparam.h MAXSSIZ
+
 # Types, time, errors, signals, start of a program
 sys/types.h
 sys/param.h

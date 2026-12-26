@@ -65,7 +65,7 @@ foundation/Method.swift	4
 foundation/Panic.swift	4
 foundation/Ref.swift	11
 foundation/SpinLock.swift	4
-foundation/Table.swift	30
+foundation/Table.swift	34
 foundation/Text.swift	1
 image/ArchTest+AMD64.swift	14
 image/ArchTest+ARM64.swift	10

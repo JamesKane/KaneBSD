@@ -3,5 +3,6 @@ module KernelLinked {
     header "linked.h"
     header "fetch.h"
     header "calls.h"
+    header "probe.h"
     export *
 }

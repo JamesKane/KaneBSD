@@ -434,16 +434,27 @@ private struct Holdings: ~Copyable {
                 for _ in 0..<count { try new.append(0) }
                 copy = consume new
             }
+            var text: Use<Vnode>? = nil
+            var interpreter: Use<Vnode>? = nil
             // Another thread may have made another image meanwhile, with `execve`.
             let isSame = parent.state.withLock(&context) { state, _ in
                 if (state.image.arguments?.count ?? -1) != count { return false }
                 for index in 0..<max(count, 0) { copy![index] = state.image.arguments?[index] ?? 0 }
                 image.name = state.image.name
-                image.text = state.image.text?.share()
+                image.signalCode = state.image.signalCode
+                text = state.image.text?.shareVnode()
+                interpreter = state.image.interpreter?.shareVnode()
                 return true
             }
             if !isSame { continue }
             image.arguments = copy.take()
+            // The parent runs them, so the child may: `start` cannot fail.
+            do throws(Errno) {
+                if let use = text.take() { image.text = try RunningFile.start(use, &context) }
+                if let use = interpreter.take() { image.interpreter = try RunningFile.start(use, &context) }
+            } catch {
+                panic("a file that is run is open for writing")
+            }
             return
         }
     }
@@ -525,5 +536,6 @@ private struct Holdings: ~Copyable {
         directories.take()?.end(&context)
         space.take()?.end(&context)
         image.text.take()?.end(&context)
+        image.interpreter.take()?.end(&context)
     }
 }

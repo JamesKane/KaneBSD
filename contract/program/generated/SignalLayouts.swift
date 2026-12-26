@@ -67,6 +67,13 @@ public enum AMD64Layout {
         public static var uc_flags: UInt64 { 848 }
         public static var __spare__: UInt64 { 852 }
     }
+    public enum ps_strings {
+        public static var size: UInt64 { 32 }
+        public static var ps_argvstr: UInt64 { 0 }
+        public static var ps_nargvstr: UInt64 { 8 }
+        public static var ps_envstr: UInt64 { 16 }
+        public static var ps_nenvstr: UInt64 { 24 }
+    }
     public enum sigaltstack {
         public static var size: UInt64 { 24 }
         public static var ss_sp: UInt64 { 0 }
@@ -79,10 +86,54 @@ public enum AMD64Layout {
         public static var sf_uc: UInt64 { 16 }
         public static var sf_si: UInt64 { 896 }
     }
+    public static var ARG_MAX: UInt64 { 0x80000 }
+    public static var AT_ARGC: UInt64 { 0x1c }
+    public static var AT_ARGV: UInt64 { 0x1d }
+    public static var AT_BASE: UInt64 { 0x7 }
+    public static var AT_BSDFLAGS: UInt64 { 0x1b }
+    public static var AT_CANARY: UInt64 { 0x10 }
+    public static var AT_CANARYLEN: UInt64 { 0x11 }
+    public static var AT_CHERI_STATS: UInt64 { 0x25 }
+    public static var AT_COUNT: UInt64 { 0x28 }
+    public static var AT_EGID: UInt64 { 0xe }
+    public static var AT_EHDRFLAGS: UInt64 { 0x18 }
+    public static var AT_ENTRY: UInt64 { 0x9 }
+    public static var AT_ENVC: UInt64 { 0x1e }
+    public static var AT_ENVV: UInt64 { 0x1f }
+    public static var AT_EUID: UInt64 { 0xc }
+    public static var AT_EXECFD: UInt64 { 0x2 }
+    public static var AT_EXECPATH: UInt64 { 0xf }
+    public static var AT_FLAGS: UInt64 { 0x8 }
+    public static var AT_FXRNG: UInt64 { 0x21 }
+    public static var AT_GID: UInt64 { 0xd }
+    public static var AT_HWCAP: UInt64 { 0x19 }
+    public static var AT_HWCAP2: UInt64 { 0x1a }
+    public static var AT_HWCAP3: UInt64 { 0x26 }
+    public static var AT_HWCAP4: UInt64 { 0x27 }
+    public static var AT_IGNORE: UInt64 { 0x1 }
+    public static var AT_KPRELOAD: UInt64 { 0x22 }
+    public static var AT_NCPUS: UInt64 { 0x13 }
+    public static var AT_NOTELF: UInt64 { 0xa }
+    public static var AT_NULL: UInt64 { 0x0 }
+    public static var AT_OSRELDATE: UInt64 { 0x12 }
+    public static var AT_PAGESIZES: UInt64 { 0x14 }
+    public static var AT_PAGESIZESLEN: UInt64 { 0x15 }
+    public static var AT_PAGESZ: UInt64 { 0x6 }
+    public static var AT_PHDR: UInt64 { 0x3 }
+    public static var AT_PHENT: UInt64 { 0x4 }
+    public static var AT_PHNUM: UInt64 { 0x5 }
+    public static var AT_PS_STRINGS: UInt64 { 0x20 }
+    public static var AT_STACKPROT: UInt64 { 0x17 }
+    public static var AT_TIMEKEEP: UInt64 { 0x16 }
+    public static var AT_UID: UInt64 { 0xb }
+    public static var AT_USRSTACKBASE: UInt64 { 0x23 }
+    public static var AT_USRSTACKLIM: UInt64 { 0x24 }
     public static var BUS_ADRALN: UInt64 { 0x1 }
     public static var BUS_ADRERR: UInt64 { 0x2 }
     public static var BUS_OBJERR: UInt64 { 0x3 }
     public static var BUS_OOMERR: UInt64 { 0x64 }
+    public static var ELF_BSDF_SIGFASTBLK: UInt64 { 0x1 }
+    public static var ELF_BSDF_VMNOOVERCOMMIT: UInt64 { 0x2 }
     public static var FPE_FLTDIV: UInt64 { 0x3 }
     public static var FPE_FLTIDO: UInt64 { 0x9 }
     public static var FPE_FLTINV: UInt64 { 0x7 }
@@ -100,11 +151,18 @@ public enum AMD64Layout {
     public static var ILL_ILLTRP: UInt64 { 0x4 }
     public static var ILL_PRVOPC: UInt64 { 0x5 }
     public static var ILL_PRVREG: UInt64 { 0x6 }
+    public static var MAXDSIZ: UInt64 { 0x800000000 }
+    public static var MAXPAGESIZES: UInt64 { 0x3 }
+    public static var MAXSSIZ: UInt64 { 0x20000000 }
+    public static var MAXTSIZ: UInt64 { 0x800000000 }
+    public static var PATH_MAX: UInt64 { 0x400 }
     public static var SEGV_ACCERR: UInt64 { 0x2 }
     public static var SEGV_MAPERR: UInt64 { 0x1 }
     public static var SEGV_MTEAERR: UInt64 { 0xc8 }
     public static var SEGV_MTESERR: UInt64 { 0xc9 }
     public static var SEGV_PKUERR: UInt64 { 0x64 }
+    public static var SYS_exit: UInt64 { 0x1 }
+    public static var SYS_sigreturn: UInt64 { 0x1a1 }
     public static var TRAP_BRKPT: UInt64 { 0x1 }
     public static var TRAP_CAP: UInt64 { 0x4 }
     public static var TRAP_DTRACE: UInt64 { 0x3 }
@@ -140,6 +198,7 @@ public enum AMD64Layout {
     public static var _MC_HASFPXSTATE: UInt64 { 0x4 }
     public static var _MC_HASSEGS: UInt64 { 0x1 }
     public static var _MC_HASTLSBASE: UInt64 { 0x8 }
+    public static var __FreeBSD_version: UInt64 { 0x186a21 }
     public static var __MINSIGSTKSZ: UInt64 { 0x800 }
 }
 
@@ -196,6 +255,13 @@ public enum ARM64Layout {
         public static var gp_elr: UInt64 { 256 }
         public static var gp_spsr: UInt64 { 264 }
     }
+    public enum ps_strings {
+        public static var size: UInt64 { 32 }
+        public static var ps_argvstr: UInt64 { 0 }
+        public static var ps_nargvstr: UInt64 { 8 }
+        public static var ps_envstr: UInt64 { 16 }
+        public static var ps_nenvstr: UInt64 { 24 }
+    }
     public enum sigaltstack {
         public static var size: UInt64 { 24 }
         public static var ss_sp: UInt64 { 0 }
@@ -207,12 +273,56 @@ public enum ARM64Layout {
         public static var sf_si: UInt64 { 0 }
         public static var sf_uc: UInt64 { 80 }
     }
+    public static var ARG_MAX: UInt64 { 0x80000 }
     public static var ARM64_CTX_END: UInt64 { 0xa5a5a5a5 }
     public static var ARM64_CTX_SVE: UInt64 { 0x657673 }
+    public static var AT_ARGC: UInt64 { 0x1c }
+    public static var AT_ARGV: UInt64 { 0x1d }
+    public static var AT_BASE: UInt64 { 0x7 }
+    public static var AT_BSDFLAGS: UInt64 { 0x1b }
+    public static var AT_CANARY: UInt64 { 0x10 }
+    public static var AT_CANARYLEN: UInt64 { 0x11 }
+    public static var AT_CHERI_STATS: UInt64 { 0x25 }
+    public static var AT_COUNT: UInt64 { 0x28 }
+    public static var AT_EGID: UInt64 { 0xe }
+    public static var AT_EHDRFLAGS: UInt64 { 0x18 }
+    public static var AT_ENTRY: UInt64 { 0x9 }
+    public static var AT_ENVC: UInt64 { 0x1e }
+    public static var AT_ENVV: UInt64 { 0x1f }
+    public static var AT_EUID: UInt64 { 0xc }
+    public static var AT_EXECFD: UInt64 { 0x2 }
+    public static var AT_EXECPATH: UInt64 { 0xf }
+    public static var AT_FLAGS: UInt64 { 0x8 }
+    public static var AT_FXRNG: UInt64 { 0x21 }
+    public static var AT_GID: UInt64 { 0xd }
+    public static var AT_HWCAP: UInt64 { 0x19 }
+    public static var AT_HWCAP2: UInt64 { 0x1a }
+    public static var AT_HWCAP3: UInt64 { 0x26 }
+    public static var AT_HWCAP4: UInt64 { 0x27 }
+    public static var AT_IGNORE: UInt64 { 0x1 }
+    public static var AT_KPRELOAD: UInt64 { 0x22 }
+    public static var AT_NCPUS: UInt64 { 0x13 }
+    public static var AT_NOTELF: UInt64 { 0xa }
+    public static var AT_NULL: UInt64 { 0x0 }
+    public static var AT_OSRELDATE: UInt64 { 0x12 }
+    public static var AT_PAGESIZES: UInt64 { 0x14 }
+    public static var AT_PAGESIZESLEN: UInt64 { 0x15 }
+    public static var AT_PAGESZ: UInt64 { 0x6 }
+    public static var AT_PHDR: UInt64 { 0x3 }
+    public static var AT_PHENT: UInt64 { 0x4 }
+    public static var AT_PHNUM: UInt64 { 0x5 }
+    public static var AT_PS_STRINGS: UInt64 { 0x20 }
+    public static var AT_STACKPROT: UInt64 { 0x17 }
+    public static var AT_TIMEKEEP: UInt64 { 0x16 }
+    public static var AT_UID: UInt64 { 0xb }
+    public static var AT_USRSTACKBASE: UInt64 { 0x23 }
+    public static var AT_USRSTACKLIM: UInt64 { 0x24 }
     public static var BUS_ADRALN: UInt64 { 0x1 }
     public static var BUS_ADRERR: UInt64 { 0x2 }
     public static var BUS_OBJERR: UInt64 { 0x3 }
     public static var BUS_OOMERR: UInt64 { 0x64 }
+    public static var ELF_BSDF_SIGFASTBLK: UInt64 { 0x1 }
+    public static var ELF_BSDF_VMNOOVERCOMMIT: UInt64 { 0x2 }
     public static var FPE_FLTDIV: UInt64 { 0x3 }
     public static var FPE_FLTIDO: UInt64 { 0x9 }
     public static var FPE_FLTINV: UInt64 { 0x7 }
@@ -222,6 +332,54 @@ public enum ARM64Layout {
     public static var FPE_FLTUND: UInt64 { 0x5 }
     public static var FPE_INTDIV: UInt64 { 0x2 }
     public static var FPE_INTOVF: UInt64 { 0x1 }
+    public static var HWCAP_AES: UInt64 { 0x8 }
+    public static var HWCAP_ASIMD: UInt64 { 0x2 }
+    public static var HWCAP_ASIMDDP: UInt64 { 0x100000 }
+    public static var HWCAP_ASIMDFHM: UInt64 { 0x800000 }
+    public static var HWCAP_ASIMDHP: UInt64 { 0x400 }
+    public static var HWCAP_ASIMDRDM: UInt64 { 0x1000 }
+    public static var HWCAP_ATOMICS: UInt64 { 0x100 }
+    public static var HWCAP_CMPBR: UInt64 { 0x200000000 }
+    public static var HWCAP_CPUID: UInt64 { 0x800 }
+    public static var HWCAP_CRC32: UInt64 { 0x80 }
+    public static var HWCAP_DCPOP: UInt64 { 0x10000 }
+    public static var HWCAP_DIT: UInt64 { 0x1000000 }
+    public static var HWCAP_EVTSTRM: UInt64 { 0x4 }
+    public static var HWCAP_F8MM4: UInt64 { 0x1000000000 }
+    public static var HWCAP_F8MM8: UInt64 { 0x800000000 }
+    public static var HWCAP_FCMA: UInt64 { 0x4000 }
+    public static var HWCAP_FLAGM: UInt64 { 0x8000000 }
+    public static var HWCAP_FP: UInt64 { 0x1 }
+    public static var HWCAP_FPHP: UInt64 { 0x200 }
+    public static var HWCAP_FPRCVT: UInt64 { 0x400000000 }
+    public static var HWCAP_GCS: UInt64 { 0x100000000 }
+    public static var HWCAP_ILRCPC: UInt64 { 0x4000000 }
+    public static var HWCAP_JSCVT: UInt64 { 0x2000 }
+    public static var HWCAP_LRCPC: UInt64 { 0x8000 }
+    public static var HWCAP_PACA: UInt64 { 0x40000000 }
+    public static var HWCAP_PACG: UInt64 { 0x80000000 }
+    public static var HWCAP_PMULL: UInt64 { 0x10 }
+    public static var HWCAP_SB: UInt64 { 0x20000000 }
+    public static var HWCAP_SHA1: UInt64 { 0x20 }
+    public static var HWCAP_SHA2: UInt64 { 0x40 }
+    public static var HWCAP_SHA3: UInt64 { 0x20000 }
+    public static var HWCAP_SHA512: UInt64 { 0x200000 }
+    public static var HWCAP_SM3: UInt64 { 0x40000 }
+    public static var HWCAP_SM4: UInt64 { 0x80000 }
+    public static var HWCAP_SME2P2: UInt64 { 0x40000000000 }
+    public static var HWCAP_SME_AES: UInt64 { 0x100000000000 }
+    public static var HWCAP_SME_SBITPERM: UInt64 { 0x80000000000 }
+    public static var HWCAP_SME_SFEXPA: UInt64 { 0x200000000000 }
+    public static var HWCAP_SME_SMOP4: UInt64 { 0x800000000000 }
+    public static var HWCAP_SME_STMOP: UInt64 { 0x400000000000 }
+    public static var HWCAP_SSBS: UInt64 { 0x10000000 }
+    public static var HWCAP_SVE: UInt64 { 0x400000 }
+    public static var HWCAP_SVE2P2: UInt64 { 0x20000000000 }
+    public static var HWCAP_SVE_AES2: UInt64 { 0x8000000000 }
+    public static var HWCAP_SVE_BFSCALE: UInt64 { 0x10000000000 }
+    public static var HWCAP_SVE_ELTPERM: UInt64 { 0x4000000000 }
+    public static var HWCAP_SVE_F16MM: UInt64 { 0x2000000000 }
+    public static var HWCAP_USCAT: UInt64 { 0x2000000 }
     public static var ILL_BADSTK: UInt64 { 0x8 }
     public static var ILL_COPROC: UInt64 { 0x7 }
     public static var ILL_ILLADR: UInt64 { 0x3 }
@@ -230,11 +388,18 @@ public enum ARM64Layout {
     public static var ILL_ILLTRP: UInt64 { 0x4 }
     public static var ILL_PRVOPC: UInt64 { 0x5 }
     public static var ILL_PRVREG: UInt64 { 0x6 }
+    public static var MAXDSIZ: UInt64 { 0x40000000 }
+    public static var MAXPAGESIZES: UInt64 { 0x4 }
+    public static var MAXSSIZ: UInt64 { 0x40000000 }
+    public static var MAXTSIZ: UInt64 { 0x40000000 }
+    public static var PATH_MAX: UInt64 { 0x400 }
     public static var SEGV_ACCERR: UInt64 { 0x2 }
     public static var SEGV_MAPERR: UInt64 { 0x1 }
     public static var SEGV_MTEAERR: UInt64 { 0xc8 }
     public static var SEGV_MTESERR: UInt64 { 0xc9 }
     public static var SEGV_PKUERR: UInt64 { 0x64 }
+    public static var SYS_exit: UInt64 { 0x1 }
+    public static var SYS_sigreturn: UInt64 { 0x1a1 }
     public static var TRAP_BRKPT: UInt64 { 0x1 }
     public static var TRAP_CAP: UInt64 { 0x4 }
     public static var TRAP_DTRACE: UInt64 { 0x3 }
@@ -262,6 +427,7 @@ public enum ARM64Layout {
     public static var T_XMMFLT: UInt64 { 0x1d }
     public static var _MC_ESR_VALID: UInt64 { 0x2 }
     public static var _MC_FP_VALID: UInt64 { 0x1 }
+    public static var __FreeBSD_version: UInt64 { 0x186a21 }
     public static var __MINSIGSTKSZ: UInt64 { 0x1000 }
 }
 
@@ -315,6 +481,13 @@ public enum RISCV64Layout {
         public static var gp_sepc: UInt64 { 248 }
         public static var gp_sstatus: UInt64 { 256 }
     }
+    public enum ps_strings {
+        public static var size: UInt64 { 32 }
+        public static var ps_argvstr: UInt64 { 0 }
+        public static var ps_nargvstr: UInt64 { 8 }
+        public static var ps_envstr: UInt64 { 16 }
+        public static var ps_nenvstr: UInt64 { 24 }
+    }
     public enum riscv_reg_context {
         public static var size: UInt64 { 8 }
         public static var ctx_id: UInt64 { 0 }
@@ -331,10 +504,54 @@ public enum RISCV64Layout {
         public static var sf_si: UInt64 { 0 }
         public static var sf_uc: UInt64 { 80 }
     }
+    public static var ARG_MAX: UInt64 { 0x80000 }
+    public static var AT_ARGC: UInt64 { 0x1c }
+    public static var AT_ARGV: UInt64 { 0x1d }
+    public static var AT_BASE: UInt64 { 0x7 }
+    public static var AT_BSDFLAGS: UInt64 { 0x1b }
+    public static var AT_CANARY: UInt64 { 0x10 }
+    public static var AT_CANARYLEN: UInt64 { 0x11 }
+    public static var AT_CHERI_STATS: UInt64 { 0x25 }
+    public static var AT_COUNT: UInt64 { 0x28 }
+    public static var AT_EGID: UInt64 { 0xe }
+    public static var AT_EHDRFLAGS: UInt64 { 0x18 }
+    public static var AT_ENTRY: UInt64 { 0x9 }
+    public static var AT_ENVC: UInt64 { 0x1e }
+    public static var AT_ENVV: UInt64 { 0x1f }
+    public static var AT_EUID: UInt64 { 0xc }
+    public static var AT_EXECFD: UInt64 { 0x2 }
+    public static var AT_EXECPATH: UInt64 { 0xf }
+    public static var AT_FLAGS: UInt64 { 0x8 }
+    public static var AT_FXRNG: UInt64 { 0x21 }
+    public static var AT_GID: UInt64 { 0xd }
+    public static var AT_HWCAP: UInt64 { 0x19 }
+    public static var AT_HWCAP2: UInt64 { 0x1a }
+    public static var AT_HWCAP3: UInt64 { 0x26 }
+    public static var AT_HWCAP4: UInt64 { 0x27 }
+    public static var AT_IGNORE: UInt64 { 0x1 }
+    public static var AT_KPRELOAD: UInt64 { 0x22 }
+    public static var AT_NCPUS: UInt64 { 0x13 }
+    public static var AT_NOTELF: UInt64 { 0xa }
+    public static var AT_NULL: UInt64 { 0x0 }
+    public static var AT_OSRELDATE: UInt64 { 0x12 }
+    public static var AT_PAGESIZES: UInt64 { 0x14 }
+    public static var AT_PAGESIZESLEN: UInt64 { 0x15 }
+    public static var AT_PAGESZ: UInt64 { 0x6 }
+    public static var AT_PHDR: UInt64 { 0x3 }
+    public static var AT_PHENT: UInt64 { 0x4 }
+    public static var AT_PHNUM: UInt64 { 0x5 }
+    public static var AT_PS_STRINGS: UInt64 { 0x20 }
+    public static var AT_STACKPROT: UInt64 { 0x17 }
+    public static var AT_TIMEKEEP: UInt64 { 0x16 }
+    public static var AT_UID: UInt64 { 0xb }
+    public static var AT_USRSTACKBASE: UInt64 { 0x23 }
+    public static var AT_USRSTACKLIM: UInt64 { 0x24 }
     public static var BUS_ADRALN: UInt64 { 0x1 }
     public static var BUS_ADRERR: UInt64 { 0x2 }
     public static var BUS_OBJERR: UInt64 { 0x3 }
     public static var BUS_OOMERR: UInt64 { 0x64 }
+    public static var ELF_BSDF_SIGFASTBLK: UInt64 { 0x1 }
+    public static var ELF_BSDF_VMNOOVERCOMMIT: UInt64 { 0x2 }
     public static var FPE_FLTDIV: UInt64 { 0x3 }
     public static var FPE_FLTIDO: UInt64 { 0x9 }
     public static var FPE_FLTINV: UInt64 { 0x7 }
@@ -344,6 +561,16 @@ public enum RISCV64Layout {
     public static var FPE_FLTUND: UInt64 { 0x5 }
     public static var FPE_INTDIV: UInt64 { 0x2 }
     public static var FPE_INTOVF: UInt64 { 0x1 }
+    public static var HWCAP_ISA_A: UInt64 { 0x1 }
+    public static var HWCAP_ISA_B: UInt64 { 0x2 }
+    public static var HWCAP_ISA_C: UInt64 { 0x4 }
+    public static var HWCAP_ISA_D: UInt64 { 0x8 }
+    public static var HWCAP_ISA_F: UInt64 { 0x20 }
+    public static var HWCAP_ISA_G: UInt64 { 0x1129 }
+    public static var HWCAP_ISA_H: UInt64 { 0x80 }
+    public static var HWCAP_ISA_I: UInt64 { 0x100 }
+    public static var HWCAP_ISA_M: UInt64 { 0x1000 }
+    public static var HWCAP_ISA_V: UInt64 { 0x200000 }
     public static var ILL_BADSTK: UInt64 { 0x8 }
     public static var ILL_COPROC: UInt64 { 0x7 }
     public static var ILL_ILLADR: UInt64 { 0x3 }
@@ -352,6 +579,11 @@ public enum RISCV64Layout {
     public static var ILL_ILLTRP: UInt64 { 0x4 }
     public static var ILL_PRVOPC: UInt64 { 0x5 }
     public static var ILL_PRVREG: UInt64 { 0x6 }
+    public static var MAXDSIZ: UInt64 { 0x40000000 }
+    public static var MAXPAGESIZES: UInt64 { 0x3 }
+    public static var MAXSSIZ: UInt64 { 0x40000000 }
+    public static var MAXTSIZ: UInt64 { 0x40000000 }
+    public static var PATH_MAX: UInt64 { 0x400 }
     public static var RISCV_CTX_MAGIC_END: UInt64 { 0x0 }
     public static var RISCV_CTX_MAGIC_VS: UInt64 { 0x53465457 }
     public static var SEGV_ACCERR: UInt64 { 0x2 }
@@ -359,6 +591,8 @@ public enum RISCV64Layout {
     public static var SEGV_MTEAERR: UInt64 { 0xc8 }
     public static var SEGV_MTESERR: UInt64 { 0xc9 }
     public static var SEGV_PKUERR: UInt64 { 0x64 }
+    public static var SYS_exit: UInt64 { 0x1 }
+    public static var SYS_sigreturn: UInt64 { 0x1a1 }
     public static var TRAP_BRKPT: UInt64 { 0x1 }
     public static var TRAP_CAP: UInt64 { 0x4 }
     public static var TRAP_DTRACE: UInt64 { 0x3 }
@@ -385,5 +619,6 @@ public enum RISCV64Layout {
     public static var T_TSSFLT: UInt64 { 0x19 }
     public static var T_XMMFLT: UInt64 { 0x1d }
     public static var _MC_FP_VALID: UInt64 { 0x1 }
+    public static var __FreeBSD_version: UInt64 { 0x186a21 }
     public static var __MINSIGSTKSZ: UInt64 { 0x1000 }
 }

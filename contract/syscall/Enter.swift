@@ -29,11 +29,11 @@ public func systemCall(_ thread: borrowing ProgramThread, _ caller: inout Caller
     var fetched = Fetched(entry: entryOfFrame(), call: nil, refusal: nil)
     fetch(&fetched, caller, &context)
     let number = fetched.entry.number
-    let done: Done
+    var done = Done(ending: .none, write: .nothing)
     if let refusal = fetched.refusal {
         done = answer(.error(refusal))
     } else {
-        done = perform(fetched.call, fetched.entry.words, &caller, &context)
+        perform(fetched.call, fetched.entry.words, &caller, &context, &done)
     }
     if isTraced(caller) { resultHook(caller, number, done.write) }
     return done.ending
@@ -87,17 +87,18 @@ private func isAllowedInCapabilityMode(_ number: UInt32, _ call: Syscall?) -> Bo
 /// Step 7 for one type of call, and step 8. Each has a frame of its own, so that the locals of
 /// one do not count against another.
 @inline(never) func run<C: SystemCall>(
-    _: C.Type, _ words: borrowing SyscallWords, _ caller: inout Caller, _ context: inout Sleepable
-) -> Done {
+    _: C.Type, _ words: borrowing SyscallWords, _ caller: inout Caller, _ context: inout Sleepable,
+    _ done: inout Done
+) {
     do throws(Failure) {
         // Not by `or`: its closure could not have the borrowed words.
         let call: C
         do throws(Errno) { call = try C(words) } catch { throw .errno(error) }
         decodedHook(call)
         let reply = try call.perform(&caller, &context)
-        return answer(reply)
+        done = answer(reply)
     } catch {
-        return refuse(error, restarts: C.restarts, caller, &context)
+        done = refuse(error, restarts: C.restarts, caller, &context)
     }
 }
 

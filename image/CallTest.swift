@@ -24,6 +24,8 @@ var firstCaller: Int32 { 3000 }
 private var stackStart: UInt64 { 0x1000_0000 }
 private var stackPages: UInt64 { 16 }
 private var scratch: UInt64 { 0x2000_0000 }
+/// For ExecveTest.swift, which sets descriptors up in the same way.
+var callScratch: UInt64 { scratch }
 
 private enum Mode: UInt64, BitwiseCopyable { case calls, waits, beside }
 
@@ -127,14 +129,14 @@ private func expected(_ mode: Mode) -> RawSpan {
 
 /// Bytes that are part of the kernel.
 @_lifetime(immortal)
-private func constant(_ address: UInt64, _ count: Int) -> RawSpan {
+func constant(_ address: UInt64, _ count: Int) -> RawSpan {
     // Sound: the callers pass what is linked into the kernel, which stays.
     let span = unsafe RawSpan(_unsafeStart: UnsafeRawPointer(bitPattern: UInt(address))!, byteCount: count)
     return unsafe _overrideLifetime(span, borrowing: ())
 }
 
 @_lifetime(immortal)
-private func literal(_ text: StaticString) -> RawSpan {
+func literal(_ text: StaticString) -> RawSpan {
     // Sound: only the address, of a literal.
     constant(UInt64(UInt(bitPattern: unsafe text.utf8Start)), text.utf8CodeUnitCount)
 }
@@ -143,7 +145,14 @@ private func literal(_ text: StaticString) -> RawSpan {
 /// has the first line that differs. The program is gone, so the file is read by `process`,
 /// its parent, whose memory the running thread takes for that long.
 @inline(never) private func matches(_ process: borrowing Ref<Process>, _ context: inout Sleepable) -> Bool {
-    let wanted = expected(Mode(rawValue: theRun.value.mode.load(ordering: .relaxed))!)
+    let mode = Mode(rawValue: theRun.value.mode.load(ordering: .relaxed))!
+    return matches(process, wanted: expected(mode), files: mode == .calls ? 4 : 1, &context)
+}
+
+/// The same, for an output in `files` files, `/out` and `/out.2` to `/out.4`.
+@inline(never) func matches(
+    _ process: borrowing Ref<Process>, wanted: RawSpan, files count: Int, _ context: inout Sleepable
+) -> Bool {
     let ending = literal("exit 3\n")
     do throws(Failure) {
         let space = process.object.state.withLock(&context) { state, _ in state.space!.share() }
@@ -157,8 +166,7 @@ private func literal(_ text: StaticString) -> RawSpan {
         AddressSpace.enter(space)
         var at = 0, line = 0
         var isSame = true
-        let paged = theRun.value.mode.load(ordering: .relaxed) == Mode.calls.rawValue
-        for page in 0..<(paged ? 4 : 1) where isSame {
+        for page in 0..<count where isSame {
             let name: StaticString = page == 0 ? "/out" : page == 1 ? "/out.2" : page == 2 ? "/out.3" : "/out.4"
             try compare(name, with: wanted, &at, &line, &isSame, files, space, &context)
         }
@@ -248,7 +256,7 @@ private func open(
 }
 
 /// What tests/calls/README says, and record.sh does on stock.
-@inline(never) private func setUp(
+@inline(never) func setUpDescriptors(
     _ process: borrowing Ref<Process>, _ space: borrowing Use<AddressSpace>, _ context: inout Sleepable
 ) throws(Failure) {
     let files = process.object.state.withLock(&context) { state, _ in
@@ -335,6 +343,11 @@ private struct Parsed: BitwiseCopyable {
     return parsed
 }
 
+/// The program and its stack as ExecveTest.swift takes them, which writes its own words.
+func loadCallsProgram(_ space: borrowing Use<AddressSpace>, _ context: inout Sleepable) throws(Errno) -> UInt64 {
+    try load(space, .calls, &context)
+}
+
 /// Maps the program and its stack, with `argv` of "calls" and the mode. Returns the entry.
 @inline(never) private func load(
     _ space: borrowing Use<AddressSpace>, _ mode: Mode, _ context: inout Sleepable
@@ -410,7 +423,7 @@ private enum Runner: ThreadBody {
             let process = thread.process.share()
             let space = process.object.state.withLock(&context) { state, _ in state.space!.share() }
             do throws(Failure) {
-                try setUp(process, space, &context)
+                try setUpDescriptors(process, space, &context)
             } catch {
                 fail(2)
             }
@@ -552,8 +565,8 @@ private func interrupt(_ process: borrowing Ref<Process>, _ context: inout Sleep
 }
 
 /// Makes `/dev` in the tests' root and mounts `devfs` there, as stock's has it.
-@inline(never) private func mountDeviceNodes(
-    _ processes: borrowing TestProcesses, _ context: inout Sleepable
+@inline(never) func mountDeviceNodes(
+    _ processes: borrowing TestProcesses, number: UInt64, _ context: inout Sleepable
 ) throws(Errno) -> Ref<Mount> {
     let files = try newDescriptorTable()
     let caller = try rootCaller(processes.top, files)
@@ -562,7 +575,7 @@ private func interrupt(_ process: borrowing Ref<Process>, _ context: inout Sleep
     do throws(Failure) {
         let directory = try createDirectory(from: nil, literal("/dev"), mode: 0o755, caller, &context)
         do throws(Errno) {
-            mount = try mountDevfs(on: directory, number: 96, &context)
+            mount = try mountDevfs(on: directory, number: number, &context)
         } catch {
             failure = error
         }
@@ -577,7 +590,7 @@ private func interrupt(_ process: borrowing Ref<Process>, _ context: inout Sleep
 func testCalls(_ context: inout Sleepable) {
     do throws(Errno) {
         let processes = try TestProcesses(mountNumber: 95, &context)
-        let devices = try mountDeviceNodes(processes, &context)
+        let devices = try mountDeviceNodes(processes, number: 96, &context)
         let calls = try runProgram(.calls, processes, &context)
         log("  test calls as on stock: \(calls ? "passed" : "FAILED")")
         let waits = try runProgram(.waits, processes, &context)

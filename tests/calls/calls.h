@@ -56,6 +56,7 @@ void say(const char *what, uint64_t value);
 void test_identity(void);
 void test_files(void);
 void test_missing(void);
+void test_execve(void);
 void test_paths(void);
 void test_status(void);
 void test_handles(void);
@@ -65,3 +66,4 @@ void test_endings(void);
 /* What only our kernel's test runs: it starts a second thread, and sends signals. */
 void mode_waits(void);
 void mode_beside(void);
+void mode_execve(const uint64_t *words);

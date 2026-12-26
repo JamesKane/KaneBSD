@@ -2,7 +2,7 @@
 
 *Survey of 2026-12-25, for stage X0 of [design 16](../design/16-darwin-contract.md). Six games, one browser and five other applications. Cyberpunk 2077 and Baldur's Gate 3 are not in it yet.*
 
-Games are not enough of a sample. The [desktop](../design/17-desktop.md) brings no programs from GTK or Qt, so ordinary applications have to come from macOS too. Six games from GOG, the browser Brave and five other applications were scanned for what they import. Three of the games and Brave were also run, on macOS 27.2.1 on Apple silicon, with Rosetta for programs of x86-64.
+Games are not enough of a sample. The [desktop](../design/17-desktop.md) brings no programs from GTK or Qt, so ordinary applications have to come from macOS too. Six games from GOG, the browser Brave and five other applications were scanned for what they import. Four of the games and Brave were also run, on macOS 27.2.1 on Apple silicon, with Rosetta for programs of x86-64.
 
 ## Imports
 
@@ -27,10 +27,10 @@ The lists are [`imports-x86_64.tsv`](darwin-imports/imports-x86_64.tsv) and [`im
 
 ### Original Sin 2
 
-It came last, and only its programs were read. Its data was still on its way, so it was not run. Baldur's Gate 3 is by the same studio, so it is a hint of what that will ask.
+It came last. Baldur's Gate 3 is by the same studio, so it is a hint of what that will ask.
 
 - **Its shaders come in both forms:** `metallib` files, some for one kind of GPU, and an archive of shader source, for which it calls `newLibraryWithSource`. So Metal needs a compiler for the source as well, and not only for the first kind.
-- **It has a second x86-64 program, for Haswell and later** (`x86_64h`). Which one runs is the loader's choice. The plain one is always there, so ours may ignore the other at first.
+- **It holds the same game twice**, for any x86-64 CPU and for Haswell and later (`x86_64h`). Both have the same strings, imports and libraries, and only the second has AVX instructions. The loader chooses. Under Rosetta the plain one ran. It is always there, so ours may ignore the other at first.
 - **It links GameKit, StoreKit and MultipeerConnectivity outright.** They must exist by name and answer that they are not available.
 - It uses Carbon's old multiprocessing calls (`MPCreateSemaphore`), lists other programs' windows and posts mouse events of its own. The last two need a [right](../design/17-desktop.md#rights).
 - It imports neither `mach_msg` nor OpenGL's old functions.
@@ -59,12 +59,13 @@ Each was started from a shell, left for 40 seconds, sampled and stopped. No pict
 | Baldur's Gate | Ran. Loaded its fonts and drew frames through `NSOpenGLContext` |
 | Pool of Radiance | Ran. A window over the whole screen, sound open |
 | Grim Fandango | Ran, after the owner allowed it in macOS's settings. Before that Gatekeeper ended it after 22 seconds, probably for the two files above. It drew its 3D scene through OpenGL, with shaders compiled from GLSL source, and had sound open |
+| Original Sin 2 | Ran for 55 seconds and drew frames with Metal, as one process that started no other |
 | Monkey Island, Pathfinder | Not run |
 
 - **The lists are a fair guide.** Beyond what they name, the first two processes loaded OpenGL's library and drivers, CoreAudio's component and, for DOSBox, the plug-in for input devices.
 - **Over 1,100 images were in each process.** Nearly all are Apple's libraries, loaded for each other. That is Apple's structure, and not a list of what to build.
 - **Grim Fandango's own loop runs in `main`, and takes AppKit's events itself.** It does not do what DOSBox does, and both ways must work.
-- **DOSBox runs entirely inside AppKit's notice that the launch has finished**, which itself arrives through an Apple Event. Our AppKit must keep that order, and accept a callback that does not return.
+- **DOSBox and Original Sin 2 run entirely inside AppKit's notice that the launch has finished**, which itself arrives through an Apple Event. Our AppKit must keep that order, and accept a callback that does not return.
 - **Baldur's Gate goes on without Steam**, after its library fails to find it.
 
 ## Brave
@@ -173,4 +174,4 @@ The order of the arguments is the order of the columns, and of the count of new 
 - Running the five other applications, to see what they load beyond their lists.
 - Whether Chromium's port can be built without X11, D-Bus and GTK.
 - Which Objective-C methods the games call.
-- Original Sin 2's run, when its data has arrived.
+- Whether Original Sin 2 compiles its shader source, or uses only the compiled files.

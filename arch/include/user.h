@@ -55,6 +55,11 @@
 #define	USER_CALL_UNREACHABLE	8
 #define	USER_CALL_EDGE		9
 #define	USER_CALL_REFUSED	10
+#define	USER_CALL_FORK		11
+#define	USER_CALL_VFORK		12
+#define	USER_CALL_FORKED	13	/* by both, with what each got */
+#define	USER_CALL_UNCHANGED	14	/* by the parent: what the child wrote is not its */
+#define	USER_CALL_SHARED	15	/* by vfork's parent: what the child wrote is its */
 #define	USER_CALL_UNKNOWN	999
 
 #ifndef __ASSEMBLER__
@@ -105,7 +110,8 @@ user_copy_holds(uint64_t address)
  * program's page: their first byte, the entries, and the end.
  */
 extern __attribute__((__visibility__("hidden"))) char user_programs[], user_program_registers[],
-    user_program_traps[], user_program_hostile[], user_program_spin[], user_program_edge[], user_programs_end[];
+    user_program_traps[], user_program_hostile[], user_program_spin[], user_program_edge[], user_program_fork[],
+    user_programs_end[];
 
 /* Where the programs' data is in their own memory, for the assembly and the test. */
 static inline const char *_Nonnull
@@ -118,6 +124,7 @@ user_program(int which)
 	case 3: return (user_program_hostile);
 	case 4: return (user_program_spin);
 	case 5: return (user_program_edge);
+	case 6: return (user_program_fork);
 	default: return (user_programs_end);
 	}
 }

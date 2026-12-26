@@ -72,8 +72,16 @@ private func slot(_ number: Int32) -> Int { Int(number) % slots }
 
 // MARK: The format
 
-func stressReleased(_ number: Int32, _ context: inout Sleepable) {
-    stress.value.slots[slot(number)].isAtWork.store(false, ordering: .sequentiallyConsistent)
+/// Also sees each exit, by the thread that did it: the process's last, and a zombie by then.
+func stressReleased(_ thread: borrowing ProgramThread, _ context: inout Sleepable) {
+    if thread.process.object.stage != .alive {
+        let isAlone = thread.locked(&context) { state, name, _ in
+            state.isAlone(name) && state.gathering == nil && !state.isStopped
+        }
+        if !isAlone { wrong(2) }
+        count(stress.value.exits)
+    }
+    stress.value.slots[slot(thread.id)].isAtWork.store(false, ordering: .sequentiallyConsistent)
 }
 
 func stressDelivered(_ number: Int32, _ taken: TakenSignal, _ context: inout Sleepable) {
@@ -81,15 +89,6 @@ func stressDelivered(_ number: Int32, _ taken: TakenSignal, _ context: inout Sle
     if stress.value.isThrough.load(ordering: .sequentiallyConsistent) { wrong(0) }
     if taken.info.signal != .user1 && taken.info.signal != .user2 { wrong(1) }
     count(stress.value.delivered)
-}
-
-func stressExits(_ thread: borrowing ProgramThread, _ status: ExitStatus, _ context: inout Sleepable) {
-    let isAlone = thread.locked(&context) { state, name, _ in
-        state.isAlone(name) && state.gathering?.kind == .end && !state.isStopped
-    }
-    if !isAlone { wrong(2) }
-    exitStage(thread.process, &context)
-    count(stress.value.exits)
 }
 
 // MARK: A thread of a program
@@ -371,7 +370,7 @@ private func until(
     _ processes: borrowing TestProcesses, _ parent: borrowing Ref<Process>, _ context: inout Sleepable
 ) throws(Errno) {
     let parentRef = processReference(parent, &context)
-    let process = try processes.process(601, parentRef, &context)
+    let process = try processes.process(parentRef, &context)
     catchSignals(SignalSet(.user1), in: process, &context)
     catchSignals(SignalSet(.user2), .none, in: process, &context)
     let member = processReference(process, &context)
@@ -408,8 +407,6 @@ private func until(
         process.object.state.withLock(&context) { state, _ in state.threads.count == 0 }
     }
     if stress.value.exits.load(ordering: .relaxed) != exits + 1 { wrong(8) }
-    // Before the tree lets go of a child, its record leaves its parent's queue.
-    processTree.value.withLock(&context) { tree, spinning in tree.withdrawChildSignal(member, &spinning) }
     while reapedThreads() < endedThreads() { sleepThread(until: milliseconds(1), &context) }
     endProcess(process, &context)
 }
@@ -417,7 +414,7 @@ private func until(
 @inline(never) private func stressRounds(
     _ processes: borrowing TestProcesses, _ count: Int, _ context: inout Sleepable
 ) throws(Errno) {
-    let parent = try processes.process(600, nil, &context)
+    let parent = try processes.process(nil, &context)
     catchSignals(SignalSet(.child), in: parent, &context)
     for _ in 0..<count { try round(processes, parent, &context) }
     endProcess(parent, &context)

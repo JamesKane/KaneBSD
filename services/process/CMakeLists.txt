@@ -5,4 +5,5 @@ kane_swift_module(process-swift MODULE Processes LAYER 5
     TreeValues.swift ProcessId.swift TreeSteps.swift GroupSteps.swift WaitSteps.swift Groups.swift Wait.swift Terminals.swift
     Gather.swift Stop.swift LookAtAttention.swift ReturnToUser.swift Contract.swift Caller.swift
     CallServices.swift
+    ForkSteps.swift Fork.swift ExitSteps.swift Exit.swift Places.swift
   IMPORTS foundation-swift arch-swift core-swift security-swift vfs-swift signals-swift C_IMPORTS CFoundation)

@@ -32,7 +32,7 @@ private var edgePage: UInt64 { 0x7fff_ffff_f000 }
 private var bufferStart: UInt64 { 0x50_0000 }
 private var bufferPages: Int { 64 }
 
-private enum Kind: UInt64 { case registers = 1, traps, hostile, spin, copier }
+private enum Kind: UInt64 { case registers = 1, traps, hostile, spin, copier, fork }
 
 private func report(_ name: StaticString, _ passed: Bool) { log("  test \(name): \(passed ? "passed" : "FAILED")") }
 
@@ -266,11 +266,18 @@ private func vectorsAreRight(_ slot: Int) -> Bool {
 /// `ProgramFormat.systemCall`.
 func userSystemCall(_ thread: borrowing ProgramThread, _ caller: inout Caller, _ context: inout Sleepable) -> CallEnding {
     if thread.id >= firstCaller && thread.id < firstStressed { return calledSystemCall(thread, &caller, &context) }
-    if thread.id < firstUser || thread.id >= firstStressed { panic("a system call of no program of the test's") }
-    let slot = Int(thread.id - firstUser)
+    // A child that fork made has its thread's own number, and is of the one program that forks.
+    let isForked = thread.id >= 100_000
+    if !isForked && (thread.id < firstUser || thread.id >= firstStressed) {
+        panic("a system call of no program of the test's")
+    }
+    let slot = isForked ? 0 : Int(thread.id - firstUser)
     // What is lent is the thread's own.
     check(slot, 8, caller.thread == thread.id && caller.process.object.serial == thread.process.object.serial
         && caller.contract == .test && caller.file.mostDescriptors > 0 && caller.space.object.userRoot != 0)
+    if state.value.programs[slot].kind.load(ordering: .relaxed) == Kind.fork.rawValue {
+        return forkCall(thread, slot, &context)
+    }
     return answer(slot, &context)
 }
 
@@ -525,14 +532,6 @@ private func exitProgram(_ context: inout Sleepable) {
     _ = programs.value.withCurrent { $0.endProcess(.exited(0), &context) }
 }
 
-/// `ProgramFormat.exit`: as exit does, out of the program's memory before the thread ends.
-func userExits(_ slot: Int, _ status: ExitStatus, _ process: borrowing Ref<Process>, _ context: inout Sleepable) {
-    state.value.programs[slot].status.store(status == .exited(0) ? 1 : status == .killed(.kill, hasCore: false) ? 2 : 3,
-                                            ordering: .relaxed)
-    leaveProgramMemory()
-    exitStage(process, &context)
-}
-
 /// `ProgramFormat.released`: the thread is on its way out.
 func userReleased(_ slot: Int) {
     state.value.programs[slot].done.store(1, ordering: .releasing)
@@ -574,6 +573,7 @@ private enum UserRunner: ThreadBody {
         case .registers: entry(1)
         case .traps: entry(2)
         case .hostile: entry(3)
+        case .fork: entry(6)
         default: entry(4)
         }
         withUserFrame { $0.start(at: start, stack: dataPage, argument: programKernelAddress()) }
@@ -586,7 +586,7 @@ private enum UserRunner: ThreadBody {
 private func prepare(
     _ slot: Int, _ kind: Kind, _ space: borrowing Space, code: UInt64, _ context: inout Sleepable
 ) throws(Errno) {
-    try space.load(codePage, code, Int(programAddress(6) - programAddress(0)), &context)
+    try space.load(codePage, code, Int(programAddress(7) - programAddress(0)), &context)
     try space.map(dataPage, Protection.read.union(.write), &context)
     let dataFrame = try space.frame(dataPage, &context)
     state.value.programs[slot].data.store(dataFrame, ordering: .relaxed)
@@ -611,14 +611,18 @@ private func prepare(
 private struct Started: ~Copyable {
     let handle: ThreadHandle
     let process: Ref<Process>
+    let slot: Int
 
     var thread: ThreadRef { handle.thread }
 
-    /// Waits for the thread's end, and ends its process.
+    /// Waits for the thread's end, and collects its process: how it exited is noted.
     consuming func join(_ context: inout Sleepable) {
         let process = process.share()
+        let slot = slot
         handle.join(&context)
-        endProcess(process, &context)
+        let status = endProcess(process, &context)
+        state.value.programs[slot].status.store(
+            status == .exited(0) ? 1 : status == .killed(.kill, hasCore: false) ? 2 : 3, ordering: .relaxed)
     }
 }
 
@@ -626,12 +630,12 @@ private struct Started: ~Copyable {
     _ slot: Int, on binding: Binding, _ processes: borrowing TestProcesses, _ context: inout Sleepable
 ) throws(Errno) -> Started {
     let number = firstUser + Int32(slot)
-    let process = try processes.process(500 + Int32(slot), nil, &context)
+    let process = try processes.process(nil, &context)
     // What a post to it sends, to bring it to its way back.
     catchSignals(SignalSet(.user1), in: process, &context)
     let thread = try newProgramThread(number, of: process, &context)
     let handle = try spawn(UserRunner.self, thread, ThreadName("user", slot), priority: 120, on: binding, &context)
-    return Started(handle: handle, process: process)
+    return Started(handle: handle, process: process, slot: slot)
 }
 
 private func isRight(_ slot: Int, _ name: StaticString) -> Bool {
@@ -1066,7 +1070,7 @@ private func test(seed: UInt64, _ context: inout Sleepable) throws(Errno) {
     try processLock.start(SpinLock(0))
     let codeFrame = try Mapping.memory(pages: 1, &context)
     let code = codeFrame.start.rawValue
-    let length = programAddress(6) - programAddress(0)
+    let length = programAddress(7) - programAddress(0)
     precondition(length <= 4096, "the programs of the test fill more than a page")
     for offset: UInt64 in 0..<length { setByte(code + offset, byte(programAddress(0) + offset)) }
 
@@ -1097,4 +1101,91 @@ private func test(seed: UInt64, _ context: inout Sleepable) throws(Errno) {
         report("programs in user mode", false)
     }
     setPreemptSeed(seed)
+}
+
+// MARK: A program that forks
+
+/// The calls of the program that forks, by its parent and by each child. Only one of them
+/// runs at a time: the parent waits for each.
+private func forkCall(_ thread: borrowing ProgramThread, _ slot: Int, _ context: inout Sleepable) -> CallEnding {
+    check(slot, 0, !isUserAccessOpen())
+    switch Int32(truncatingIfNeeded: withUserFrame { $0.callNumber }) {
+    case USER_CALL_FORK: forkFor(thread, slot, .fork, &context)
+    case USER_CALL_VFORK: forkFor(thread, slot, .vfork, &context)
+    case USER_CALL_FORKED:
+        let first = withUserFrame { $0.argument(0) }, second = withUserFrame { $0.argument(1) }
+        check(slot, 1, withUserFrame { $0.argument(2) == 0x5eed && $0.argument(3) == 0x5eed })
+        #if arch(x86_64)
+        let childsSecond: UInt64 = 1
+        #else
+        let childsSecond: UInt64 = 0
+        #endif
+        if first == 0 {
+            check(slot, 2, second == childsSecond)
+        } else {
+            check(slot, 3, second == 0)
+            waitForForked(thread, Int32(truncatingIfNeeded: first), slot, &context)
+        }
+    case USER_CALL_UNCHANGED: check(slot, 4, withUserFrame { $0.argument(0) } == 0)
+    case USER_CALL_SHARED:
+        check(slot, 5, withUserFrame { $0.argument(0) } == 0x88)
+        // The child of `vfork`, a zombie since before the parent went on.
+        waitForForked(thread, -1, slot, &context)
+    case USER_CALL_DONE: return .process(.exited(0))
+    default: check(slot, 6, false)
+    }
+    state.value.programs[slot].calls.wrappingAdd(1, ordering: .relaxed)
+    return .none
+}
+
+private func forkFor(
+    _ thread: borrowing ProgramThread, _ slot: Int, _ options: ForkOptions, _ context: inout Sleepable
+) {
+    do throws(Failure) {
+        let number = try forkProcess(thread, options, &context)
+        withUserFrame { $0.setResult(UInt64(number), 0) }
+    } catch {
+        check(slot, 7, false)
+    }
+}
+
+/// `wait4` for the child, or for any with -1, which has exited with 0.
+private func waitForForked(
+    _ thread: borrowing ProgramThread, _ number: Int32, _ slot: Int, _ context: inout Sleepable
+) {
+    var report = ChildReport()
+    do throws(Failure) {
+        let isFound = try waitForChild(of: thread.process, WaitSelection.ofWait4(number), .exited, &report, &context)
+        check(slot, 10, isFound && report.status == 0 && (number < 0 || report.process == number))
+    } catch {
+        check(slot, 10, false)
+    }
+}
+
+/// A program in user mode forks, and its child runs as it does, on a copy of its memory.
+/// Then it calls `vfork`, whose child writes to the memory that both have. ForkTest.swift
+/// calls it.
+@inline(never) func testUserFork(
+    _ processes: borrowing TestProcesses, _ context: inout Sleepable
+) throws(Errno) -> Bool {
+    let codeFrame = try Mapping.memory(pages: 1, &context)
+    let code = codeFrame.start.rawValue
+    for offset: UInt64 in 0..<programAddress(7) - programAddress(0) {
+        setByte(code + offset, byte(programAddress(0) + offset))
+    }
+    let space = try Space()
+    try prepare(0, .fork, space, code: code, &context)
+    let process = try processes.process(nil, &context)
+    // The process's memory is the program's: fork copies what the process has.
+    var memory: Use<AddressSpace>? = space.use.share()
+    process.object.state.withLock(&context) { state, _ in swap(&state.space, &memory) }
+    memory?.end(&context)
+    let thread = try newProgramThread(firstUser, of: process, &context)
+    let handle = try spawn(UserRunner.self, thread, ThreadName("user", 0), priority: 120, &context)
+    Started(handle: handle, process: process, slot: 0).join(&context)
+    let right = isRight(0, "fork") && state.value.programs[0].status.load(ordering: .relaxed) == 1
+        && state.value.programs[0].calls.load(ordering: .relaxed) >= 4
+    space.end(&context)
+    codeFrame.end(&context)
+    return right
 }

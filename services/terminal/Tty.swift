@@ -50,6 +50,7 @@ public func startTerminals() throws(Errno) {
     var all = try Table<Ref<Tty>?>(capacity: mostTerminals)
     for _ in 0..<mostTerminals { try all.append(nil) }
     try terminals.start(SpinLock(Terminals(all: all), rank: .object))
+    try setSessionEnd(terminalSessionEnds)
 }
 
 /// The running thread's process, if it runs a program.

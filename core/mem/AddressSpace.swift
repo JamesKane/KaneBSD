@@ -100,6 +100,15 @@ public struct AddressSpace: ~Copyable, Used, ProgramSpace {
     }
 }
 
+extension AddressSpace {
+    /// The running thread runs its program in `space` from now on. The caller has a use of it,
+    /// in the thread's `Caller`, until the thread has left it by `leaveProgramMemory`.
+    public static func enter(_ space: borrowing Use<AddressSpace>) {
+        // Sound: the space, with its root, stays for as long as the thread has the use.
+        unsafe setOwnProgramRoot(space.object.userRoot, space: UInt64(space.objectAddress))
+    }
+}
+
 /// Serves a fault of the running thread's program, its own or the kernel's in a copy. It may
 /// sleep, and nothing is held that a fault may need. Nil when the access can be done now.
 public func resolveFault(_ fault: PageFault, _ context: inout Sleepable) -> FaultRefusal? {

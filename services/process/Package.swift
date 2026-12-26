@@ -15,10 +15,12 @@ let package = Package(
         ], path: ".", exclude: [
             "CMakeLists.txt", "Tests", "PendingSignals.swift", "Posting.swift", "Process.swift", "ProcessState.swift",
             "ProcessTree.swift", "ProgramThread.swift", "SignalRecord.swift", "SignalState.swift", "Groups.swift",
-            "Wait.swift", "Terminals.swift", "Contract.swift", "Caller.swift", "CallServices.swift",
+            "Wait.swift", "Terminals.swift", "Contract.swift", "Caller.swift", "CallServices.swift", "Fork.swift",
+            "Exit.swift", "Places.swift",
         ], sources: [
             "SignalSteps.swift", "Gather.swift", "Stop.swift", "LookAtAttention.swift", "ReturnToUser.swift",
             "TreeValues.swift", "ProcessId.swift", "TreeSteps.swift", "GroupSteps.swift", "WaitSteps.swift",
+            "ForkSteps.swift", "ExitSteps.swift",
         ],
                 // As for `Core`: a model's thread can stop anywhere in this code.
                 swiftSettings: [

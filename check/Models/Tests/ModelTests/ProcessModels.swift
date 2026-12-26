@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: BSD-2-Clause
 //
 // The steps of services/process that change and search the tree, which are the kernel's
-// (TreeSteps.swift, GroupSteps.swift, WaitSteps.swift and SignalSteps.swift): "A parent and a
-// child that exit, a reaper that waits", "Two waiters, one zombie" and "A signal to a group
-// against a fork, and against a move to another group" of docs/lld/process-lifecycle.md.
+// (TreeSteps.swift, GroupSteps.swift, WaitSteps.swift and SignalSteps.swift), with the order
+// of fork's second step and of exit's (ForkSteps.swift and ExitSteps.swift): "A parent and a
+// child that exit, a reaper that waits", "Two waiters, one zombie", "A signal to a group
+// against a fork, and against a move to another group" and what `vfork`'s parent is woken by,
+// of docs/lld/process-lifecycle.md.
 //
 // What the locks guard is words of the model. The table of ids is not: what it answers
-// follows from those words. Fork is not written yet, so the order of its steps is the
-// model's: it notes the count, looks for signals, and commits. Both are the kernel's.
+// follows from those words.
 import Check
 import CheckedWorld
 import Core
@@ -28,6 +29,10 @@ private enum Plant {
     case looksFirst
     /// PLANTED: the group counts the signals to it, not each member.
     case countedInGroup
+    /// PLANTED: exit tells the parent, and wakes it, before the memory is given back.
+    case memoryLast
+    /// PLANTED: giving the memory back wakes the parent of `vfork`, as `execve` does.
+    case wokenEarly
 }
 
 /// Sent to a group.
@@ -141,6 +146,9 @@ private final class Tree {
     /// A parent that is to be told when the tree's lock is let go: `toldOutside`.
     var tellLater: (child: Int, parent: Int, info: SignalInfo)? = nil
     private(set) var isRunning = false
+    /// The process whose memory is its parent's, and what wakes that parent.
+    var borrower: Int? = nil
+    let released: Check.Atomic<UInt64>
 
     init(_ model: Model, _ plant: Plant) {
         self.model = model
@@ -151,6 +159,7 @@ private final class Tree {
         groups = (0..<groupCount).map { _ in Word() }
         groupCounted = (0..<groupCount).map { _ in Word() }
         ids = try! ProcessIds(limit: 300)
+        released = model.atomic("released")
     }
 
     /// The setup is over: from here every word is one of the model's.
@@ -310,7 +319,9 @@ private struct Family: SignalFamily, TreeFamily {
     }
     mutating func forget(_ member: Int) {}
     mutating func ignoresChildren(_ member: Int, _: inout Spinning) -> Bool { false }
-    mutating func endBorrowing(_ member: Int, _: inout Spinning) {}
+    mutating func endBorrowing(_ member: Int, _: inout Spinning) {
+        if tree.borrower == member { tree.released.store(1, ordering: .releasing) }
+    }
     mutating func isStoppedBySignal(_ member: Int, _: inout Spinning) -> Bool { false }
     mutating func takeStopReport(_ member: Int, consume: Bool, _: inout Spinning) -> Signal? { nil }
     mutating func takeContinuedReport(_ member: Int, consume: Bool, _: inout Spinning) -> Bool { false }
@@ -419,18 +430,54 @@ private func wrongRecord(_ tree: Tree) -> String? {
     return nil
 }
 
-/// Exit, from step 2 on: it takes no more signals, and then step 8.
-private func exit(_ tree: Tree, _ number: Int) {
-    tree.locked { family, spinning in
-        family.withSignals(of: number, &spinning) { _, target, _ in
-            target.member.exiting.store(1)
-            target.throwAway(.all, of: nil)
+/// A process whose one thread takes it apart, in the kernel's order.
+private struct Exiting: ExitHost {
+    let tree: Tree
+    let number: Int
+    /// 1 while it has its memory. Nil for one that the model does not look at.
+    var memory: Check.Atomic<UInt64>? = nil
+
+    func stopTakingSignals(_ context: inout Sleepable) {
+        tree.locked { family, spinning in
+            family.withSignals(of: number, &spinning) { _, target, _ in
+                target.member.exiting.store(1)
+                target.throwAway(.all, of: nil)
+            }
+            family.advance(number, to: .exiting, &spinning)
         }
-        family.advance(number, to: .exiting, &spinning)
     }
-    tree.locked { family, spinning in
-        family.leaveAsZombie(number, status: .exited(0), usage: ResourceUsage(), &spinning)
+    func closeFiles(_ context: inout Sleepable) {}
+    func giveBackMemory(_ context: inout Sleepable) {
+        memory?.store(0, ordering: .relaxed)
+        if tree.plant == .wokenEarly && tree.model.mutated("woken before the zombie is there") {
+            tree.released.store(1, ordering: .releasing)
+        }
     }
+    func letGoOfTheRest(_ context: inout Sleepable) {}
+    func leaveTerminal(_ context: inout Sleepable) {}
+    func becomeZombie(_ status: Processes.ExitStatus, _ context: inout Sleepable) {
+        tree.locked { family, spinning in
+            family.leaveAsZombie(number, status: status, usage: ResourceUsage(), &spinning)
+        }
+    }
+
+    func exitInOrder(_ status: Processes.ExitStatus, _ context: inout Sleepable) {
+        if tree.plant != .memoryLast || !tree.model.mutated("woken before the memory is given back") {
+            return takeApart(status, &context)
+        }
+        stopTakingSignals(&context)
+        closeFiles(&context)
+        letGoOfTheRest(&context)
+        leaveTerminal(&context)
+        becomeZombie(status, &context)
+        giveBackMemory(&context)
+    }
+}
+
+/// Exit, from step 2 on.
+private func exit(_ tree: Tree, _ number: Int, memory: Check.Atomic<UInt64>? = nil) {
+    var context = Sleepable()
+    Exiting(tree: tree, number: number, memory: memory).exitInOrder(.exited(0), &context)
     if let later = tree.tellLater {
         tree.tellLater = nil
         var family = tree.family
@@ -441,6 +488,47 @@ private func exit(_ tree: Tree, _ number: Int) {
                 target.member.records.store(target.member.records.load() | 1 << later.child)
             }
         }
+    }
+}
+
+/// 2's child 3 has 2's memory, and exits. 2 goes on when it is woken: the memory is its own
+/// again by then, and the child a zombie, which `posix_spawn` looks for once.
+private func borrowerExits(_ plant: Plant) -> (Model) -> Void {
+    { model in
+        let tree = made(model, plant, parents: [1, 2])
+        tree.borrower = 3
+        tree.begin()
+        let memory = model.atomic("memory", UInt64(1))
+        _ = model.thread("child") { exit(tree, 3, memory: memory) }
+        _ = model.thread("vfork's parent") {
+            _ = tree.released.wait(ordering: .acquiring) { $0 != 0 }
+            model.expect(memory.load(ordering: .relaxed) == 0, "woken while the child has the memory")
+            let stage = tree.locked { family, _ in family.stage(of: 3) }
+            model.expect(stage == .zombie, "woken and the child is no zombie")
+        }
+        model.atEnd { wrongRecord(tree) }
+    }
+}
+
+/// Fork's step 2 for process `number`, whose look acts on what it finds.
+private struct Forking: ForkHost {
+    let tree: Tree
+    let number: Int
+
+    func noteSignals(_ context: inout Sleepable) -> UInt64 {
+        tree.locked { family, spinning in family.signalsNoted(by: number, &spinning) }
+    }
+    func hasSignalToActOn(_ context: inout Sleepable) -> Bool {
+        tree.holding(number) {
+            if tree.members[number].pending.load() == 0 { return false }
+            tree.members[number].pending.store(0)
+            return true
+        }
+    }
+    func noteThenLook(_ context: inout Sleepable) -> UInt64? {
+        if tree.plant != .looksFirst || !tree.model.mutated("looks before it notes") { return noteFirst(&context) }
+        if hasSignalToActOn(&context) { return nil }
+        return noteSignals(&context)
     }
 }
 
@@ -542,22 +630,11 @@ private func groupAndFork(_ plant: Plant, moves: Bool) -> (Model) -> Void {
         try! family.setGroup(of: 3, to: 3, by: 3, new: 3, &spinning)
         tree.begin()
         _ = model.thread("forks") {
+            var context = Sleepable()
             var isCommitted = false
             while !isCommitted {
-                // Step 2: the count, and then the look. A signal that is found is acted on,
-                // and then fork begins again.
-                var noted: UInt64 = 0
-                func note() { noted = tree.locked { family, spinning in family.signalsNoted(by: 3, &spinning) } }
-                func look() {
-                    tree.holding(3) { tree.members[3].pending.store(0) }
-                }
-                if plant == .looksFirst && model.mutated("looks before it notes") {
-                    look()
-                    note()
-                } else {
-                    note()
-                    look()
-                }
+                // Step 2. With a signal to act on, fork restarts.
+                guard let noted = Forking(tree: tree, number: 3).noteThenLook(&context) else { continue }
                 isCommitted = tree.locked { family, spinning in
                     if !family.commitChild(4, of: 3, noted: noted, noWait: false, &spinning) { return false }
                     // Every send to the group is over or has not begun: one that is pending
@@ -611,6 +688,10 @@ struct ProcessModels {
         verify("a signal to a group against a fork and a move", nil, groupAndFork(.nothing, moves: true))
     }
 
+    @Test func whatWakesVforksParent() {
+        verify("a borrowing child exits", nil, borrowerExits(.nothing))
+    }
+
     @Test func plantedBugsAreFound() {
         verify("a parent and a child that exit", .assertion, plant: "told outside the lock", shorten: 0,
                parentAndChild(.toldOutside))
@@ -622,5 +703,9 @@ struct ProcessModels {
                groupAndFork(.looksFirst, moves: false))
         verify("a signal to a group against a fork and a move", .assertion, plant: "the group counts", shorten: 0,
                groupAndFork(.countedInGroup, moves: true))
+        verify("a borrowing child exits", .assertion, plant: "woken before the memory is given back", shorten: 0,
+               borrowerExits(.memoryLast))
+        verify("a borrowing child exits", .assertion, plant: "woken before the zombie is there", shorten: 0,
+               borrowerExits(.wokenEarly))
     }
 }

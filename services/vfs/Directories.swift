@@ -24,6 +24,23 @@ public struct Directories: ~Copyable, Used {
         state = SpinLock(State(root: root, current: current, jailRoot: nil, creationMask: creationMask))
     }
 
+    /// The child's own, for `fork`: the same directories. With `keepsMask` the creation mask
+    /// too, and else the one that everything starts with: stock's `pdcopy` and `pdinit`.
+    /// `ENOMEM`.
+    public borrowing func copy(keepsMask: Bool, _ context: inout Sleepable) throws(Errno) -> Use<Directories> {
+        // Each vnode goes into the copy by itself, so none is on the stack with another.
+        var root: Use<Vnode>? = root(&context)
+        var current: Use<Vnode>? = current(&context)
+        var jailRoot: Use<Vnode>? = jailRoot(&context)
+        let mask = keepsMask ? creationMask(&context) : 0o022
+        guard let made = Ref(Directories(root: root.take()!, current: current.take()!, creationMask: mask)) else {
+            throw .ENOMEM
+        }
+        let old = made.object.state.withLock(&context) { state, _ in exchange(&state.jailRoot, with: jailRoot.take()) }
+        _ = consume old
+        return Use(new: made)
+    }
+
     public static func giveBackLast(_ directories: consuming Ref<Directories>, _ context: inout Sleepable) {
         let ended = directories.object.state.withLock(&context) { (state, spinning) -> State? in
             if !directories.object.uses.giveBack(&spinning) { return nil }

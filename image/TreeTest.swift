@@ -10,8 +10,8 @@ import Vfs
 
 // The tree of processes (docs/lld/process-lifecycle.md) with threads of the kernel's own,
 // one for each process, on all CPUs: they fork, wait, signal and exit with the kernel's own
-// operations, all but fork and exit themselves, which come later and are played here. Process
-// 0 and process 1 are made once and stay: the tree cannot lose them. The rules have their
+// operations, all but fork and exit themselves, which are played here: ForkTest.swift has
+// them. Process 0 and process 1 are made once and stay: the tree cannot lose them. The rules have their
 // tests against a model in services/process, and the races their models in check/Models.
 
 private struct Random {
@@ -51,19 +51,6 @@ private struct Counts: Counted, ~Copyable {
 }
 
 // MARK: Fork and exit, played
-
-/// A process that is *making*, for `commitFork` or `enterFirstProcess`.
-@inline(never) private func makeProcess(
-    _ number: Int32, parent serial: UInt64, _ group: consuming Ref<ProcessGroup>?, _ top: borrowing Use<Vnode>
-) throws(Errno) -> Ref<Process> {
-    guard let record = Ref(SignalRecord(SignalInfo(.child, .exited), for: serial)) else { throw .ENOMEM }
-    let links = ProcessLinks(parent: nil, reaper: nil, group: group)
-    let made = try Process(id: number, childSignal: record, links: links) {
-        (serial) throws(Errno) in try newState(serial, top)
-    }
-    guard let process = Ref(made) else { throw .ENOMEM }
-    return process
-}
 
 private func isKilled(_ process: borrowing Ref<Process>, _ context: inout Sleepable) -> Bool {
     process.object.state.withLock(&context) { state, _ in state.signals.pending.set.contains(.kill) }
@@ -450,24 +437,6 @@ private func refusal(
     try othersMayNot(initial, top, counts, &context)
 }
 
-/// Process 0 and process 1, which stay.
-@inline(never) private func firstProcesses(
-    _ top: borrowing Use<Vnode>, _ context: inout Sleepable
-) throws(Errno) -> Ref<Process> {
-    guard let session = Ref(Session(id: 0)), let group = Ref(ProcessGroup(id: 0, session: session.share()))
-    else { throw .ENOMEM }
-    let zero = try makeProcess(0, parent: 0, nil, top)
-    processTree.value.withLock(&context) { tree, spinning in
-        tree.enterFirstProcess(zero, group, &spinning)
-    }
-    empty(zero, &context)
-    guard let initial = try fork(zero, top, &context) else { throw .EAGAIN }
-    try processTree.value.withLock(&context) { (tree, _) throws(Errno) in
-        try tree.acquireReaper(ProcessRef(initial, &tree))
-    }
-    return initial
-}
-
 /// Waits until the threads and what they dropped are gone.
 @inline(never) private func settle(_ context: inout Sleepable) {
     finishDropped(&context)
@@ -481,8 +450,8 @@ private func refusal(
         let mount = try mountTmpFs(Options(), on: nil, number: 91, &context)
         let top = try tmpFsRoot(mount.object, &context)
         guard let counts = Ref(Counts()) else { throw .ENOMEM }
+        let initial = try initialProcess(&context)
         let others = processTree.value.withLock(&context) { tree, _ in tree.count }
-        let initial = try firstProcesses(top, &context)
         // Twice to fill what stays, such as the zones' pages and the caches of stacks.
         try round(initial, top, counts, seed, &context)
         try round(initial, top, counts, seed, &context)
@@ -502,12 +471,11 @@ private func refusal(
             sleepThread(until: milliseconds(10), &context)
         }
         let left = processTree.value.withLock(&context) { tree, _ in tree.count }
-        let isClean = left == others + 2 && after.frames <= before.frames && after.items <= before.items
+        let isClean = left == others && after.frames <= before.frames && after.items <= before.items
         report("nothing is left of the processes", isClean)
         if !isClean {
             log("    left \(left - others), frames \(before.frames) \(after.frames), items \(before.items) \(after.items)")
         }
-        empty(initial, &context)
         top.end(&context)
         finishDropped(&context)
         try removeMount(mount, isForced: true, &context)

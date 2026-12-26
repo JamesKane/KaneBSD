@@ -276,7 +276,9 @@ extension ProgramThread: ThreadHost {
         guard case .process(let status) = note else { panic("an exit without its note") }
         // Now, so that the last uses of the files and the memory are the process's own.
         caller.withValue { $0.empty(&context) }
-        format.exit(self, status, &context)
+        // Stock's panic, before anything of it is gone.
+        if process.object.id == 1 { panic("init has exited") }
+        exitInOrder(status, &context)
     }
 }
 

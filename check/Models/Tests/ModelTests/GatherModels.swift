@@ -66,6 +66,8 @@ private final class World {
     /// A gatherer has found the others out of the way.
     let isThrough: Check.Atomic<UInt64>
     let exits: Plain<UInt64>
+    /// 1 while a child of `vfork` has the memory.
+    let borrowed: Plain<UInt64>
     /// The thread that posts, by the model's number.
     var sender = -1
 
@@ -93,6 +95,7 @@ private final class World {
         delivered = model.atomic("delivered")
         isThrough = model.atomic("through")
         exits = model.plain("exits")
+        borrowed = model.plain("borrowed", 1)
     }
 
     func host(_ me: Int) -> Host { Host(it: self, me: me) }
@@ -443,7 +446,71 @@ private func fork(_ host: Host) -> Bool {
     return true
 }
 
+/// The wait on `released`, which a thread's end alone ends.
+private func untilReleased(_ host: Host, _ context: inout Sleepable) -> Bool {
+    let it = host.it
+    while true {
+        let isBack = host.locked(&context) { _, _, _ in
+            if it.borrowed.load() == 0 { return true }
+            _ = it.attention[host.me].bitwiseAnd(~woken, ordering: .sequentiallyConsistent)
+            return false
+        }
+        if isBack { return true }
+        let mask = woken | Attention.end.rawValue
+        let word = it.attention[host.me].wait(ordering: .sequentiallyConsistent) { $0 & mask != 0 }
+        if word & Attention.end.rawValue != 0 { return false }
+    }
+}
+
 // MARK: The models
+
+private enum Beside { case fork, exit, execution }
+
+/// `vfork`'s parent waits for its child, which gives the memory back, while another thread
+/// of it forks, exits, or commits an `execve`.
+private func vforksParent(_ plant: Plant, _ beside: Beside) -> (Model) -> Void {
+    { model in
+        let it = World(model, plant, threads: 2)
+        _ = model.thread("vforks") {
+            let host = it.host(0)
+            var context = Sleepable()
+            host.waitAsVforkParent(&context) { context in untilReleased(host, &context) }
+            let isParked = host.locked(&context) { target, name, _ in target.standing(of: name).isParked }
+            if !isParked {
+                model.expect(it.borrowed.load() == 0, "the parent runs while the child has the memory")
+                model.expect(it.isThrough.load(ordering: .sequentiallyConsistent) == 0,
+                             "the parent runs while a gatherer takes it to be parked")
+            }
+            if wayBack(host) { leave(host) }
+        }
+        _ = model.thread("beside") {
+            let host = it.host(1)
+            var context = Sleepable()
+            switch beside {
+            case .fork:
+                _ = fork(host)
+                if wayBack(host) { leave(host) }
+            case .exit:
+                exitProcess(host)
+            case .execution:
+                if !host.gatherAtBoundary(&context) { return }
+                host.endOthers(&context)
+                if wayBack(host) { leave(host) }
+            }
+        }
+        _ = model.thread("the child") {
+            var context = Sleepable()
+            it.world.withLock(it.lock, &context) { _ in
+                it.borrowed.store(0)
+                _ = it.attention[0].bitwiseOr(woken, ordering: .sequentiallyConsistent)
+            }
+        }
+        model.atEnd {
+            if beside == .exit { return it.notEnded }
+            return it.listed.contains { $0.value != 0 } ? "a thread is left on the list" : nil
+        }
+    }
+}
 
 /// A fork against a call that sleeps.
 private func forkAndSleeper(_ plant: Plant) -> (Model) -> Void {
@@ -720,6 +787,12 @@ struct GatherModels {
         verify("a new thread and an exit", nil, preemptions: 2, newThread(.nothing, forks: false))
         verify("a new thread and a fork", nil, preemptions: 2, newThread(.nothing, forks: true))
         verify("a parked thread with a signal", nil, preemptions: 2, parkedWithASignal(.nothing))
+    }
+
+    @Test func vforksWaitHolds() {
+        verify("vfork's parent and a fork", nil, preemptions: 2, vforksParent(.nothing, .fork))
+        verify("vfork's parent and an exit", nil, preemptions: 2, vforksParent(.nothing, .exit))
+        verify("vfork's parent and execve's commit", nil, preemptions: 2, vforksParent(.nothing, .execution))
     }
 
     @Test func stopsHold() {

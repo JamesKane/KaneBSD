@@ -60,7 +60,8 @@ private func slot(_ number: Int32) -> Int { number == closeAttender ? attenders 
 /// ThreadsTest.swift's threads too, by their numbers.
 private func released(_ thread: borrowing ProgramThread, _ context: inout Sleepable) {
     check(heldLocks().isEmpty)
-    if thread.id >= firstStressed { return stressReleased(thread.id, &context) }
+    if thread.id >= firstOfForkTest { return forkReleased(thread, &context) }
+    if thread.id >= firstStressed { return stressReleased(thread, &context) }
     if thread.id >= firstCaller { return callerReleased() }
     if thread.id >= firstUser { return userReleased(Int(thread.id - firstUser)) }
     released.wrappingAdd(1, ordering: .relaxed)
@@ -68,6 +69,7 @@ private func released(_ thread: borrowing ProgramThread, _ context: inout Sleepa
 
 private func delivered(_ thread: borrowing ProgramThread, _ taken: TakenSignal, _ context: inout Sleepable) {
     check(heldLocks().isEmpty)
+    if thread.id >= firstOfForkTest { return forkDelivered() }
     if thread.id >= firstStressed { return stressDelivered(thread.id, taken, &context) }
     if thread.id >= firstCaller { return callerDelivered() }
     if thread.id >= firstUser { return userDelivered(Int(thread.id - firstUser)) }
@@ -78,18 +80,9 @@ private func delivered(_ thread: borrowing ProgramThread, _ taken: TakenSignal, 
                                        ordering: .releasing)
 }
 
-private func exits(_ thread: borrowing ProgramThread, _ status: ExitStatus, _ context: inout Sleepable) {
-    check(heldLocks().isEmpty)
-    if thread.id >= firstStressed { return stressExits(thread, status, &context) }
-    if thread.id >= firstCaller { return callerExits(status, thread.process, &context) }
-    if thread.id >= firstUser { return userExits(Int(thread.id - firstUser), status, thread.process, &context) }
-    check(status == .exited(thread.id))
-    exitStage(thread.process, &context)
-    exited.wrappingAdd(1, ordering: .relaxed)
-}
-
 private func trapped(_ thread: borrowing ProgramThread, _ trap: Trap, _ refusal: FaultRefusal?,
                      _ context: inout Sleepable) {
+    if thread.id >= firstOfForkTest { panic("a forked program of the test's has trapped") }
     if thread.id < firstUser || thread.id >= firstStressed { panic("a program that does not run has trapped") }
     if thread.id >= firstCaller { return callerTrapped(trap, &context) }
     userTrapped(Int(thread.id - firstUser), trap, refusal, &context)
@@ -274,7 +267,7 @@ private func testAttention(_ processes: borrowing TestProcesses, _ seed: UInt64,
     var tokens = InlineArray<8, UInt64>(repeating: 0)
     var isRight = true
     do throws(Errno) {
-        let process = try processes.process(400, nil, &context)
+        let process = try processes.process(nil, &context)
         catchSignals(SignalSet(.user1), in: process, &context)
         let member = processReference(process, &context)
 
@@ -344,7 +337,7 @@ private var closePosts: UInt64 { 20_000 }
 /// longer than its way there, over and over.
 @inline(never) private func testClosePosts(_ processes: borrowing TestProcesses, _ context: inout Sleepable) -> Bool {
     do throws(Errno) {
-        let process = try processes.process(401, nil, &context)
+        let process = try processes.process(nil, &context)
         catchSignals(SignalSet(.user1), in: process, &context)
         let handle = try startAttender(closeAttender, "close attender", of: process, &context)
         let at = slot(closeAttender)
@@ -412,7 +405,7 @@ private var runners: Int32 { 100 }
 
 @inline(never) private func runEach(_ processes: borrowing TestProcesses, _ context: inout Sleepable) throws(Errno) {
     for number in 0..<runners {
-        let process = try processes.process(402, nil, &context)
+        let process = try processes.process(nil, &context)
         catchSignals(SignalSet(.user1), in: process, &context)
         catchSignals(SignalSet(.user2), .none, in: process, &context)
         let thread = try newProgramThread(number, of: process, &context)
@@ -420,7 +413,8 @@ private var runners: Int32 { 100 }
         try spawn(Runner.self, thread, ThreadName("program", Int(number)), priority: 120, &context).join(&context)
         returned.wrappingAdd(1, ordering: .relaxed)
         check(process.object.state.withLock(&context) { state, _ in state.threads.count } == 0)
-        endProcess(process, &context)
+        // Its exit was the thread's, with the thread's number.
+        if endProcess(process, &context) == .exited(number) { exited.wrappingAdd(1, ordering: .relaxed) }
     }
     while reapedThreads() < endedThreads() { sleepThread(until: platform.value.now() &+ platform.value.frequency / 1000, &context) }
 }
@@ -430,7 +424,7 @@ private var runners: Int32 { 100 }
     do throws(Errno) {
         try startPrograms()
         try setProgramFormat(of: .test, ProgramFormat(
-            systemCall: userSystemCall, trapped: trapped, deliver: delivered, exit: exits, released: released))
+            systemCall: userSystemCall, trapped: trapped, deliver: delivered, released: released))
     } catch {
         panic("no programs: error \(error.rawValue)")
     }

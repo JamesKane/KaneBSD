@@ -121,6 +121,7 @@ private func become(_ stage: ProcessStage, _ process: borrowing Process, _ conte
 
 @inline(never) private func familyWaits(_ top: borrowing Use<Vnode>, _ context: inout Sleepable) throws(Errno) -> Bool {
     guard let session = Ref(Session(id: 1)), let group = Ref(ProcessGroup(id: 1, session: session.share())) else { throw .ENOMEM }
+    let others = processTree.value.withLock(&context) { tree, _ in tree.count }
     let parent = try newProcess(1, nil, group, top, &context)
     let isRight = try childEnds(parent, group, top, &context)
     become(.exiting, parent.object, &context)
@@ -131,7 +132,7 @@ private func become(_ stage: ProcessStage, _ process: borrowing Process, _ conte
         leave(parent.object, &tree)
         return tree.count
     }
-    return isRight && left == 0
+    return isRight && left == others
 }
 
 @inline(never) private func childEnds(

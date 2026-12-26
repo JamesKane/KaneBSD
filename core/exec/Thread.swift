@@ -269,6 +269,34 @@ public func spawn<B: ThreadBody>(
     return ThreadHandle(reference: thread)
 }
 
+/// A thread that is made and has not started, for `fork`: all that can fail comes before the
+/// step that makes the child visible. It gets its object as it starts.
+public struct PreparedThread<B: ThreadBody>: ~Copyable {
+    fileprivate let thread: Ref<Thread>
+    fileprivate init(_ thread: consuming Ref<Thread>) { self.thread = thread }
+
+    /// Where it is, for whoever asks it to look before it runs.
+    public var ref: ThreadRef { ThreadRef(UInt64(thread.address)) }
+    /// `td_tid`.
+    public var id: Int32 { thread.object.id }
+
+    /// It runs `B.run(object, context)` from now on, and goes on alone.
+    public consuming func start(_ object: consuming Ref<B.Object>, _ context: inout Sleepable) {
+        thread.object.object.store(UInt64(object.leak()), ordering: .relaxed)
+        startPrepared(thread, &context)
+    }
+
+    /// It never ran: its stack and record are given back.
+    public consuming func discard(_ context: inout Sleepable) { releaseThread(ref, &context) }
+}
+
+/// `spawn` without the start. `ENOMEM`.
+public func prepare<B: ThreadBody>(
+    _: B.Type, _ name: ThreadName, priority: UInt8, _ context: inout Sleepable
+) throws(Errno) -> PreparedThread<B> {
+    PreparedThread(try makeThread(name, priority: priority, boundTo: nil, entry: thinEntry(B.self), &context))
+}
+
 private func start(_ thread: borrowing Ref<Thread>, _ context: inout Sleepable) {
     let ref = ThreadRef(UInt64(thread.address))
     // Any lock below the run queue's would do, for its token.
@@ -276,6 +304,8 @@ private func start(_ thread: borrowing Ref<Thread>, _ context: inout Sleepable) 
         Exec(KernelWorld()).makeReady(ref, &spinning)
     }
 }
+
+private func startPrepared(_ thread: borrowing Ref<Thread>, _ context: inout Sleepable) { start(thread, &context) }
 
 // MARK: Before and after there are threads
 

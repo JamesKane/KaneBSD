@@ -90,7 +90,7 @@ func reap(_: UInt, _ context: inout Sleepable) {
         while dead != 0 {
             let thread = ThreadRef(dead)
             dead = world[thread].waitNext.load()
-            release(thread, &context)
+            releaseThread(thread, &context)
             // Releasing: whoever sees the count sees what was given back.
             reaped.wrappingAdd(1, ordering: .releasing)
         }
@@ -98,8 +98,8 @@ func reap(_: UInt, _ context: inout Sleepable) {
 }
 
 /// Takes the thread off the list, ends its stack, and drops the references of the running
-/// thread and of the list. No lock is held around those.
-private func release(_ thread: ThreadRef, _ context: inout Sleepable) {
+/// thread and of the list. No lock is held around those. Also for a thread that never ran.
+func releaseThread(_ thread: ThreadRef, _ context: inout Sleepable) {
     unlist(thread, &context)
     let address = UInt(thread.rawValue)
     // Sound: the list's reference, and the running thread's, are still counted here.

@@ -89,21 +89,23 @@ A process names its parent, real parent, reaper and debugger without counting. *
 A transaction. All that can fail comes first.
 
 1. **The program's threads.** If there are others, and the memory will be copied, [gather](#gathering-the-threads) them at the boundary, as stock does. If somebody else gathers: restart.
-2. **Permission and limits**: `RLIMIT_NPROC`, `kern.maxproc`, with stock's `EAGAIN`, its wait of half a second, and its log line. Under the process's lock, **first note `groupSignals`, then look for signals**: with one to act on, restart.
-3. **Make everything**: the `Process`, the thread with its stack and register area, the memory ([fork](address-spaces.md#copy-on-write), or another `Use` for `vfork` and `RFMEM`), the descriptor table (copied, shared or empty), limits, signal actions.
-4. **Reserve an id** by stock's `fork_findpid`: the next free number below `kern.pid_max`, then from 2 on, or a random step with `kern.randompid`. None free: `EAGAIN`.
+2. **Permission and limits**: `RLIMIT_NPROC`, `kern.maxproc`, with stock's `EAGAIN`, its wait of half a second, and its log line. A place under each is taken here, before anything is made: under `maxproc` the last ten are for the privileged, and the limit of a user is by the **real** user, which the privileged are not held to. Only the refusal waits the half second (stock's also pauses for `ENOMEM` and a restart). Under the process's lock, **first note `groupSignals`, then look for signals**: with one to act on, restart.
+3. **Make everything**: the memory ([fork](address-spaces.md#copy-on-write), or another `Use` for `vfork` and `RFMEM`), the descriptor table and the directories (copied, shared or new), limits, signal actions, contract, name, arguments and text vnode.
+4. **Reserve an id** by stock's `fork_findpid`: the next free number below `kern.pid_max`, then from 2 on, or a random step with `kern.randompid`. None free: `EAGAIN`. Then the `Process`, whose id never changes, and the thread with its stack and register area. The thread is made and not started, and is on the child's list before anybody can see the child, so a signal that comes at once reaches it.
 5. **Commit**, under the tree's lock, with the parent's lock inside:
    - if `groupSignals` has changed since step 2, or the parent must stop or end, **undo and restart**;
    - link the child to its parent, group, session and reaper; stage *alive*.
 6. Give the ids to the caller, `makeReady` the child's thread, end the gathering.
 
 - **Step 5 is what makes a signal to a group reach everyone.** If the sender was first, the parent's count has changed: fork restarts after the handler, or never. The count is the member's and not the group's, so it does not matter if a shell moves the process to another group meanwhile. A signal to the parent alone does not undo a fork, as on stock: a program with a fast timer would never finish one. If fork was first, the sender finds the child in the group.
+- The steps of 2 and 5 that race are shared with the model checker (`ForkSteps.swift`).
 - **Undoing** gives back all of it: what step 3 made (`Use.end` for the memory and the descriptor table), the id, the places under the limits, and the gathering. Nobody has seen the child.
 - The child's thread begins in `returnToUser`, with a copy of the parent's frame and `fork`'s result for a child: 0, and on amd64 `rdx` = 1.
 - **`vfork`**: the child is *borrowing*. After step 6 the parent's thread, still inside the call and with a `Ref` to the child, does this:
   1. Under its own process's lock: *park*, which counts it as at the boundary and as stopped.
   2. Wait on the child's `released` until `isBorrowing` is false, with `endsFor: .end`. That is after `execve`'s commit, or after the child **is a zombie**: `posix_spawn` in libc looks for it once, without waiting.
   3. Under its own process's lock again: if a gathering or a stop is under way, wait on `resumed` until it is over. Only then *unpark*, and return the child's id. If either wait ends for *end*, go to the way back, still parked.
+  - `waitAsVforkParent` in `ForkSteps.swift` is these three steps.
   - So no signal ends that wait, not even `SIGKILL`, as on stock: the child runs on the parent's stack. *End* does, from another thread's exit or `execve`.
   - **A borrowing child does not stop.** `SIGTSTP` and its like stay pending until it gives the memory back. Otherwise ^Z between `vfork` and `execve` would leave a shell that waits for a child that nobody can continue.
 - `rfork` and `pdfork` use the same code. `RFSPAWN`, which `posix_spawn` tries first, also resets the signals that have handlers in the child. `pdfork` comes in M4; its place is a claim (below).
@@ -186,6 +188,8 @@ In the way back of the thread that called `_exit` or dies of a signal, with its 
 
    Each process lock that this needs is taken and let go one after another, never two at once.
 9. Drop the thread's `Ref`s, and return *never again* to L1.
+
+Steps 2 to 8 and their order are `ExitSteps.swift`, which the model checker runs too. The terminals are a layer above, so they give `setSessionEnd` the function that does their part, when they start.
 
 - **`SIGCHLD` needs no memory**: its record is made with the child, one for its whole life. It is an object of its own, and the child and a queue each have a `Ref` to it, so it cannot be freed while queued. So step 8 cannot fail. One rule keeps it safe: **the record is on the queue of the current `parent`, or on none.** It is taken off, under that parent's lock, whenever the parent changes, when the parent begins to exit, and in `wait` before the tree lets go of the child. If it is queued already when the child stops, goes on or exits, it is rewritten in place, as on stock.
 - **A reaper that exits** keeps those it reaps until it is collected itself, as on stock. Then they go to its own reaper, those that are zombies with a new `SIGCHLD`. Stock sends none there, so a `wait` that already sleeps in that reaper does not wake for them.
@@ -284,14 +288,17 @@ The kernel makes process 0 for its own threads, and process 1 as a fork of nothi
 | Shared, first, by one hand | The types above with all their wait lists, `ProcessTree`, `TreeCell`, `SignalRecord`, `SignalState` with its values in `lib/signals`, `isBorrowing` | `syscall-path`'s shared 1; the shared jobs of `address-spaces` and `vnode-layer` |
 | Signals, their core | `lib/signals`: which comes next and what it does; `Post`, passing a signal on, the `SIGCHLD` record at work | Shared |
 | The tree | `ProcessTree`, `ProcessId`, `Groups` (`setsid`, `setpgid`, `tcsetpgrp`'s part, `kill` to one, a group and all), `Wait`; host tests and model | Shared; signals' core; waits and attention |
-| Threads of a program | `ProgramThread`, `Gather`, `Stop`, `ReturnToUser`, `LookAtAttention`. *Built*; `Caller`, `Contract` and the table of `ProgramFormat` too, given by `setProgramFormat`. Exit's steps 2 to 8 are a function in the format until *Fork and exit* has them | The same |
-| Fork and exit | `Fork` with the wait of `vfork`, `Exit` | All above; address spaces; descriptor tables |
+| Threads of a program | `ProgramThread`, `Gather`, `Stop`, `ReturnToUser`, `LookAtAttention`. *Built*; `Caller`, `Contract` and the table of `ProgramFormat` too, given by `setProgramFormat` | The same |
+| Fork and exit | `Fork` with the wait of `vfork`, `Exit`, `Places`; `ForkSteps` and `ExitSteps` for the model. *Built* | All above; address spaces; descriptor tables |
 | Signals, their delivery | `Deliver`, `contract/program/SignalFrame`, `sigreturn` | Threads of a program |
 | Execve | `lib/elf`, `Execve`; `contract/program/` for the stack and shared page | Threads of a program, signals' core, address spaces, vnodes, descriptor tables |
 | Calls | `contract/syscall/Process.swift`, `Signals.swift` | Each |
 
 ## Left out
 
+- A forked child starts with the usual priority and may run on any CPU. Stock gives it its parent's of both: with the calls that change them.
+- `rfork` without `RFPROC`, which changes what the caller itself shares; `RFHIGHPID`, `RFSIGSHARE`, and `PDEATHSIG`.
+- A change of the real user (`setuid` and its like) has to move the process's place from one user's count to the other's, with the call that makes it.
 - `ptrace`, `procdesc`, `procctl` beyond the reaper, `thr_new` beyond what the tests need, `umtx` beyond a plain wait and wake, jails, `rctl`, accounting, core dumps: M4.
 - Whole job control and terminals: M4. M2 has a console terminal in canonical and raw mode, with one session.
 

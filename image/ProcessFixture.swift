@@ -7,20 +7,93 @@ import Signals
 import TmpFs
 import Vfs
 
-// Processes for the tests whose threads have a program's object. They are alive, and in no
-// list of the tree. ProgramTest.swift, UserModeTest.swift and ThreadsTest.swift use them.
+// Processes for the tests whose threads have a program's object. They are in the tree as
+// children that a fork has committed, so that their exit is the kernel's own. ProgramTest.swift,
+// UserModeTest.swift, ThreadsTest.swift and ForkTest.swift use them.
 
-/// What processes are made of: a filesystem for their directories, and a group.
+// MARK: Processes 0 and 1
+
+private struct FirstProcesses: ~Copyable {
+    let initial: Ref<Process>
+}
+
+private let firstProcesses = Late<FirstProcesses>()
+
+/// A process that is *making*, for `commitFork` or `enterFirstProcess`.
+@inline(never) func makeProcess(
+    _ number: Int32, parent serial: UInt64, _ group: consuming Ref<ProcessGroup>?, _ top: borrowing Use<Vnode>
+) throws(Errno) -> Ref<Process> {
+    guard let record = Ref(SignalRecord(SignalInfo(.child, .exited), for: serial)) else { throw .ENOMEM }
+    let links = ProcessLinks(parent: nil, reaper: nil, group: group)
+    let made = try Process(id: number, childSignal: record, links: links) {
+        (serial) throws(Errno) in try newState(serial, top)
+    }
+    guard let process = Ref(made) else { throw .ENOMEM }
+    return process
+}
+
+/// Forks `child`, which is made, from `parent`, with a signal to the parent's group looked for
+/// by nobody.
+@inline(never) private func commitTestChild(
+    _ child: borrowing Ref<Process>, of parent: borrowing Ref<Process>, _ context: inout Sleepable
+) {
+    let isMade = processTree.value.withLock(&context) { tree, spinning in
+        let noted = tree.signalsNoted(by: ProcessRef(parent, &tree), &spinning)
+        return tree.commitFork(child, of: ProcessRef(parent, &tree), noted: noted, &spinning)
+    }
+    if !isMade { panic("a signal comes to a test's group") }
+}
+
+@inline(never) private func makeFirstProcesses(_ context: inout Sleepable) throws(Errno) {
+    let mount = try mountTmpFs(Options(), on: nil, number: 95, &context)
+    let top: Use<Vnode>
+    do throws(Errno) {
+        top = try tmpFsRoot(mount.object, &context)
+    } catch {
+        panic("a test's mount has no root: error \(error.rawValue)")
+    }
+    guard let session = Ref(Session(id: 0)), let group = Ref(ProcessGroup(id: 0, session: session.share()))
+    else { throw .ENOMEM }
+    let zero = try makeProcess(0, parent: 0, nil, top)
+    processTree.value.withLock(&context) { tree, spinning in tree.enterFirstProcess(zero, group, &spinning) }
+    var number: Int32 = 0
+    try processTree.value.withLock(&context) { (tree, _) throws(Errno) in number = try tree.reserveId() }
+    if number != 1 { panic("process 1 gets another number") }
+    let initial = try makeProcess(number, parent: zero.object.serial, nil, top)
+    commitTestChild(initial, of: zero, &context)
+    try processTree.value.withLock(&context) { (tree, _) throws(Errno) in
+        try tree.acquireReaper(ProcessRef(initial, &tree))
+    }
+    // They have no threads, and keep nothing that hangs on a mount.
+    empty(zero, &context)
+    empty(initial, &context)
+    top.end(&context)
+    finishDropped(&context)
+    do throws(Errno) {
+        try removeMount(mount, isForced: true, &context)
+    } catch {
+        panic("a test's mount stays: error \(error.rawValue)")
+    }
+    try firstProcesses.start(FirstProcesses(initial: initial))
+}
+
+/// Process 1, which whoever asks first makes with process 0, and they stay: the tree cannot
+/// lose them.
+@inline(never) func initialProcess(_ context: inout Sleepable) throws(Errno) -> Ref<Process> {
+    if !firstProcesses.isStarted { try makeFirstProcesses(&context) }
+    return firstProcesses.value.initial.share()
+}
+
+// MARK: Others
+
+/// What processes are made of: a filesystem for their directories.
 struct TestProcesses: ~Copyable {
     let mount: Ref<Mount>
     let top: Use<Vnode>
-    let group: Ref<ProcessGroup>
 
     init(mountNumber: UInt64, _ context: inout Sleepable) throws(Errno) {
+        _ = try initialProcess(&context)
         // Locals first: Swift cannot end a value that is half made.
-        guard let session = Ref(Session(id: 3)), let group = Ref(ProcessGroup(id: 3, session: session.share())) else {
-            throw .ENOMEM
-        }
         let mount = try mountTmpFs(Options(), on: nil, number: mountNumber, &context)
         let top: Use<Vnode>
         do throws(Errno) {
@@ -30,24 +103,26 @@ struct TestProcesses: ~Copyable {
         }
         self.mount = mount
         self.top = top
-        self.group = group
     }
 
-    /// One that is alive, with this parent.
-    @inline(never) borrowing func process(
-        _ id: Int32, _ parent: ProcessRef?, _ context: inout Sleepable
-    ) throws(Errno) -> Ref<Process> {
-        guard let record = Ref(SignalRecord(SignalInfo(.child, .exited), for: parent?.serial ?? 0)) else {
-            throw .ENOMEM
+    /// One that is alive, the child of `parent`, or of process 1.
+    @inline(never) borrowing func process(_ parent: ProcessRef?, _ context: inout Sleepable) throws(Errno) -> Ref<Process> {
+        let forker: Ref<Process>
+        if let parent {
+            forker = processTree.value.withLock(&context) { tree, _ in parent.reference(&tree) }
+        } else {
+            forker = try initialProcess(&context)
         }
-        let links = ProcessLinks(parent: parent, reaper: parent, group: group.share())
-        let made = try Process(id: id, childSignal: record, links: links) {
-            (serial) throws(Errno) in try newState(serial, top)
+        var number: Int32 = 0
+        try processTree.value.withLock(&context) { (tree, _) throws(Errno) in number = try tree.reserveId() }
+        let process: Ref<Process>
+        do throws(Errno) {
+            process = try makeProcess(number, parent: forker.object.serial, nil, top)
+        } catch {
+            processTree.value.withLock(&context) { tree, _ in tree.releaseId(number) }
+            throw error
         }
-        guard let process = Ref(made) else { throw .ENOMEM }
-        processTree.value.withLock(&context) { tree, spinning in
-            process.object.state.withLock(&spinning) { state, _ in process.object.advance(to: .alive, &tree, &state) }
-        }
+        commitTestChild(process, of: forker, &context)
         return process
     }
 
@@ -62,20 +137,47 @@ struct TestProcesses: ~Copyable {
     }
 }
 
-/// Gives back what a test's process has, once its threads are gone.
-@inline(never) func endProcess(_ process: borrowing Ref<Process>, _ context: inout Sleepable) {
-    exitStage(process, &context)
-    empty(process, &context)
-}
-
-/// Step 2 of exit: it takes no more signals, and those that are pending are thrown away.
-@inline(never) func exitStage(_ process: borrowing Ref<Process>, _ context: inout Sleepable) {
-    processTree.value.withLock(&context) { tree, spinning in
-        process.object.state.withLock(&spinning) { state, _ in
-            if process.object.stage == .alive { process.object.advance(to: .exiting, &tree, &state) }
-            state.flushSignals()
+/// Ends a test's process once its threads are gone, if they have not, and collects it.
+/// Returns how it exited.
+@discardableResult
+@inline(never) func endProcess(_ process: borrowing Ref<Process>, _ context: inout Sleepable) -> ExitStatus {
+    if process.object.stage == .alive {
+        exitStage(process, &context)
+        empty(process, &context)
+        processTree.value.withLock(&context) { tree, spinning in
+            tree.leaveAsZombie(
+                ProcessRef(process, &tree), status: .exited(0), usage: ResourceUsage(), &spinning)
         }
     }
+    return collectProcess(process, &context)
+}
+
+/// `wait` by its parent for a zombie.
+@inline(never) func collectProcess(_ process: borrowing Ref<Process>, _ context: inout Sleepable) -> ExitStatus {
+    var held: Ref<Process>? = nil
+    var status: ExitStatus? = nil
+    processTree.value.withLock(&context) { tree, _ in
+        let parent = process.object.links.withValue(&tree) { $0.parent }
+        if let parent { held = parent.reference(&tree) }
+        status = process.object.links.withValue(&tree) { $0.ended?.status }
+    }
+    guard let parent = held.take(), let status else { panic("a test's process is no zombie") }
+    var report = ChildReport()
+    let pid = WaitSelection(kind: WaitSelection.processKind, id: Int64(process.object.id))
+    do throws(Failure) {
+        if !(try waitForChild(of: parent, pid, .exited | .noHang, &report, &context)) {
+            panic("a test's zombie is not found")
+        }
+    } catch {
+        panic("a test's wait fails")
+    }
+    return status
+}
+
+/// Step 2 of exit, for a process whose threads are not there: it takes no more signals, and
+/// those that are pending are thrown away.
+@inline(never) func exitStage(_ process: borrowing Ref<Process>, _ context: inout Sleepable) {
+    processTree.value.withLock(&context) { tree, spinning in tree.beginExit(ProcessRef(process, &tree), &spinning) }
 }
 
 /// A thread on the process's list, with no `Thread` yet.

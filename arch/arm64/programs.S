@@ -27,9 +27,9 @@
 
 	.section .rodata.user_programs, "a", %progbits
 	.globl	user_programs, user_program_registers, user_program_traps, user_program_hostile
-	.globl	user_program_spin, user_program_edge, user_programs_end
+	.globl	user_program_spin, user_program_edge, user_program_fork, user_programs_end
 	.hidden	user_programs, user_program_registers, user_program_traps, user_program_hostile
-	.hidden	user_program_spin, user_program_edge, user_programs_end
+	.hidden	user_program_spin, user_program_edge, user_program_fork, user_programs_end
 	.balign	4
 user_programs:
 
@@ -167,6 +167,35 @@ user_program_hostile:
 	adr	x0, user_programs + 2
 	br	x0
 1:	call	USER_CALL_REFUSED
+	call	USER_CALL_DONE
+
+/*
+ * `fork` and `vfork` as a program sees them: the result, the registers, and whose memory a
+ * write is to.
+ */
+user_program_fork:
+	mov	x19, #0x5eed
+	fmov	d8, x19
+	call	USER_CALL_FORK
+	mov	x20, x0
+	mov	x2, x19
+	fmov	x3, d8
+	call	USER_CALL_FORKED
+	address	x4
+	cbnz	x20, 1f
+	mov	x5, #0x77
+	str	x5, [x4, #USER_DATA_COUNT]
+	call	USER_CALL_DONE
+1:	ldr	x0, [x4, #USER_DATA_COUNT]
+	call	USER_CALL_UNCHANGED
+	call	USER_CALL_VFORK
+	address	x4
+	cbnz	x0, 2f
+	mov	x5, #0x88
+	str	x5, [x4, #USER_DATA_COUNT]
+	call	USER_CALL_DONE
+2:	ldr	x0, [x4, #USER_DATA_COUNT]
+	call	USER_CALL_SHARED
 	call	USER_CALL_DONE
 
 /* Computes, and makes no call until it is told to end. */

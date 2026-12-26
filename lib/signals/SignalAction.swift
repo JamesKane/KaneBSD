@@ -66,6 +66,11 @@ public struct SignalActions: ~Copyable {
         try SignalActions { self[$0] }
     }
 
+    /// The same into a table that was made before: `fork` copies under the parent's lock.
+    public mutating func copy(from other: borrowing SignalActions) {
+        for number in 1...Signal.last { self[Signal(number)!] = other[Signal(number)!] }
+    }
+
     public subscript(_ signal: Signal) -> SignalAction {
         get { actions[Int(signal.rawValue) - 1] }
         set { actions[Int(signal.rawValue) - 1] = newValue }

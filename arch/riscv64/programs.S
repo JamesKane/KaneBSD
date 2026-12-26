@@ -22,9 +22,9 @@
 	.option	arch, +f, +d
 	.option	norelax
 	.globl	user_programs, user_program_registers, user_program_traps, user_program_hostile
-	.globl	user_program_spin, user_program_edge, user_programs_end
+	.globl	user_program_spin, user_program_edge, user_program_fork, user_programs_end
 	.hidden	user_programs, user_program_registers, user_program_traps, user_program_hostile
-	.hidden	user_program_spin, user_program_edge, user_programs_end
+	.hidden	user_program_spin, user_program_edge, user_program_fork, user_programs_end
 	.balign	4
 user_programs:
 
@@ -110,6 +110,35 @@ user_program_hostile:
 	slli	a0, a0, 62
 	jr	a0
 1:	call	USER_CALL_REFUSED
+	call	USER_CALL_DONE
+
+/*
+ * `fork` and `vfork` as a program sees them: the result, the registers, and whose memory a
+ * write is to.
+ */
+user_program_fork:
+	li	s2, 0x5eed
+	fmv.d.x	fs2, s2
+	call	USER_CALL_FORK
+	mv	s3, a0
+	mv	a2, s2
+	fmv.x.d	a3, fs2
+	call	USER_CALL_FORKED
+	li	t1, USER_DATA
+	bnez	s3, 1f
+	li	t2, 0x77
+	sd	t2, USER_DATA_COUNT(t1)
+	call	USER_CALL_DONE
+1:	ld	a0, USER_DATA_COUNT(t1)
+	call	USER_CALL_UNCHANGED
+	call	USER_CALL_VFORK
+	li	t1, USER_DATA
+	bnez	a0, 2f
+	li	t2, 0x88
+	sd	t2, USER_DATA_COUNT(t1)
+	call	USER_CALL_DONE
+2:	ld	a0, USER_DATA_COUNT(t1)
+	call	USER_CALL_SHARED
 	call	USER_CALL_DONE
 
 /* Computes, and makes no call until it is told to end. */

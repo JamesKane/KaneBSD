@@ -23,8 +23,6 @@ var firstCaller: Int32 { 3000 }
 private var stackStart: UInt64 { 0x1000_0000 }
 private var stackPages: UInt64 { 16 }
 private var scratch: UInt64 { 0x2000_0000 }
-/// Where the test keeps its own view of fd 1.
-private var viewer: Int32 { 1000 }
 
 private enum Mode: UInt64, BitwiseCopyable { case calls, waits, beside }
 
@@ -39,8 +37,6 @@ private struct Run: ~Copyable {
     let reads = Atomic<UInt64>(0)
     let readsReturned = Atomic<UInt64>(0)
     let wrong = Atomic<UInt64>(0)
-    /// The transcript was right, and so was the status.
-    let right = Atomic<UInt64>(0)
 }
 
 private let theRun = Late<Run>()
@@ -82,17 +78,6 @@ func callerTrapped(_ trap: Trap, _ context: inout Sleepable) {
     if case .page(let fault) = trap { log("  calls: the program faults at \(hex: fault.address)") }
     fail(0)
     _ = programs.value.withCurrent { $0.endProcess(.exited(98), &context) }
-}
-
-/// As exit: what was written is looked at while the memory is still there.
-func callerExits(_ status: ExitStatus, _ process: borrowing Ref<Process>, _ context: inout Sleepable) {
-    if status == .exited(3) && matches(process, &context) {
-        theRun.value.right.store(1, ordering: .relaxed)
-    } else if case .exited(let code) = status, code != 3 {
-        log("  calls: the program exits with \(code)")
-    }
-    leaveProgramMemory()
-    exitStage(process, &context)
 }
 
 // MARK: What it has to write
@@ -154,18 +139,24 @@ private func literal(_ text: StaticString) -> RawSpan {
 }
 
 /// Whether fd 1's file, and the line of the status 3, are what is expected. Else the log
-/// has the first line that differs.
+/// has the first line that differs. The program is gone, so the file is read by `process`,
+/// its parent, whose memory the running thread takes for that long.
 @inline(never) private func matches(_ process: borrowing Ref<Process>, _ context: inout Sleepable) -> Bool {
     let wanted = expected(Mode(rawValue: theRun.value.mode.load(ordering: .relaxed))!)
     let ending = literal("exit 3\n")
     do throws(Failure) {
         let space = process.object.state.withLock(&context) { state, _ in state.space!.share() }
-        let files = process.object.state.withLock(&context) { state, _ in state.files!.share() }
+        let files = process.object.state.withLock(&context) { state, _ in
+            FileCaller(state.credential.share(), state.limits!.share(), state.files!.share(), state.directories!.share())
+        }
+        try or { () throws(Errno) in
+            _ = try space.object.map(
+                MapRequest(.fixed(scratch >> 12), pages: 1, Protection.read.union(.write)), &context)
+        }
+        AddressSpace.enter(space)
         var at = 0, line = 0
         var isSame = true
-        let file = try or { () throws(Errno) in
-            try files.object.file(Descriptor(viewer), .CAP_READ, &context)
-        }
+        let file = try openFile(from: nil, literal("/out"), .read, .none, creationMode: 0, files, &context)
         while isSame {
             let buffers = try or { () throws(Errno) in try Buffers(UserRange(UInt(scratch), count: 256)) }
             let count = try file.read(into: buffers, of: space.object, &context)
@@ -183,6 +174,7 @@ private func literal(_ text: StaticString) -> RawSpan {
                 if got == 10 { line = at }
             }
         }
+        leaveProgramMemory()
         file.end(&context)
         space.end(&context)
         files.end(&context)
@@ -255,7 +247,6 @@ private func open(
         let pipe = try makePipe(.none, files, &context)
         _ = try take(unread, pipe, files, &context)
     }
-    try open("/out", .read, at: viewer, files, &context)
     _ = files.directories.object.setCreationMask(0o22, &context)
     files.end(&context)
 }
@@ -418,8 +409,8 @@ private struct Started: ~Copyable {
 @inline(never) private func prepare(
     _ mode: Mode, _ processes: borrowing TestProcesses, _ context: inout Sleepable
 ) throws(Errno) -> Started {
-    let parent = try processes.process(600, nil, &context)
-    let child = try processes.process(601, processReference(parent, &context), &context)
+    let parent = try processes.process(nil, &context)
+    let child = try processes.process(processReference(parent, &context), &context)
     guard let limits = Ref(Limits { kind in
         let most: UInt64 = switch kind {
         case .openFiles: 1024
@@ -448,7 +439,6 @@ private struct Started: ~Copyable {
     theRun.value.reads.store(0, ordering: .relaxed)
     theRun.value.readsReturned.store(0, ordering: .relaxed)
     theRun.value.wrong.store(0, ordering: .relaxed)
-    theRun.value.right.store(0, ordering: .relaxed)
     do throws(Errno) {
         theRun.value.entry.store(try load(space, mode, &context), ordering: .relaxed)
     } catch {
@@ -534,8 +524,9 @@ private func interrupt(_ process: borrowing Ref<Process>, _ context: inout Sleep
     first.join(&context)
     let wrong = theRun.value.wrong.load(ordering: .relaxed)
     if wrong != 0 { log("  calls: wrong \(hex: wrong)") }
-    let isRight = wrong == 0 && theRun.value.right.load(ordering: .relaxed) == 1
-    endProcess(started.child, &context)
+    let status = endProcess(started.child, &context)
+    if status != .exited(3) { log("  calls: the program does not exit with 3") }
+    let isRight = wrong == 0 && status == .exited(3) && matches(started.parent, &context)
     endProcess(started.parent, &context)
     return isRight
 }

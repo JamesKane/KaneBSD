@@ -29,7 +29,6 @@ public struct ProgramFormat {
         @convention(thin) (borrowing ProgramThread, inout Caller, inout Sleepable) -> CallEnding
     public typealias Trapped = @convention(thin) (borrowing ProgramThread, Trap, FaultRefusal?, inout Sleepable) -> Void
     public typealias Deliver = @convention(thin) (borrowing ProgramThread, TakenSignal, inout Sleepable) -> Void
-    public typealias Exit = @convention(thin) (borrowing ProgramThread, ExitStatus, inout Sleepable) -> Void
     public typealias Released = @convention(thin) (borrowing ProgramThread, inout Sleepable) -> Void
 
     /// From the words in the frame to the result in the frame. What the thread has is lent.
@@ -40,21 +39,17 @@ public struct ProgramFormat {
     /// the thread's mask by `changeMask`, which passes on what is newly blocked, and uses
     /// `maskBefore` up.
     let deliver: Deliver
-    /// Steps 2 to 8 of exit. The thread is its process's only one, gathers, and has emptied
-    /// its `Caller`. It may sleep, and leaves the process's memory itself.
-    let exit: Exit
     /// For the tests: a thread that ends has emptied its `Caller`, and is still on the list.
     /// Not optional: Swift 6.4.4 crashes on an optional `@convention(thin)` function here.
     let released: Released
 
     public init(
         systemCall: @escaping SystemCall, trapped: @escaping Trapped, deliver: @escaping Deliver,
-        exit: @escaping Exit, released: @escaping Released
+        released: @escaping Released
     ) {
         self.systemCall = systemCall
         self.trapped = trapped
         self.deliver = deliver
-        self.exit = exit
         self.released = released
     }
 }

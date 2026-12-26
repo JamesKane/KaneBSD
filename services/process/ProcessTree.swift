@@ -22,6 +22,12 @@ public struct ProcessTree: CellGuard, ~Copyable {
     /// The reference to the process that a collection has just taken out. Whoever collected
     /// takes it, and drops it after the lock.
     var collected: Ref<Process>? = nil
+    /// Stock's `maxproc` (`Places.swift`).
+    public var processLimit = ProcessTree.usualProcessLimit
+    /// Children that fork is making, which are not linked yet.
+    var making = 0
+    /// The counts of those that fork made, by real user.
+    var users: Ref<UserPlaces>? = nil
 
     /// `EBUSY` for a second one: a cell must not have two locks. `ENOMEM`.
     public init(idLimit: Int32 = 99999) throws(Errno) {
@@ -57,6 +63,8 @@ public struct ProcessLinks: ~Copyable {
     public var ended: Ended? = nil
     public var childrensUsage = ResourceUsage()
     public var claims = Claims.parent
+    /// Under whose `RLIMIT_NPROC` it is counted. Nil for one that no fork made.
+    var chargedUser: UInt32? = nil
 
     public init(parent: ProcessRef?, reaper: ProcessRef?, group: consuming Ref<ProcessGroup>?) {
         tree.parent = parent
@@ -257,8 +265,11 @@ extension ProcessTree: TreeFamily {
     public mutating func forget(_ member: ProcessRef) {
         var next: Ref<Process>? = nil
         var previous: ProcessRef? = nil
+        var chargedUser: UInt32? = nil
         member.withObject(&self) { process, tree in
             process.links.withValue(&tree) { links in
+                chargedUser = links.chargedUser
+                links.chargedUser = nil
                 next = links.nextInTree.take()
                 previous = links.previousInTree
                 links.previousInTree = nil
@@ -278,6 +289,7 @@ extension ProcessTree: TreeFamily {
             swap(&first, &mine)
         }
         count -= 1
+        if let chargedUser { giveUserPlaceBack(of: chargedUser) }
         precondition(collected == nil, "two processes are collected in one hold of the tree's lock")
         collected = mine.take()
     }

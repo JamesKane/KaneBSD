@@ -38,7 +38,7 @@ core/exec/Timer.swift	14
 core/exec/Use.swift	15
 core/exec/UserMode.swift	26
 core/exec/WaitList.swift	1
-core/mem/AddressSpace.swift	5
+core/mem/AddressSpace.swift	6
 core/mem/Allocate.swift	46
 core/mem/DataMover.swift	5
 core/mem/Frames.swift	43
@@ -75,6 +75,7 @@ image/ConsoleTest.swift	10
 image/CpuTest.swift	5
 image/DevicesTest.swift	1
 image/FaultTest.swift	10
+image/ForkTest.swift	1
 image/FoundationTest.swift	3
 image/KernelSpaceTest.swift	3
 image/Main.swift	6

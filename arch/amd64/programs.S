@@ -22,9 +22,9 @@
 
 	.section .rodata.user_programs, "a", @progbits
 	.globl	user_programs, user_program_registers, user_program_traps, user_program_hostile
-	.globl	user_program_spin, user_program_edge, user_programs_end
+	.globl	user_program_spin, user_program_edge, user_program_fork, user_programs_end
 	.hidden	user_programs, user_program_registers, user_program_traps, user_program_hostile
-	.hidden	user_program_spin, user_program_edge, user_programs_end
+	.hidden	user_program_spin, user_program_edge, user_program_fork, user_programs_end
 user_programs:
 
 /*
@@ -184,6 +184,35 @@ user_program_hostile:
 	movabsq	$0x7ffffffffffe, %rcx
 	jmpq	*%rcx
 1:	call	USER_CALL_REFUSED
+	call	USER_CALL_DONE
+
+/*
+ * `fork` and `vfork` as a program sees them: the result, the registers, and whose memory a
+ * write is to.
+ */
+user_program_fork:
+	movq	$0x5eed, %r12
+	movq	%r12, %xmm7
+	call	USER_CALL_FORK
+	movq	%rax, %r13
+	movq	%rax, %rdi
+	movq	%rdx, %rsi
+	movq	%r12, %rdx
+	movq	%xmm7, %r10
+	call	USER_CALL_FORKED
+	testq	%r13, %r13
+	jnz	1f
+	movq	$0x77, D(USER_DATA_COUNT)
+	call	USER_CALL_DONE
+1:	movq	D(USER_DATA_COUNT), %rdi
+	call	USER_CALL_UNCHANGED
+	call	USER_CALL_VFORK
+	testq	%rax, %rax
+	jnz	2f
+	movq	$0x88, D(USER_DATA_COUNT)
+	call	USER_CALL_DONE
+2:	movq	D(USER_DATA_COUNT), %rdi
+	call	USER_CALL_SHARED
 	call	USER_CALL_DONE
 
 /* Computes, and makes no call until it is told to end. */

@@ -16,6 +16,8 @@ All on 2026-12-25:
 | **Aqua's behaviour, an original look** | Apple's guidelines of 2008 are the baseline for behaviour. No artwork, icon, font or product name of Apple's is used, nor Aqua's exact appearance |
 | **Modern features stay** | Search, tabs, tags, snapping, workspaces, high resolution, dark appearance |
 | **AppKit in Swift, from Otorongo** | One source for our own programs and for Mac programs. The shell and our applications are in Swift too |
+| **Otorongo stays one project** | It gets a second window system, ours, beside Wayland's. It is not forked, so a repair serves AbyssBSD and KaneBSD alike |
+| **cairo stays** | Below CoreGraphics, with the pixman it needs, and seen by no application |
 | **Spatial folders** | One folder is one window, which stays where it was put. Browsing is a different kind of window |
 
 **What this costs.** Programs written for GTK, Qt or X11 do not run. There is no web browser until [Chromium is ported to this desktop, or a Mac build of one runs](../research/darwin-app-survey.md#a-browser-by-another-way). Keyboard layouts, choice of fonts and storage of settings are ours to write.
@@ -301,7 +303,7 @@ Track **U**. U0 to U3 run on stock FreeBSD, and need nothing of KaneBSD.
 | `Magi`, BSD-2-Clause | The protocol's rules and tests, the theme's structure |
 | `Otorongo`, in AbyssBSD's tree, BSD-2-Clause | The kits, shell, applications and services, as [listed](#one-appkit-built-twice). Its `LICENSES.md` names what it links |
 | `AbyssBSD`, BSD-2-Clause | Its designs for input, sound and macOS programs. Its desktop `Scoria` is set aside there, and is built on Wayland |
-| cairo, pixman | *Open.* Otorongo's CoreGraphics draws with them, in three files. They are used under MPL and MIT, and freedesktop.org hosts them |
+| cairo, pixman | Otorongo's CoreGraphics draws with them, in three files. They are used under MPL and MIT. A renderer on the GPU may replace them later |
 | Mesa, libdrm | As they are. MIT for the most part |
 | FreeType and HarfBuzz | For text, as Otorongo does. Both have permissive licences. fontconfig and libxkbcommon are replaced by our own |
 | Apple's guidelines, 1992 and 2008; Siracusa's articles | Read for behaviour. No text or picture is copied |
@@ -320,8 +322,7 @@ Track **U**. U0 to U3 run on stock FreeBSD, and need nothing of KaneBSD.
 
 ## Open questions
 
-- **Is Otorongo one project with two window systems, or is this a fork?** *Recommended:* one. The kits move to a repository of their own, with Wayland's side and ours next to each other, so that a repair serves AbyssBSD and KaneBSD alike. A fork is freer, and pays for everything twice.
-- Do cairo and pixman stay below CoreGraphics? *Recommended:* yes at first, like Mesa, seen by no application, and replaced when a renderer on the GPU is worth it.
+- Where do Otorongo's kits live? *Recommended:* in a repository of their own, which AbyssBSD and this desktop both use. Today they are in AbyssBSD's tree.
 - What are the desktop and its repository called?
 - Do applications survive a failure of the window server? The protocol could let them connect again and send their windows anew. That is cheap now and dear later.
 - Do the Mac Pro's older Radeons export buffers in the way that U0 assumes?

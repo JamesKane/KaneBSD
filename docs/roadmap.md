@@ -1,8 +1,8 @@
 # Roadmap
 
-*Draft of 2026-12-24.* What is built, in what order, and where a low-level design (LLD) is worth writing before the code. This is the only place milestones are listed.
+*Draft of 2026-12-24, brought up to date on 2026-12-26.* What is built, in what order, and where a low-level design (LLD) is worth writing before the code. This is the only place milestones are listed.
 
-**Now: M2. M0 and M1 are done: their exit tests passed on 2026-12-24 on all three ISAs, in QEMU. The four low-level designs of M2 are accepted. Next are its shared interfaces.**
+**Now: M2. M0 and M1 are done: their exit tests passed on 2026-12-24 on all three ISAs, in QEMU. Of M2, programs, files, processes, signals and `execve` are there, and stock's own `/rescue/sh` starts. Next is what `init` and `sh` need besides, and then the exit test.**
 
 ## How to read this
 
@@ -154,12 +154,12 @@ D1 to D5, D8 to D11 and D13 are settled. The charter's other decisions are propo
 | Step | Work | Done |
 |---|---|---|
 | 1 | The four low-level designs, reviewed one by one and together | 2026-12-24 |
-| 2 | `syscall-path`'s *shared 1*. Then the shared types of `address-spaces`, `vnode-layer` and `process-lifecycle`, in this order. Then its *shared 2*. `arch`'s part of `address-spaces` | |
-| 3 | Entry, exit and user copy; waits and attention; the map; objects; page tables of programs; the core of signals; permission; life of vnodes and mounts; the test filesystem; **the call tests' program, first run on stock** | |
-| 4 | Faults and fork of memory; the process tree; threads of a program; walking and changing; files and descriptors; dispatch; the ELF parser; the archive reader | |
-| 5 | `tmpfs` and the root; `devfs` and the terminal; fork and exit; delivery of signals; `execve` | |
-| 6 | The calls, family by family, each with its call test; what `init` needs besides | |
-| 7 | The models, by whoever did not write that code. Each begins as soon as its code is there | |
+| 2 | `syscall-path`'s *shared 1*. Then the shared types of `address-spaces`, `vnode-layer` and `process-lifecycle`, in this order. Then its *shared 2*. `arch`'s part of `address-spaces` | 2026-12-25 |
+| 3 | Entry, exit and user copy; waits and attention; the map; objects; page tables of programs; the core of signals; permission; life of vnodes and mounts; the test filesystem; **the call tests' program, first run on stock** | 2026-12-25 |
+| 4 | Faults and fork of memory; the process tree; threads of a program; walking and changing; files and descriptors; dispatch; the ELF parser; the archive reader | 2026-12-25 |
+| 5 | `tmpfs` and the root; `devfs` and the terminal; fork and exit; delivery of signals; `execve` | 2026-12-26 |
+| 6 | The calls, family by family, each with its call test; what `init` needs besides | Files, descriptors, processes, signals, threads and memory: 2026-12-26. Open: clocks, `sysctl`, `kenv`, random numbers, `reboot`, process 1 |
+| 7 | The models, by whoever did not write that code. Each begins as soon as its code is there | Those of attention, objects, faults, vnodes, the tree, signals, gathering, fork, exit and `execve` are there. Open: `address-spaces` by another hand, and a check of each design's list against what is there |
 | 8 | The exit test | |
 
 **Exit test.** `/rescue/sh` runs a fixed script and a typed session on both kernels, on three ISAs with 4 CPUs, and the transcripts match. A call test for each implemented system call agrees with the oracle.

@@ -81,8 +81,10 @@ extension ProcessState: SignalTarget {
     public mutating func standing(of name: ListedThread) -> ThreadStanding {
         name.withObject(&self) { thread, state in
             thread.share.withValue(&state) {
-                ThreadStanding(serial: thread.serial, number: thread.id, mask: $0.signals.mask, isParked: $0.isParked,
-                               isStopped: $0.isStopped, isEnding: $0.isEnding)
+                var its = ThreadStanding(serial: thread.serial, number: thread.id, mask: $0.signals.mask,
+                                         isParked: $0.isParked, isStopped: $0.isStopped, isEnding: $0.isEnding)
+                its.alsoBlocked = $0.signals.fastBlock.blocked
+                return its
             }
         }
     }

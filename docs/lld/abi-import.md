@@ -75,6 +75,15 @@ struct Ioctl: Equatable { let rawValue: UInt }        // direction and size are 
 enum TTYCOM { static var TIOCGWINSZ: Ioctl { Ioctl(rawValue: 0x40087468) } }
 ```
 
+Two more directives of `headers.txt` serve the signal frame, which the kernel writes field by field into a program's memory and so needs the numbers of, not C's types:
+
+| Directive | What it writes, into `contract/program/generated/SignalLayouts.swift` |
+|---|---|
+| `offsets <structure>` | The structure's size and the offset of each field, for each ISA, in `AMD64Layout`, `ARM64Layout` and `RISCV64Layout` |
+| `numbers <header> <prefix>` | The header's integer macros with that prefix, for each ISA, as `UInt64` |
+
+The files have all three ISAs in every build, so that the frames of each are tested on the build machine.
+
 Swift constants, and not the C23 enums that the HLD proposes: a C enum could not use FreeBSD's names, because those are macros. A `switch` over such constants was compiled and run at both optimisation levels.
 
 The generator is part of `kb` and written in Swift. It parses `syscalls.master` itself, and a test compares its numbers and names with FreeBSD's own `sys/syscall.h`. How a call uses this table belongs to the `syscall-path` LLD.

@@ -25,6 +25,10 @@ public struct ABIList: Equatable, Sendable {
         /// The header whose error numbers become the foundation's `Errno`.
         public var errnoHeader: String?
         public var families: [Family] = []
+        /// Structures whose offsets become Swift numbers for all the ISAs at once.
+        public var offsets: [String] = []
+        /// Macros that go with them, by header and prefix. An ISA may have none.
+        public var numbers: [Family] = []
 
         /// FreeBSD's headers choose layouts by __FreeBSD__, which a bare-metal target does
         /// not define.
@@ -82,6 +86,8 @@ public struct ABIList: Equatable, Sendable {
             case ("define", 2): modules[last].defines.append(words[1])
             case ("constants", 4):
                 modules[last].families.append(Family(name: words[1], header: words[2], prefix: words[3]))
+            case ("offsets", 2): modules[last].offsets.append(words[1])
+            case ("numbers", 3): modules[last].numbers.append(Family(name: words[2], header: words[1], prefix: words[2]))
             case (_, 1) where word.hasSuffix(".h"):
                 if modules[last].headers.contains(word) { throw ParseError(line: index + 1, message: "\(word) is listed twice") }
                 modules[last].headers.append(word)

@@ -88,6 +88,32 @@ public enum ABISources {
             }.joined()
     }
 
+    // MARK: A frame's offsets
+
+    /// One namespace for each ISA, all of them compiled everywhere, so that the tests of the
+    /// build machine check the frames of all three.
+    public static func offsets(
+        _ structures: [ISA: [RecordLayouts.Record]], _ numbers: [ISA: [(name: String, value: UInt64)]]
+    ) -> String {
+        var text = heading("FreeBSD's offsets and numbers for a signal's frame, of each ISA.")
+        for isa in ISA.allCases {
+            text += "\npublic enum \(isa.layoutName) {\n"
+            for record in (structures[isa] ?? []).sorted(by: { $0.name < $1.name }) {
+                text += "    public enum \(record.name.split(separator: " ").last!) {\n"
+                text += "        public static var size: UInt64 { \(record.size) }\n"
+                for field in record.fields {
+                    text += "        public static var \(escaped(field.name)): UInt64 { \(field.offset) }\n"
+                }
+                text += "    }\n"
+            }
+            for (name, value) in (numbers[isa] ?? []).sorted(by: { $0.name < $1.name }) {
+                text += "    public static var \(name): UInt64 { \(hex(value)) }\n"
+            }
+            text += "}\n"
+        }
+        return text
+    }
+
     // MARK: System calls
 
     static let keywords: Set<String> = [
@@ -211,6 +237,13 @@ extension ISA {
         case .amd64: "__x86_64__"
         case .arm64: "__aarch64__"
         case .riscv64: "__riscv"
+        }
+    }
+    var layoutName: String {
+        switch self {
+        case .amd64: "AMD64Layout"
+        case .arm64: "ARM64Layout"
+        case .riscv64: "RISCV64Layout"
         }
     }
     var swiftName: String {

@@ -30,33 +30,33 @@ public struct SignalState: ~Copyable {
     public init(_ actions: consuming SignalActions) { self.actions = actions }
 }
 
-/// `sigaltstack`.
-public struct AlternateStack: BitwiseCopyable, Sendable {
-    public var address: UInt64
-    public var size: UInt64
-    public init(address: UInt64, size: UInt64) {
-        self.address = address
-        self.size = size
-    }
-}
-
 /// One thread's part.
 public struct ThreadSignals: ~Copyable {
     public var mask: SignalSet
     /// The mask to put back on the way to the program: `sigsuspend` and its like. A delivery
     /// uses it up.
     public var maskBefore: SignalSet? = nil
+    /// With `maskBefore`: the call's frame is left to make it again, and a delivery makes
+    /// that `EINTR`, since `sigsuspend` returns after a handler, whatever `SA_RESTART` says.
+    public var callEndsByHandler = false
     /// Sent to this thread, as faults are.
     public var pending = PendingSignals()
-    /// Nil: none, or not enabled.
-    public var alternateStack: AlternateStack? = nil
+    public var alternateStack = AlternateStack.none
+    public var fastBlock = FastBlock()
     public init(mask: SignalSet) { self.mask = mask.asMask }
 
-    /// What `fork` copies for the child's thread: the mask and the alternate stack, and
-    /// nothing that is pending.
+    /// What `fork` copies for the child's thread: the mask, the alternate stack and where
+    /// the word of `sigfastblock` is, and nothing that is pending.
     public borrowing func child() -> ThreadSignals {
         var child = ThreadSignals(mask: mask)
         child.alternateStack = alternateStack
+        child.fastBlock.word = fastBlock.word
         return child
+    }
+
+    /// What `execve` takes from the thread that goes on: both are in the old memory.
+    public mutating func resetForExecution() {
+        alternateStack = .none
+        fastBlock = FastBlock()
     }
 }

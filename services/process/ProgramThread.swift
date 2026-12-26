@@ -158,6 +158,7 @@ extension ProcessState: ThreadsTarget {
         withShare(of: name) { share in
             let mask = share.signals.maskBefore
             share.signals.maskBefore = nil
+            share.signals.callEndsByHandler = false
             return mask
         }
     }

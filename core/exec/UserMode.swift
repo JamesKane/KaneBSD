@@ -169,6 +169,32 @@ public func copyOwnUserRegisters(into other: inout UserRegisters) {
     withOwnRegisters(loads: false) { other.copy(from: $0) }
 }
 
+/// `body` with the running thread's registers that are in no frame, in its area as the CPU
+/// has them. For a signal's frame: the area stays as it is while the thread runs in the
+/// kernel, which uses none of them, so `body` may sleep. A switch saves the same again.
+public func withOwnRegisterState<R, E: Error>(_ body: (borrowing UserRegisters) throws(E) -> R) throws(E) -> R {
+    withOwnRegisters(loads: false) { _ in }
+    // Sound: the running thread, which is there while it runs.
+    let thread = unsafe runningThread()
+    // Sound: the running thread's own.
+    let area = unsafe thread.pointee.user.registers.load(ordering: .relaxed)
+    // Sound: its area, which stays as long as the thread. It is given back below, unended.
+    let registers = unsafe UserRegisters(adopting: area)
+    do throws(E) {
+        let result = try body(registers)
+        _ = registers.leak()
+        return result
+    } catch {
+        _ = registers.leak()
+        throw error
+    }
+}
+
+/// The running thread's floating point state becomes a new program's.
+public func startOwnFloatingState() {
+    withOwnRegisters(loads: true) { $0.startFloatingState() }
+}
+
 /// For `sigreturn`.
 public func setOwnUserRegisters(from other: borrowing UserRegisters) {
     withOwnRegisters(loads: true) { $0.copy(from: other) }

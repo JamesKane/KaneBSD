@@ -2,6 +2,34 @@
 import Foundation
 import KBCore
 
+/// The packages whose tests run on the build machine, and where each is built.
+let hostPackages = [
+    ("foundation", "foundation"),
+    ("machine", "machine"),
+    ("lib/maps", "maps"),
+    ("lib/archive", "archive"),
+    ("lib/signals", "signals"),
+    ("lib/elf", "elf"),
+    ("services/fs-tmpfs", "fs-tmpfs"),
+    ("services/terminal", "terminal"),
+    ("arch", "arch"),
+    ("check", "check"),
+    ("core", "core"),
+    ("services/security", "security"),
+    ("services/process", "process"),
+    ("services/vfs", "vfs"),
+    ("contract", "contract"),
+    ("contract/program", "program"),
+    ("check/Models", "models"),
+]
+
+/// Built from nothing each time. SwiftPM does not always compile a package's tests again when
+/// another package changed under them: once a structure had grown, and the tests crashed.
+func testAfresh(_ package: String, _ scratch: String) throws {
+    if FileManager.default.fileExists(atPath: scratch) { try FileManager.default.removeItem(atPath: scratch) }
+    try execute("swift", ["test", "--quiet", "--package-path", package, "--scratch-path", scratch])
+}
+
 let usage = """
     usage: ./kb <command> [amd64|arm64|riscv64 ...]
 
@@ -117,22 +145,7 @@ let usage = """
             try probe(isas, only: filter)
         case "test":
             try execute("swift", ["test", "--quiet", "--package-path", "tools", "--scratch-path", "build/tools"])
-            try execute("swift", ["test", "--quiet", "--package-path", "foundation", "--scratch-path", "build/foundation"])
-            try execute("swift", ["test", "--quiet", "--package-path", "machine", "--scratch-path", "build/machine"])
-            try execute("swift", ["test", "--quiet", "--package-path", "lib/maps", "--scratch-path", "build/maps"])
-            try execute("swift", ["test", "--quiet", "--package-path", "lib/archive", "--scratch-path", "build/archive"])
-            try execute("swift", ["test", "--quiet", "--package-path", "lib/signals", "--scratch-path", "build/signals"])
-            try execute("swift", ["test", "--quiet", "--package-path", "lib/elf", "--scratch-path", "build/elf"])
-            try execute("swift", ["test", "--quiet", "--package-path", "services/fs-tmpfs", "--scratch-path", "build/fs-tmpfs"])
-            try execute("swift", ["test", "--quiet", "--package-path", "services/terminal", "--scratch-path", "build/terminal"])
-            try execute("swift", ["test", "--quiet", "--package-path", "arch", "--scratch-path", "build/arch"])
-            try execute("swift", ["test", "--quiet", "--package-path", "check", "--scratch-path", "build/check"])
-            try execute("swift", ["test", "--quiet", "--package-path", "core", "--scratch-path", "build/core"])
-            try execute("swift", ["test", "--quiet", "--package-path", "services/security", "--scratch-path", "build/security"])
-            try execute("swift", ["test", "--quiet", "--package-path", "services/process", "--scratch-path", "build/process"])
-            try execute("swift", ["test", "--quiet", "--package-path", "services/vfs", "--scratch-path", "build/vfs"])
-            try execute("swift", ["test", "--quiet", "--package-path", "contract", "--scratch-path", "build/contract"])
-            try execute("swift", ["test", "--quiet", "--package-path", "check/Models", "--scratch-path", "build/models"])
+            for (package, scratch) in hostPackages { try testAfresh(package, "build/\(scratch)") }
             try build(isas)
             try ABI().check()
             for isa in isas { try execute("ctest", ["--preset", isa.rawValue]) }

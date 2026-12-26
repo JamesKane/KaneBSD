@@ -66,6 +66,10 @@ extension ThreadHost where Self: ~Copyable {
                     return .look(.interrupted(restart: target.action(of: signal).flags.contains(.restart)))
                 }
                 clearOwnAttention(.signal)
+                // Held by `sigfastblock` alone: the way back tells the word of it.
+                let its = target.standing(of: name)
+                let held = (target.pending(of: name) | target.pending(of: nil)) & its.alsoBlocked
+                if !held.subtracting(its.mask).isEmpty { setOwnAttention(.mask) }
             }
             return .look(.waitAgain)
         }

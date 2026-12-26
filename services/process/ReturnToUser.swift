@@ -26,7 +26,10 @@ extension ThreadHost where Self: ~Copyable {
         if ownAttention().contains(.signal) { signalStep(&context) }
         // A signal that kills has made this thread the one that exits.
         if ownAttention().contains(.end) { return .goOn }
-        if ownAttention().contains(.mask) { maskStep(&context) }
+        if ownAttention().contains(.mask) {
+            maskStep(&context)
+            settleFastBlock(&context)
+        }
         if ownAttention() & (.stop | .traced) != .none { stopAtBoundary(&context) }
         return .goOn
     }
@@ -70,7 +73,9 @@ extension ThreadHost where Self: ~Copyable {
     /// Takes signals until there is none to act on.
     @inline(never) private borrowing func signalStep(_ context: inout Sleepable) {
         clearOwnAttention(.signal)
+        readFastBlock(&context)
         while case .deliver(let taken) = takeOne(&context) { deliver(taken, &context) }
+        settleFastBlock(&context)
     }
 
     @inline(never) private borrowing func takeOne(_ context: inout Sleepable) -> Signalled {

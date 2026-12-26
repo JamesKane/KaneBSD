@@ -11,6 +11,9 @@
 #   errno <header>                       the error numbers, for `Errno` in foundation/
 #   constants <Name> <header> <prefix>   macros as Swift constants, for those that do not
 #                                        import, and from headers that the module leaves out
+#   offsets <structure>                  its offsets on every ISA, as Swift numbers in
+#                                        contract/program/generated
+#   numbers <header> <prefix>            macros that go with them, of every ISA
 
 unnamed 0xc02069a0                      # IPSECGREQID, net/if_ipsec.h
 unnamed 0xc02069eb                      # SIOCG80211, net80211/ieee80211_ioctl.h
@@ -45,6 +48,30 @@ define _WANT_KERNEL_ERRNO               # the errors that never leave the kernel
 
 errno sys/errno.h
 constants CapsicumRight sys/capsicum.h CAP_
+
+# A signal's frame and what goes with it (contract/program)
+offsets sigframe
+offsets __siginfo
+offsets __ucontext
+offsets __mcontext
+offsets sigaltstack
+offsets gpregs
+offsets fpregs
+offsets arm64_reg_context
+offsets riscv_reg_context
+numbers sys/signal.h SS_
+numbers sys/signal.h ILL_
+numbers sys/signal.h FPE_
+numbers sys/signal.h BUS_
+numbers sys/signal.h SEGV_
+numbers sys/signal.h TRAP_
+numbers machine/_limits.h __MINSIGSTKSZ
+numbers x86/_limits.h __MINSIGSTKSZ
+numbers machine/ucontext.h _MC_
+numbers x86/ucontext.h _MC_
+numbers machine/ucontext.h ARM64_CTX_
+numbers machine/ucontext.h RISCV_CTX_
+numbers x86/trap.h T_
 
 # Types, time, errors, signals, start of a program
 sys/types.h

@@ -111,3 +111,32 @@ private func signal(_ number: Int32) -> Signal { Signal(number)! }
         #expect(Heap.live == before)
     }
 }
+
+/// The recording's `sigaltstack` calls: tests/oracle/signals.c.
+@Test func alternateStackAsStocks() throws {
+    var stack = AlternateStack.none
+    let outside: UInt64 = 0x9000_0000
+    #expect(throws: Errno.ENOMEM) { try stack.change(address: 0x1000, size: 2047, flags: 0, at: outside, minimum: 2048) }
+    #expect(throws: Errno.EINVAL) { try stack.change(address: 0x1000, size: 65536, flags: 1, at: outside, minimum: 2048) }
+    #expect(throws: Errno.EINVAL) {
+        try stack.change(address: 0x1000, size: 65536, flags: Int32.min, at: outside, minimum: 2048)
+    }
+    #expect(stack == .none && stack.report(at: outside).flags == 4)
+    try stack.change(address: 0x1000, size: 65536, flags: 0, at: outside, minimum: 2048)
+    #expect(stack.report(at: outside).flags == 0 && stack.report(at: 0x1000).flags == 1)
+    #expect(stack.holds(0x10fff) && !stack.holds(0x11000) && !stack.holds(0xfff))
+    #expect(throws: Errno.EPERM) { try stack.change(address: 0, size: 0, flags: 4, at: 0x2000, minimum: 2048) }
+    try stack.change(address: 0, size: 0, flags: 4, at: outside, minimum: 2048)
+    // Off, and it still says where it was.
+    let report = stack.report(at: 0x2000)
+    #expect(report.address == 0x1000 && report.size == 65536 && report.flags == 4)
+}
+
+@Test func fastBlockCounts() {
+    var block = FastBlock()
+    block.read(0x1)
+    #expect(block.value == 0 && block.blocked.isEmpty)
+    block.read(0x11)
+    #expect(block.value == 0x10 && block.blocked.contains(signal(1)) && block.blocked.contains(signal(128)))
+    #expect(!block.blocked.contains(signal(9)) && !block.blocked.contains(signal(17)))
+}

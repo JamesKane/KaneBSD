@@ -44,8 +44,9 @@ kane_swift_module(kernel-swift MODULE Kernel LAYER 7 SOURCES "${_expected_source
     ProcessFixture.swift ThreadsTest.swift
     ForkTest.swift
     Devices.swift DevicesTest.swift
+    SignalDeliveryTest.swift
   INCLUDES "${CMAKE_CURRENT_SOURCE_DIR}/include"
-  IMPORTS foundation-swift arch-swift machine-swift core-swift security-swift vfs-swift fs-tmpfs-swift process-swift signals-swift archive-swift maps-swift abi-swift fs-devfs-swift terminal-swift system-calls-swift elf-swift C_IMPORTS ArchC CFoundation CFreeBSD KernelLinked)
+  IMPORTS foundation-swift arch-swift machine-swift core-swift security-swift vfs-swift fs-tmpfs-swift process-swift signals-swift archive-swift maps-swift abi-swift fs-devfs-swift terminal-swift system-calls-swift elf-swift signal-frame-swift C_IMPORTS ArchC CFoundation CFreeBSD KernelLinked)
 
 # FreeBSD's loader refuses a kernel that has no dynamic section, and lld writes one into
 # a fixed-address image only when a shared library is linked. So there is an empty one,
@@ -66,6 +67,7 @@ target_link_libraries(kernel PRIVATE kernel-swift vfs-swift security-swift maps-
 target_link_libraries(kernel PRIVATE fs-tmpfs-swift archive-swift process-swift signals-swift)
 target_link_libraries(kernel PRIVATE terminal-swift fs-devfs-swift)
 target_link_libraries(kernel PRIVATE system-calls-swift elf-swift)
+target_link_libraries(kernel PRIVATE signal-frame-swift)
 set(_script "${CMAKE_CURRENT_SOURCE_DIR}/kernel.ld")
 # --hash-style=sysv: the loader looks symbols up in the old hash table only.
 # --orphan-handling: every section is placed on purpose, or the link fails.

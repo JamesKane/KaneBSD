@@ -150,6 +150,20 @@ import KernelFoundation
         #endif
     }
 
+    /// Undoes `restartSystemCall`: the program goes on after the call, which has failed
+    /// with `error`. Only for a frame that it was done to.
+    public mutating func endRestartedCall(_ error: UInt64) {
+        markFull()
+        #if arch(x86_64)
+        registers.rip &+= registers.err
+        #elseif arch(arm64)
+        registers.elr &+= 4
+        #elseif arch(riscv64)
+        registers.sepc &+= 4
+        #endif
+        setError(error)
+    }
+
     /// Any address. One that cannot be reached is a fault of the program's, on the way back.
     public mutating func setProgramCounter(_ address: UInt64) {
         markFull()

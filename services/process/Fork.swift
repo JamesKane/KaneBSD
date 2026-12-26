@@ -300,15 +300,9 @@ extension ProgramThread: ForkHost {
         #endif
         let prepared = try prepare(
             ForkedBody<Child>.self, ThreadName("process", Int(child.object.id)), priority: 120, &context)
-        var mask = SignalSet.none
-        var alternate: AlternateStack? = nil
-        locked(&context) { state, _, _ in
-            share.withValue(&state) {
-                mask = $0.signals.mask
-                alternate = $0.signals.alternateStack
-            }
-        }
-        guard let thread = Ref(ProgramThread(id: prepared.id, of: child.share(), mask: mask)) else {
+        var signals = ThreadSignals(mask: .none)
+        locked(&context) { state, _, _ in share.withValue(&state) { signals = $0.signals.child() } }
+        guard let thread = Ref(ProgramThread(id: prepared.id, of: child.share(), mask: signals.mask)) else {
             prepared.discard(&context)
             throw .ENOMEM
         }
@@ -320,7 +314,7 @@ extension ProgramThread: ForkHost {
         thread.object.runs(as: prepared.ref)
         child.object.state.withLock(&context) { state, _ in
             state.add(thread)
-            thread.object.share.withValue(&state) { $0.signals.alternateStack = alternate }
+            thread.object.share.withValue(&state) { swap(&$0.signals, &signals) }
         }
         if !commit(child, options, noted: noted, user: user, &context) {
             child.object.state.withLock(&context) { state, _ in state.takeBack(thread) }

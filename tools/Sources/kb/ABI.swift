@@ -8,6 +8,8 @@ struct ABI {
     static let imports = "IMPORTS.tsv"
     /// The lowest layer uses it, and may not import the contract.
     static let errno = "foundation/generated/Errno.swift"
+    /// Of the signal's frame, which is built and checked for every ISA on any.
+    static let layouts = "contract/program/generated/SignalLayouts.swift"
     /// The oldest release whose programs run (charter D4).
     static let oldestRelease = 14
 
@@ -50,7 +52,8 @@ struct ABI {
     }
 
     private func existing() throws -> [String] {
-        try ["\(Self.directory)/freebsd", "\(Self.directory)/generated", "foundation/generated"].flatMap { root -> [String] in
+        try ["\(Self.directory)/freebsd", "\(Self.directory)/generated", "foundation/generated",
+         (Self.layouts as NSString).deletingLastPathComponent].flatMap { root -> [String] in
             guard let paths = FileManager.default.enumerator(atPath: root) else { return [] }
             return paths.compactMap { $0 as? String }.map { "\(root)/\($0)" }.filter {
                 var isDirectory: ObjCBool = false
@@ -84,6 +87,7 @@ struct ABI {
             add("generated/layout-\(module.name).c", ABISources.layout(facts.mapValues(\.layouts), of: module.name))
             ioctls.merge(try self.ioctls(facts)) { first, _ in first }  // the same header, so the same
             if let header = module.errnoHeader { files[Self.errno] = Data(try errno(facts, header).utf8) }
+            if !module.offsets.isEmpty { files[Self.layouts] = Data(try offsets(module, facts).utf8) }
             if module.families.isEmpty { continue }
             add("generated/Constants-\(module.name).swift", ABISources.families(module.families.map { family in
                 (family, facts.mapValues { facts in
@@ -168,6 +172,21 @@ struct ABI {
         return ABISources.errno(first, header: header)
     }
 
+    private func offsets(_ module: ABIList.Module, _ facts: [ISA: Facts]) throws -> String {
+        var records: [ISA: [RecordLayouts.Record]] = [:]
+        var numbers: [ISA: [(name: String, value: UInt64)]] = [:]
+        var found: Set<String> = []
+        for (isa, facts) in facts {
+            records[isa] = facts.layouts.records.filter { module.offsets.contains(String($0.name.split(separator: " ").last!)) }
+            found.formUnion(records[isa]!.map { String($0.name.split(separator: " ").last!) })
+            numbers[isa] = facts.macros.filter { macro in module.numbers.contains { belongs(macro, to: $0) } }
+                .map { ($0.name, facts.values[$0.name]!) }
+        }
+        let missing = module.offsets.filter { !found.contains($0) }
+        if !missing.isEmpty { throw Failure(message: "no ISA has a structure \(missing.joined(separator: ", "))") }
+        return ABISources.offsets(records, numbers)
+    }
+
     private func ioctls(_ facts: [ISA: Facts]) throws -> [String: [ISA: [(name: String, value: UInt64)]]] {
         var result: [String: [ISA: [(name: String, value: UInt64)]]] = [:]
         for (isa, facts) in facts {
@@ -201,7 +220,11 @@ struct ABI {
 
         // For the constants only, the headers they are in join the module's.
         let constants = "\(work)/constants.h"
-        try "#include \"abi.h\"\n\(module.families.map { "#include <\($0.header)>\n" }.joined())"
+        let others = (module.families + module.numbers).map(\.header).reduce(into: [String]()) {
+            // <machine/...> is there on every ISA, but not every header in it.
+            if !$0.contains($1) { $0.append($1) }
+        }
+        try "#include \"abi.h\"\n\(others.map { "#include <\($0)>\n" }.joined())"
             .write(toFile: constants, atomically: true, encoding: .utf8)
         let preprocessed = try run(["-E", "-dD", constants], flags.ours)
         let macros = MacroDump(parsing: preprocessed).macros
@@ -209,7 +232,8 @@ struct ABI {
             throw Failure(message: "\(isa): \(family.header) defines nothing that starts with \(family.prefix)")
         }
         let wanted = macros.map { ($0, $0.name) }.filter { macro, _ in
-            MacroDump.isIoctl(macro) || isError(macro, module.errnoHeader) || module.families.contains { belongs(macro, to: $0) }
+            MacroDump.isIoctl(macro) || isError(macro, module.errnoHeader)
+                || (module.families + module.numbers).contains { belongs(macro, to: $0) }
         }.map(\.1)
         let values = try evaluate(wanted.map { ($0, $0) }, work) { try run($0, flags.ours) }
 

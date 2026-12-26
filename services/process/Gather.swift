@@ -149,6 +149,11 @@ public protocol ThreadHost: ~Copyable {
     borrowing func release(_ context: inout Sleepable)
     /// A signal that it has taken and that has a handler. No lock is held.
     borrowing func deliver(_ taken: TakenSignal, _ context: inout Sleepable)
+    /// Reads the word of `sigfastblock`, before signals are taken. No lock is held.
+    borrowing func readFastBlock(_ context: inout Sleepable)
+    /// After signals were taken or held back: the word is told of those that it holds, and
+    /// they are passed on.
+    borrowing func settleFastBlock(_ context: inout Sleepable)
     /// The exit of the process, from step 2 on. The thread is alone, and no lock is held.
     borrowing func exit(_ context: inout Sleepable)
 
@@ -166,6 +171,10 @@ public protocol ThreadHost: ~Copyable {
 }
 
 extension ThreadHost where Self: ~Copyable {
+    /// For the models, whose threads have no `sigfastblock`.
+    public borrowing func readFastBlock(_ context: inout Sleepable) {}
+    public borrowing func settleFastBlock(_ context: inout Sleepable) {}
+
     public borrowing func startGathering(
         _ kind: Gathering.Kind, clearsStop: Bool, _ context: inout Sleepable
     ) -> GatherStart {

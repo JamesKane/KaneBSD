@@ -29,6 +29,9 @@ public struct Image: ~Copyable {
     /// The arguments as `ps` shows them, each with its zero. Nil when they were too long.
     public var arguments: Table<UInt8>? = nil
     public var text: Use<Vnode>? = nil
+    /// Where a signal's handler returns to: the code that calls `sigreturn`, in the shared
+    /// page, which `execve` maps.
+    public var signalCode: UInt64 = 0
     public init() {}
 }
 

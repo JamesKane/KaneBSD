@@ -81,6 +81,7 @@ public func kernel_main(_ metadata: UInt64, _ kernelEnd: UInt64, _ imagePhysical
     testProcesses(&context)
     testSignals(seed: listed.number(of: "debug.kane.preempt_seed") ?? 1, &context)
     testTree(seed: listed.number(of: "debug.kane.preempt_seed") ?? 1, &context)
+    testSignalDelivery(&context)
     testThreadsOfPrograms(listed, &context)
     testCalls(&context)
     testFork(&context)

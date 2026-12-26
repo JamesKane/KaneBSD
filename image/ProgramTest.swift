@@ -4,6 +4,7 @@ import CFoundation
 import Core
 import KernelFoundation
 import Processes
+import SignalFrame
 import Signals
 import Synchronization
 
@@ -62,6 +63,7 @@ private func released(_ thread: borrowing ProgramThread, _ context: inout Sleepa
     check(heldLocks().isEmpty)
     if thread.id >= firstOfForkTest { return forkReleased(thread, &context) }
     if thread.id >= firstStressed { return stressReleased(thread, &context) }
+    if thread.id >= firstSignaled { return signaledReleased() }
     if thread.id >= firstCaller { return callerReleased() }
     if thread.id >= firstUser { return userReleased(Int(thread.id - firstUser)) }
     released.wrappingAdd(1, ordering: .relaxed)
@@ -71,6 +73,7 @@ private func delivered(_ thread: borrowing ProgramThread, _ taken: TakenSignal, 
     check(heldLocks().isEmpty)
     if thread.id >= firstOfForkTest { return forkDelivered() }
     if thread.id >= firstStressed { return stressDelivered(thread.id, taken, &context) }
+    if thread.id >= firstSignaled { return deliverSignal(thread, taken, &context) }
     if thread.id >= firstCaller { return callerDelivered() }
     if thread.id >= firstUser { return userDelivered(Int(thread.id - firstUser)) }
     if thread.id < firstAttender { return check(false) }
@@ -83,6 +86,9 @@ private func delivered(_ thread: borrowing ProgramThread, _ taken: TakenSignal, 
 private func trapped(_ thread: borrowing ProgramThread, _ trap: Trap, _ refusal: FaultRefusal?,
                      _ context: inout Sleepable) {
     if thread.id >= firstOfForkTest { panic("a forked program of the test's has trapped") }
+    if thread.id >= firstSignaled && thread.id < firstStressed {
+        return programTrapSignal(thread, trap, refusal, &context)
+    }
     if thread.id < firstUser || thread.id >= firstStressed { panic("a program that does not run has trapped") }
     if thread.id >= firstCaller { return callerTrapped(trap, &context) }
     userTrapped(Int(thread.id - firstUser), trap, refusal, &context)

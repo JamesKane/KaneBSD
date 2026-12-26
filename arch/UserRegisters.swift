@@ -77,6 +77,83 @@ private var stateOffset: Int { 64 }
     }
 }
 
+// What a signal frame and `sigreturn` read and write in an area.
+extension UserRegisters {
+    #if arch(x86_64)
+    /// What XCR0 has, which says which state is there. 0 without XSAVE.
+    public static var stateComponents: UInt64 { amd64_has_xsave != 0 ? amd64_xcr0 : 0 }
+    private static var floatingStart: Int { stateOffset / 8 }
+    private static var floatingCount: Int { (size - stateOffset) / 8 }
+    #elseif arch(arm64)
+    /// q0 to q31, FPCR and FPSR. TPIDR_EL0 comes after them.
+    private static var floatingStart: Int { 0 }
+    private static var floatingCount: Int { 66 }
+    #elseif arch(riscv64)
+    /// f0 to f31 and fcsr.
+    private static var floatingStart: Int { 0 }
+    private static var floatingCount: Int { 33 }
+    #endif
+
+    /// The floating point and vector state, as `user.S` keeps it: on amd64 what XSAVE or
+    /// FXSAVE writes.
+    public var floatingState: Span<UInt64> {
+        @_lifetime(borrow self) borrowing get {
+            // Sound: the words are inside the area, which is aligned to 64.
+            let start = unsafe UnsafePointer<UInt64>(bitPattern: address)!.advanced(by: Self.floatingStart)
+            // Sound: the span cannot outlive `self`, which holds the area.
+            let span = unsafe Span(_unsafeStart: start, count: Self.floatingCount)
+            return unsafe _overrideLifetime(span, borrowing: self)
+        }
+    }
+
+    public var mutableFloatingState: MutableSpan<UInt64> {
+        @_lifetime(&self) mutating get {
+            // Sound: as above.
+            let start = unsafe UnsafeMutablePointer<UInt64>(bitPattern: address)!.advanced(by: Self.floatingStart)
+            // Sound: the same, and nothing else reaches the area through `self` meanwhile.
+            let span = unsafe MutableSpan(_unsafeStart: start, count: Self.floatingCount)
+            return unsafe _overrideLifetime(span, mutating: &self)
+        }
+    }
+
+    /// The floating point state of a new program, and nothing else changed: what amd64 gives a
+    /// signal's handler.
+    public mutating func startFloatingState() {
+        var state = mutableFloatingState
+        for index in state.indices { state[index] = 0 }
+        #if arch(x86_64)
+        // FCW and MXCSR: zeros would unmask every exception.
+        state[0] = 0x37f
+        state[3] = 0x1f80
+        #endif
+    }
+
+    #if arch(x86_64)
+    private func word(_ offset: Int) -> UInt64 {
+        // Sound: `offset` is one of the words before the state, inside the area.
+        unsafe UnsafeRawPointer(bitPattern: address)!.load(fromByteOffset: offset, as: UInt64.self)
+    }
+
+    public var fsBase: UInt64 { word(0) }
+    public var gsBase: UInt64 { word(8) }
+    /// %ds, %es, %fs and %gs.
+    public var selectors: (ds: UInt16, es: UInt16, fs: UInt16, gs: UInt16) {
+        let both = word(16)
+        return (UInt16(truncatingIfNeeded: both), UInt16(truncatingIfNeeded: both >> 16),
+                UInt16(truncatingIfNeeded: both >> 32), UInt16(truncatingIfNeeded: both >> 48))
+    }
+
+    /// `EINVAL` outside the user half, and nothing changed.
+    public mutating func setBases(fs: UInt64, gs: UInt64) throws(Errno) {
+        if !AMD64UserRules.isReachable(fs) || !AMD64UserRules.isReachable(gs) { throw .EINVAL }
+        // Sound: the two words at the start of the area.
+        unsafe UnsafeMutableRawPointer(bitPattern: address)!.storeBytes(of: fs, as: UInt64.self)
+        // Sound: the same.
+        unsafe UnsafeMutableRawPointer(bitPattern: address)!.storeBytes(of: gs, toByteOffset: 8, as: UInt64.self)
+    }
+    #endif
+}
+
 /// The CPU's registers go into the area: the thread leaves its CPU. Interrupts are masked.
 @unsafe public func leaveUser(_ area: UInt64) {
     // Sound: the caller's area, of the running thread.

@@ -61,6 +61,11 @@
 #define	USER_CALL_UNCHANGED	14	/* by the parent: what the child wrote is not its */
 #define	USER_CALL_SHARED	15	/* by vfork's parent: what the child wrote is its */
 #define	USER_CALL_UNKNOWN	999
+/* The system calls of the signal tests' program. */
+#define	USER_CALL_SIGNAL_START		20
+#define	USER_CALL_SIGNAL_STEP		21
+#define	USER_CALL_SIGNAL_HANDLER	22
+#define	USER_CALL_SIGNAL_RETURN		23
 
 #ifndef __ASSEMBLER__
 static_assert(FRAME_SIZE + 16 + 16 <= USER_FRAME_RESERVE);
@@ -112,6 +117,23 @@ user_copy_holds(uint64_t address)
 extern __attribute__((__visibility__("hidden"))) char user_programs[], user_program_registers[],
     user_program_traps[], user_program_hostile[], user_program_spin[], user_program_edge[], user_program_fork[],
     user_programs_end[];
+
+/* The program of the signal tests (arch/<isa>/signals.S), as above. */
+extern __attribute__((__visibility__("hidden"))) char user_signals[], user_signals_handler[], user_signals_code[],
+    user_signals_fault[], user_signals_illegal[], user_signals_end[];
+
+static inline const char *_Nonnull
+user_signal_program(int which)
+{
+	switch (which) {
+	case 0: return (user_signals);
+	case 1: return (user_signals_handler);
+	case 2: return (user_signals_code);
+	case 3: return (user_signals_fault);
+	case 4: return (user_signals_illegal);
+	default: return (user_signals_end);
+	}
+}
 
 /* Where the programs' data is in their own memory, for the assembly and the test. */
 static inline const char *_Nonnull

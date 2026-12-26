@@ -16,7 +16,7 @@ arch/Trap+RISCV64.swift	3
 arch/Trap.swift	8
 arch/UserEntry.swift	3
 arch/UserFrame.swift	2
-arch/UserRegisters.swift	13
+arch/UserRegisters.swift	22
 contract/abi/Record.swift	9
 core/Debugger.swift	11
 core/Dump.swift	32
@@ -36,7 +36,7 @@ core/exec/Thread.swift	48
 core/exec/ThreadOwned.swift	3
 core/exec/Timer.swift	14
 core/exec/Use.swift	15
-core/exec/UserMode.swift	26
+core/exec/UserMode.swift	29
 core/exec/WaitList.swift	1
 core/mem/AddressSpace.swift	6
 core/mem/Allocate.swift	46
@@ -87,6 +87,7 @@ image/PanicTest.swift	1
 image/PlatformTest.swift	1
 image/ProgramTest.swift	2
 image/Services.swift	1
+image/SignalDeliveryTest.swift	4
 image/SmpMemoryTest.swift	5
 image/SpaceTest.swift	3
 image/ThreadTest.swift	2

@@ -1,0 +1,89 @@
+F layout sig 30 code 0x10001 errno 0 status 0 value 0
+F layout sizes sigframe 976 ucontext 880 mcontext 800 siginfo 80
+F layout frame sp -8 align 0 info 896 context 16
+F layout mask 0 0x20000000 link 0 flags 0 stack sp 0 size 0 flags 0x4
+F amd64 entry rdi 30 rsi-info 0 rdx-context 0 rcx-is-addr 1 ahu-is-handler 1 tf-df 0
+F amd64 context rsp 0 onstack 0 flags 0x5 len 800 fpformat 0x10002 ownedfp 0x20001 rax 0 df 1024
+F amd64 selectors cs 0x43 ss 0x3b ds 0x3b es 0x3b fs 0x13 gs 0x1b
+F amd64 xsave len 1928 below-redzone 1 align 0 above-frame 0 fsbase 1
+F floating handler vector 0 control 0x1f80
+F floating context vector 0x1111
+F floating after 0x2222
+F nested sig 30 depth 1 mask 0x20000001 saved 0 default 0 flags 0x40
+F nested sig 31 depth 2 mask 0x60000001 saved 0x20000001 default 0 flags 0x40
+F nested inner-below 1 depth 1
+F nested after mask 0
+F nested sig 30 depth 1 mask 0 saved 0 default 0 flags 0x50
+F nested sig 31 depth 2 mask 0x40000000 saved 0 default 0 flags 0x40
+F nested sig 30 depth 2 mask 0 saved 0 default 0 flags 0x50
+F nested inner-below 1 depth 1
+F nested sig 30 depth 2 mask 0x20000000 saved 0 default 1 flags 0x4
+F stack minimum 2048
+F stack small error 12
+F stack onstack-flag error 22
+F stack autodisarm error 22
+F stack set error 0 sp 0 size 0 flags 0x4
+F stack handler 1 on 1 uc-flags 0 uc-size 65536 uc-sp 1 top-distance 2968
+F stack inside error 0 sp 1 size 65536 flags 0x1
+F stack change-inside error 1
+F stack mc-onstack 0
+F stack handler 2 on 1 uc-flags 0x1 uc-size 65536 uc-sp 1 top-distance 0
+F stack inside error 0 sp 1 size 65536 flags 0x1
+F stack change-inside error 1
+F stack mc-onstack 1
+F stack nested below 1
+F stack disable error 0 sp 1 size 65536 flags 0
+F stack disabled error 0 sp 1 size 65536 flags 0x4
+F stack handler 1 on 0 uc-flags 0x4 uc-size 65536 uc-sp 1 top-distance 0
+F stack inside error 0 sp 1 size 65536 flags 0x4
+F stack change-inside error 0
+F stack mc-onstack 0
+F stack handler 2 on 1 uc-flags 0 uc-size 65536 uc-sp 1 top-distance 0
+F stack inside error 0 sp 1 size 65536 flags 0x1
+F stack change-inside error 1
+F stack mc-onstack 0
+F stack nested below 1
+F fault null sig 11 code 1 trapno 12 addr-data 1 addr-pc 0 mc-trapno 12 mc-err 0x4 mc-addr 1
+F fault read-only sig 11 code 2 trapno 12 addr-data 1 addr-pc 0 mc-trapno 12 mc-err 0x6 mc-addr 1
+F fault beyond-end sig 10 code 3 trapno 12 addr-data 1 addr-pc 0 mc-trapno 12 mc-err 0x4 mc-addr 1
+F fault kernel sig 11 code 1 trapno 12 addr-data 1 addr-pc 0 mc-trapno 12 mc-err 0x4 mc-addr 1
+F fault illegal sig 4 code 5 trapno 1 addr-data 0 addr-pc 1 mc-trapno 1 mc-err 0 mc-addr 1
+F fault breakpoint sig 5 code 1 trapno 3 addr-data 0 addr-pc 1 mc-trapno 3 mc-err 0 mc-addr 1
+F fault privileged sig 10 code 3 trapno 9 addr-data 0 addr-pc 1 mc-trapno 9 mc-err 0 mc-addr 1
+F fault non-canonical sig 10 code 3 trapno 9 addr-data 0 addr-pc 1 mc-trapno 9 mc-err 0 mc-addr 1
+F fault divide sig 8 code 2 trapno 18 addr-data 0 addr-pc 1 mc-trapno 18 mc-err 0 mc-addr 1
+F fault sse-divide sig 8 code 3 trapno 29 addr-data 0 addr-pc 1 mc-trapno 29 mc-err 0 mc-addr 1
+F fault x87-divide sig 8 code 3 trapno 6 addr-data 0 addr-pc 1 mc-trapno 6 mc-err 0 mc-addr 1
+F child blocked-fault signal 11 exit -1
+F child ignored-fault signal 11 exit -1
+F child no-stack signal 4 exit -1
+F forged null
+F forged unreadable result -1 errno 14
+F forged mc-flags result -1 errno 22
+F forged iopl result -1 errno 22
+F forged interrupts result -1 errno 22
+F forged cs-wide result -1 errno 22
+F forged ss-wide result -1 errno 22
+F forged signal 10 code 3 trapno 9
+F forged cs-kernel result 0 errno 0
+F forged xfpu-long result -1 errno 22
+F forged xfpu-short result -1 errno 22
+F forged xfpu-gone result -1 errno 14
+F forged fpformat result -1 errno 22
+F forged ownedfp result -1 errno 22
+F forged bus 1
+F fast unblock-none 22 unset-none 22 command 22
+F fast unaligned 22
+F fast set 0 again 16
+F fast held delivered 0 word 0x11
+F fast unblock-counting 16 unset-counting 16
+F fast released delivered 0 word 0x1
+F fast unblock 0
+F fast unblocked delivered 1 word 0
+F fast unset 0
+F child fast-fault signal 11 exit -1
+F fast bad-word sig 30 code 0 addr-word 0
+F fast bad-word sig 11 code 1 addr-word 1
+F fast bad-word then unblock 22
+F child fast-bad-word signal 0 exit 0
+F end

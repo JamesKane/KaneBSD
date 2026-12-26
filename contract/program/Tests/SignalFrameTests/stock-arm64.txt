@@ -1,0 +1,72 @@
+F layout sig 30 code 0x10001 errno 0 status 0 value 0
+F layout sizes sigframe 1040 ucontext 960 mcontext 880 siginfo 80
+F layout frame sp 0 align 0 info 0 context 80
+F layout mask 0 0x20000000 link 0 flags 0 stack sp 0 size 0 flags 0x4
+F arm64 entry x0 30 x1-info 0 x2-context 0 x8-is-handler 1
+F arm64 context sp 0 flags 0x1 x0 0 spsr-mode 512 ptr-after-frame 8 below-sp 8 fpflags 0x1
+F arm64 end id 0xa5a5a5a5 size 8 esr 0
+F floating handler vector 0x1111 control 0x400000
+F floating context vector 0x1111
+F floating after 0x2222
+F nested sig 30 depth 1 mask 0x20000001 saved 0 default 0 flags 0x40
+F nested sig 31 depth 2 mask 0x60000001 saved 0x20000001 default 0 flags 0x40
+F nested inner-below 1 depth 1
+F nested after mask 0
+F nested sig 30 depth 1 mask 0 saved 0 default 0 flags 0x50
+F nested sig 31 depth 2 mask 0x40000000 saved 0 default 0 flags 0x40
+F nested sig 30 depth 2 mask 0 saved 0 default 0 flags 0x50
+F nested inner-below 1 depth 1
+F nested sig 30 depth 2 mask 0x20000000 saved 0 default 1 flags 0x4
+F stack minimum 4096
+F stack small error 12
+F stack onstack-flag error 22
+F stack autodisarm error 22
+F stack set error 0 sp 0 size 0 flags 0x4
+F stack handler 1 on 1 uc-flags 0 uc-size 65536 uc-sp 1 top-distance 1056
+F stack inside error 0 sp 1 size 65536 flags 0x1
+F stack change-inside error 1
+F stack handler 2 on 1 uc-flags 0x1 uc-size 65536 uc-sp 1 top-distance 0
+F stack inside error 0 sp 1 size 65536 flags 0x1
+F stack change-inside error 1
+F stack nested below 1
+F stack disable error 0 sp 1 size 65536 flags 0
+F stack disabled error 0 sp 1 size 65536 flags 0x4
+F stack handler 1 on 0 uc-flags 0x4 uc-size 65536 uc-sp 1 top-distance 0
+F stack inside error 0 sp 1 size 65536 flags 0x4
+F stack change-inside error 0
+F stack handler 2 on 1 uc-flags 0 uc-size 65536 uc-sp 1 top-distance 0
+F stack inside error 0 sp 1 size 65536 flags 0x1
+F stack change-inside error 1
+F stack nested below 1
+F fault null sig 11 code 1 trapno 36 addr-data 1 addr-pc 0 flags 0x1
+F fault read-only sig 11 code 2 trapno 36 addr-data 1 addr-pc 0 flags 0x1
+F fault beyond-end sig 10 code 3 trapno 36 addr-data 1 addr-pc 0 flags 0x1
+F fault kernel sig 11 code 1 trapno 36 addr-data 1 addr-pc 0 flags 0x1
+F fault illegal sig 4 code 4 trapno 0 addr-data 0 addr-pc 0 flags 0x1
+F fault breakpoint sig 5 code 1 trapno 60 addr-data 0 addr-pc 1 flags 0x1
+F fault privileged sig 4 code 4 trapno 0 addr-data 0 addr-pc 0 flags 0x1
+F fault stack-alignment none
+F child blocked-fault signal 11 exit -1
+F child ignored-fault signal 11 exit -1
+F child no-stack signal 4 exit -1
+F forged null
+F forged unreadable result -1 errno 14
+F forged el1 result -1 errno 22
+F forged aarch32 result -1 errno 22
+F forged daif result -1 errno 22
+F forged bus 0
+F fast unblock-none 22 unset-none 22 command 22
+F fast unaligned 22
+F fast set 0 again 16
+F fast held delivered 0 word 0x11
+F fast unblock-counting 16 unset-counting 16
+F fast released delivered 0 word 0x1
+F fast unblock 0
+F fast unblocked delivered 1 word 0
+F fast unset 0
+F child fast-fault signal 11 exit -1
+F fast bad-word sig 30 code 0 addr-word 0
+F fast bad-word sig 11 code 1 addr-word 1
+F fast bad-word then unblock 22
+F child fast-bad-word signal 0 exit 0
+F end

@@ -14,6 +14,8 @@ public struct ThreadStanding: BitwiseCopyable, Sendable {
     public var number: Int32
     public var mask: SignalSet
     public var isParked, isStopped, isEnding: Bool
+    /// What its `sigfastblock` holds back beside the mask.
+    public var alsoBlocked = SignalSet.none
     public init(
         serial: UInt64, number: Int32, mask: SignalSet, isParked: Bool = false, isStopped: Bool = false,
         isEnding: Bool = false
@@ -44,6 +46,8 @@ public struct PostResult: BitwiseCopyable, Sendable {
 public struct TakenSignal: BitwiseCopyable, Sendable {
     public var taking: Taking
     public var info: SignalInfo
+    /// The action as it was when it was taken: what a delivery enters.
+    public var action: SignalAction
 }
 
 /// A process's threads and signals: what its lock guards.
@@ -263,7 +267,8 @@ extension SignalTarget where Self: ~Copyable {
         for name: ListedThread, _ outside: SignalCondition, alsoBlocked: SignalSet = .none
     ) -> NextSignal {
         let condition = condition(outside)
-        let own = pending(of: name), process = pending(of: nil), mask = standing(of: name).mask | alsoBlocked
+        let own = pending(of: name), process = pending(of: nil), its = standing(of: name)
+        let mask = its.mask | its.alsoBlocked | alsoBlocked
         let next = nextSignal(own: own, process: process, blocked: mask, condition) { action(of: $0) }
         if !next.discarded.isEmpty {
             throwAway(next.discarded, of: name)
@@ -289,10 +294,10 @@ extension SignalTarget where Self: ~Copyable {
                 ask(other, .stop, &spinning)
                 at = thread(after: other)
             }
-            return TakenSignal(taking: .stop, info: SignalInfo(signal, .none))
+            return TakenSignal(taking: .stop, info: SignalInfo(signal, .none), action: action(of: signal))
         }
         let info = dequeue(signal, of: name) ?? dequeue(signal, of: nil) ?? SignalInfo(signal, .none)
-        return TakenSignal(taking: next.taking, info: info)
+        return TakenSignal(taking: next.taking, info: info, action: action(of: signal))
     }
 }
 

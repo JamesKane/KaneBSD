@@ -92,13 +92,15 @@ public struct ProcessGroup: Numbered, ~Copyable {
     }
 }
 
-/// A session. Its terminal comes with the terminals.
+/// A session.
 public struct Session: Numbered, ~Copyable {
     public typealias Links = SessionLinks<ProcessRef>
     public let references = RefCount()
     public let id: Int32
     public let serial: UInt64
     public let links = GuardedCell<Links, ProcessTree>(Links(), key: ProcessTree.key)
+    /// Its controlling terminal (`Terminals.swift`).
+    public let terminal = GuardedCell<SessionTerminal, ProcessTree>(SessionTerminal(), key: ProcessTree.key)
     /// `setlogin`'s: at most 32 bytes, and zeros.
     public let login = GuardedCell<InlineArray<33, UInt8>, ProcessTree>(
         InlineArray<33, UInt8>(repeating: 0), key: ProcessTree.key)
@@ -178,6 +180,15 @@ extension ProcessTree: TreeFamily {
     }
 
     public mutating func withIds<R>(_ body: (inout ProcessIds<ProcessRef, GroupRef>) -> R) -> R { body(&ids) }
+
+    public mutating func forgetForeground(_ group: GroupRef, of session: SessionRef) {
+        let serial = group.withObject(&self) { group, _ in group.serial }
+        session.withObject(&self) { session, tree in
+            session.terminal.withValue(&tree) { terminal in
+                if terminal.foreground?.object.serial == serial { terminal.foreground = nil }
+            }
+        }
+    }
 
     public mutating func number(ofGroup group: GroupRef) -> Int32 { group.withObject(&self) { group, _ in group.id } }
 

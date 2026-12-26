@@ -247,7 +247,7 @@ The kernel makes process 0 for its own threads, and process 1 as a fork of nothi
 | 26 | `process` | Never two at once |
 | 30 | Objects: descriptor table, pipe, terminal | A pipe's lock never leads to a process: signals from there (`SIGPIPE`) are posted after |
 
-- Posting a signal from the terminal: the terminal's lock is let go first. It keeps the group by `Ref`, and the group's members are looked at under the tree's lock.
+- Posting a signal from the terminal: the terminal's lock is let go first. The session keeps its foreground group by `Ref`, under the tree's lock, and the group's members are looked at under it ([the terminal as built](vnode-layer.md#the-terminal-as-built)).
 - `makeReady` needs rank 80, so it can be done under any of these.
 
 ## Failures

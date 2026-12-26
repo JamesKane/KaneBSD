@@ -283,7 +283,18 @@ struct Slot { var file: Use<File>; var flags: DescriptorFlags; var rights: Capab
 ## `devfs` and `tmpfs`
 
 - **`devfs`**: a tree in memory, one for each mount, rendered from one list of published nodes. M2 publishes `console`, `null`, `zero`, `full`, `random`, `tty`, `fd/`, `ttyv0` or `ttyu0`, by name, owner and mode as stock. Opening returns a file, or *the same as descriptor 3*, which the layer then copies: that is `/dev/fd/3`. `/dev/tty` stands for the terminal of the process's session, which the terminal's code looks up. A terminal can also be closed by a thread that belongs to no program, such as an ender: then there is no session to look at. Opening a device goes to its own table, through a **gate** ([07](../design/07-lifetimes.md)) in M3.
+  - *As built*: how a device node opens is a `DeviceOpener`, a number and a function, which the filesystem hands to the layer (`FileSystem.device`); a driver publishes one with its node. `openPath` returns a file or a descriptor; `/dev/fd/N`'s copy, with stock's `EBADF` and `EACCES`, is its caller's. `random` answers `ENXIO` and says so once in the log: the kernel has no source of random numbers yet, and no weak one stands in. `/dev/tty` is a file on its own node with the terminal's body, not on the terminal's node as stock's clone is.
 - **`tmpfs`**: written new, by stock's behaviour, instead of the port that [11](../design/11-storage.md) plans. Its directory is a tree by hash of the name, with a cookie for `getdirentries` that stays good while others remove. Its limits, `statfs` and time stamps are stock's.
+
+### The terminal as built
+
+`services/terminal`: the line discipline is a value (`Discipline`), tested on the host against what stock did with the same input (`Tests/transcript.txt`) and against two plain models. Around it `Tty` sleeps and wakes (`TtySteps.swift`, which the checker runs), and `Console.swift` has one thread that takes the serial port's characters from a ring (`core/exec/ConsoleInput.swift`) through the discipline and sends the output.
+
+- **Which terminal a session has, and its foreground group, the tree keeps** (`SessionTerminal` in each session, under the tree's lock), and the terminal keeps the session by `Ref`. So taking a terminal, changing its group and the check for the background are each one hold of one lock, and the terminal's lock is never held where the tree's is taken.
+- **Who calls** is the running thread's process and its signal mask (`programCaller`). A kernel's thread has neither, and then there is no job control. A test may put another function in its place (`setTerminalCaller`).
+- **A hang-up** (`terminalSessionEnds`, step 8 of exit) counts up: files opened before read as at their end and refuse writes with `ENXIO`, which is what stock's `revoke` shows. The count is the terminal's, not the vnode's.
+- **Output** goes to the UART at most 32 bytes under the console's lock, cut so that no character of UTF-8, escape sequence of up to 16 bytes or `\r\n` is torn by a line of the kernel's log.
+- *Left out*: breaks and line errors of the serial port; the line of `^T` (`SIGINFO` is sent); `SIGIO`; the modem's `ioctl`s; queues that are made again when the speed changes; a partial table of character widths; the log of dropped characters.
 
 ### `tmpfs` as built
 
@@ -313,7 +324,7 @@ root_archive_type="root_archive"
 |---|---|
 | Sleep locks, in this order | The offset's flag; a range of a file; *(program memory may be touched up to here)*; the list of mounts; the write section; a mount's renames; vnodes, a directory before what is in it; a filesystem's own; address-space maps |
 | Spin 28 | A mount's table |
-| Spin 30 | `life`, descriptor slots, pipes, `WriteGate`, a range list |
+| Spin 30 | `life`, descriptor slots, pipes, terminals, the console's ring, `WriteGate`, a range list |
 
 An address-space map comes last, but no vnode's holder ever takes one: that would be touching program memory. A fault that needs a file gives the map back first.
 
@@ -347,6 +358,8 @@ An address-space map comes last, but no vnode's holder ever takes one: that woul
 | `close` against a read and a second `close` | The slot freed after the use is ended |
 | Two writers and a reader of ranges, on two places | Looked at and taken in two holds of the lock; no wake at unlock |
 | Two writers and a reader of a pipe; a reader that goes away | The buffer given back before the count; no wake of the writers; no wake at close |
+| The serial interrupt, a kick and the console's thread | Kicks thrown away; a kick that ends no wait |
+| A terminal's reader against input, a signal and the leader's exit; a job that waits to be in front; a full output queue; a drain | Input or a flush wakes nobody; the hang-ups noted at the read; the generation read after the look; sent said before the wire, or never |
 
 ## Jobs
 

@@ -20,6 +20,8 @@ public protocol TreeFamily: ~Copyable {
     mutating func withLinks<R>(_ member: Member, _ body: (inout TreeLinks<Member, GroupName>) -> R) -> R
     mutating func withGroup<R>(_ group: GroupName, _ body: (inout GroupLinks<Member, GroupName>) -> R) -> R
     mutating func withSession<R>(_ session: SessionName, _ body: (inout SessionLinks<Member>) -> R) -> R
+    /// The group's last member is leaving: a terminal no longer has it in the foreground.
+    mutating func forgetForeground(_ group: GroupName, of session: SessionName)
     mutating func withIds<R>(_ body: (inout ProcessIds<Member, GroupName>) -> R) -> R
 
     mutating func number(of member: Member) -> Int32
@@ -80,6 +82,11 @@ public protocol TreeFamily: ~Copyable {
 }
 
 // MARK: The lists
+
+extension TreeFamily where Self: ~Copyable {
+    /// For a world without terminals.
+    public mutating func forgetForeground(_ group: GroupName, of session: SessionName) {}
+}
 
 extension TreeFamily where Self: ~Copyable {
     public mutating func parentOf(_ member: Member) -> Member? { withLinks(member) { $0.parent } }
@@ -306,6 +313,7 @@ extension TreeFamily where Self: ~Copyable {
             let number = number(ofGroup: group)
             withIds { $0.clear(.group, number) }
             let session = session(of: group)
+            forgetForeground(group, of: session)
             let isLast = withSession(session) { links in
                 links.groups -= 1
                 return links.groups == 0

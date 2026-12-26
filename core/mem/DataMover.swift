@@ -91,6 +91,21 @@ import KernelFoundation
         return done
     }
 
+    /// Undoes the last `count` bytes of what has moved: a `write` that took more from the
+    /// caller than it could put away.
+    public mutating func putBack(_ count: Int) {
+        precondition(count >= 0 && count <= moved, "more is put back than has moved")
+        var left = count
+        while left > 0 {
+            while place == 0 { (piece, place) = (piece - 1, pieces[piece - 1].count) }
+            let step = min(left, place)
+            place -= step
+            left -= step
+        }
+        moved -= count
+        remaining += count
+    }
+
     /// For a write: the caller's bytes go into the file's memory. Returns how many there were.
     public mutating func give(_ into: inout MutableRawSpan) -> Int {
         let size = into.byteCount

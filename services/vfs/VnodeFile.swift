@@ -34,6 +34,8 @@ struct VnodeFile: FileBody, ~Copyable {
     /// A directory's offset is where its reading has come to.
     var hasOffset: Bool { vnode.object.kind == .file || vnode.object.kind == .directory }
 
+    borrowing func vnodeUse() -> Use<Vnode>? { vnode.share() }
+
     borrowing func read(_ data: inout DataMover, _ transfer: inout Transfer, _ context: inout Sleepable) throws(Failure) {
         if vnode.object.kind == .directory { throw .errno(.EISDIR) }
         while true {
@@ -225,21 +227,84 @@ func unlockFileRange(_ vnode: borrowing Use<Vnode>, _ place: Int, _ context: ino
     }
 }
 
+/// What `open` gives: a file, or, for `/dev/fd/3`, the descriptor whose file it is to be
+/// again. The caller copies that one (`DescriptorTable.duplicate`), with its rights.
+public enum OpenResult: ~Copyable {
+    case file(Use<File>)
+    case descriptor(Descriptor)
+}
+
+/// How a device's node is opened: a function of the device's module, and the number by which
+/// it knows the device. It is called with nothing locked, and the use of the vnode is its.
+public struct DeviceOpener: BitwiseCopyable {
+    public typealias Code = @convention(thin) (
+        UInt64, consuming Use<Vnode>, OpenMode, borrowing FileCaller, inout Sleepable
+    ) throws(Failure) -> OpenResult
+    let code: Code
+    let number: UInt64
+    public init(number: UInt64, _ code: Code) {
+        self.number = number
+        self.code = code
+    }
+}
+
 /// An open file on a vnode, which was there unless `isNew`: then permission is not asked, as
 /// on stock. The use of the vnode is the file's from here on, and ends with it on an error.
 public func openVnode(
     _ vnode: consuming Use<Vnode>, _ mode: OpenMode, _ options: OpenOptions, isNew: Bool,
     _ caller: borrowing FileCaller, _ context: inout Sleepable
 ) throws(Failure) -> Use<File> {
+    try onlyFile(openVnodeFully(vnode, mode, options, isNew: isNew, caller, &context))
+}
+
+/// `/dev/fd/N` is no file of its own: only `openPath` opens it, whose caller copies the
+/// descriptor. A file taken from it here would lose the descriptor's rights.
+private func onlyFile(_ opened: consuming OpenResult) throws(Failure) -> Use<File> {
+    switch consume opened {
+    case .file(let file): return file
+    case .descriptor: throw .errno(.ENXIO)
+    }
+}
+
+private func openVnodeFully(
+    _ vnode: consuming Use<Vnode>, _ mode: OpenMode, _ options: OpenOptions, isNew: Bool,
+    _ caller: borrowing FileCaller, _ context: inout Sleepable
+) throws(Failure) -> OpenResult {
     do throws(Failure) {
         if !isNew { try mayOpen(vnode, mode, options, caller, &context) }
-        // Pipes by name and devices come with their own jobs.
+        // Pipes by name come with their own job.
         if vnode.object.kind == .fifo { throw .errno(.EOPNOTSUPP) }
-        if vnode.object.kind == .characterDevice { throw .errno(.ENXIO) }
     } catch {
         vnode.end(&context)
         throw error
     }
+    if vnode.object.kind == .characterDevice { return try openDevice(vnode, mode, caller, &context) }
+    return .file(try openRegular(vnode, mode, options, isNew: isNew, &context))
+}
+
+/// `O_TRUNC` does nothing to a device.
+@inline(never) private func openDevice(
+    _ vnode: consuming Use<Vnode>, _ mode: OpenMode, _ caller: borrowing FileCaller, _ context: inout Sleepable
+) throws(Failure) -> OpenResult {
+    let opener: DeviceOpener?
+    do throws(Failure) {
+        opener = try retrying(&context) { (context) throws(Refusal) -> DeviceOpener? in
+            try vnode.object.withShared(&context) { (locked, _) throws(Refusal) in try locked.device() }
+        }
+    } catch {
+        vnode.end(&context)
+        throw error
+    }
+    guard let opener else {
+        vnode.end(&context)
+        throw .errno(.ENXIO)
+    }
+    return try opener.code(opener.number, vnode, mode, caller, &context)
+}
+
+private func openRegular(
+    _ vnode: consuming Use<Vnode>, _ mode: OpenMode, _ options: OpenOptions, isNew: Bool, _ context: inout Sleepable
+) throws(Failure) -> Use<File> {
     let isWriter = mode.contains(.write)
     if isWriter {
         do throws(Errno) {
@@ -289,10 +354,10 @@ private func truncateOnOpen(_ vnode: borrowing Use<Vnode>, isWriter: Bool, _ con
 /// `openat`, up to the descriptor, which the caller enters when this has succeeded: so nobody
 /// sees one half made, and with a full table the file is made all the same, as on stock.
 /// `mode` says what for, `creationMode` the permissions of a new file.
-public func openFile(
+public func openPath(
     from descriptor: borrowing Use<Vnode>?, _ path: RawSpan, _ mode: OpenMode, _ options: OpenOptions = .none,
     creationMode: UInt16 = 0, _ caller: borrowing FileCaller, _ context: inout Sleepable
-) throws(Failure) -> Use<File> {
+) throws(Failure) -> OpenResult {
     // Stock's: with `O_DIRECTORY` nothing is made. `O_CREAT` alone is passed over, and with
     // `O_EXCL` it is refused.
     let isLook = options.contains(.directory)
@@ -304,23 +369,22 @@ public func openFile(
         if options.contains(.beneath) { how = how | .beneath }
         let opened = try openOrCreate(from: descriptor, path, mode: creationMode, how, caller, &context)
         let isNew = opened.isNew
-        return try openVnode(opened.take(), mode, options, isNew: isNew, caller, &context)
+        return try openVnodeFully(opened.take(), mode, options, isNew: isNew, caller, &context)
     }
     var how = WalkOptions.none
     if options.contains(.noFollow) { how = how | .noFollow }
     if options.contains(.beneath) { how = how | .beneath }
     if options.contains(.directory) { how = how | .directory }
     let vnode = try walk(from: descriptor, path, how, caller, &context)
-    return try openVnode(vnode, mode, options, isNew: false, caller, &context)
+    return try openVnodeFully(vnode, mode, options, isNew: false, caller, &context)
 }
 
-extension Use where Object == File {
-    /// Another use of the vnode, for `openat`, `fchdir` and their like. Nil for a file that is
-    /// on none.
-    public borrowing func vnodeUse() -> Use<Vnode>? {
-        if object.kind != .vnode { return nil }
-        return self[bodyAs: VnodeFile.self].vnode.share()
-    }
+/// `openPath`, for a caller that wants a file: `ENXIO` for `/dev/fd/N`.
+public func openFile(
+    from descriptor: borrowing Use<Vnode>?, _ path: RawSpan, _ mode: OpenMode, _ options: OpenOptions = .none,
+    creationMode: UInt16 = 0, _ caller: borrowing FileCaller, _ context: inout Sleepable
+) throws(Failure) -> Use<File> {
+    try onlyFile(openPath(from: descriptor, path, mode, options, creationMode: creationMode, caller, &context))
 }
 
 extension Vnode {

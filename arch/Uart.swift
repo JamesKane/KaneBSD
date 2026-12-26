@@ -137,6 +137,24 @@ public struct Uart: ConsoleDevice, BitwiseCopyable {
         }
     }
 
+    /// Sends a byte through the UART back to itself and leaves it in the receiver, whose
+    /// interrupt then brings it in: for a test. False when it did not arrive. The caller
+    /// keeps others from writing meanwhile.
+    public func loopbackToReceiver(_ byte: UInt8) -> Bool {
+        let register = isPl011 ? 0x30 : 4
+        let old = read(register)
+        for _ in 0..<patience where isPl011 ? read(0x18) & 0x08 != 0 : read(5) & 0x40 == 0 { processor_pause() }
+        write(register, old | (isPl011 ? 0x80 : 0x10))
+        put(byte)
+        var arrived = false
+        for _ in 0..<patience where !arrived {
+            arrived = hasByte
+            processor_pause()
+        }
+        write(register, old)
+        return arrived
+    }
+
     /// Sends a byte through the UART back to itself, and returns what arrived. On hardware
     /// nothing leaves the machine; QEMU's PL011 sends it out as well. For the test at boot,
     /// with interrupts masked.

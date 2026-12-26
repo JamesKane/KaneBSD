@@ -557,11 +557,12 @@ public struct Platform: ~Copyable {
 
 public let platform = Late<Platform>()
 
-/// What has arrived is read, for the debugger to come, and dropped. The transmitter's
-/// interrupt is for the test at boot, and happens once.
+/// What has arrived goes to the console's ring (`ConsoleInput.swift`); before its terminal
+/// has started, it is dropped. The debugger reads the UART itself, with the machine stopped.
+/// The transmitter's interrupt is for the test at boot, and happens once.
 private func consoleInterrupt(_ context: inout InInterrupt) {
     guard platform.isStarted, let console = platform.value.console else { return }
-    while console.readByte() != nil {}
+    while let byte = console.readByte() { receiveConsoleByte(byte, &context) }
     console.setInterrupts(receive: true, transmit: false)
     console.acknowledge()
 }

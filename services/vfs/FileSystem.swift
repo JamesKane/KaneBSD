@@ -34,6 +34,9 @@ public protocol FileSystem: ContentKind {
     /// Less than there is room for only at the end of the file.
     static func read(_ file: borrowing Locked<Self>, at: UInt64, _ data: inout DataMover, _: inout Sleepable) throws(Refusal)
     static func limit(_ file: borrowing Locked<Self>, _ limit: PathLimit) throws(Refusal) -> Int64
+    /// How the device that a node of kind *character device* stands for is opened. Nil:
+    /// there is none, `ENXIO`.
+    static func device(_ file: borrowing Locked<Self>) throws(Refusal) -> DeviceOpener?
 
     // MARK: Under the exclusive lock, in the write section
 
@@ -116,6 +119,7 @@ extension FileSystem {
     public static func limit(_ file: borrowing Locked<Self>, _ limit: PathLimit) throws(Refusal) -> Int64 {
         throw .errno(.EINVAL)
     }
+    public static func device(_ file: borrowing Locked<Self>) throws(Refusal) -> DeviceOpener? { nil }
     public static func find(_ directory: inout Locked<Self>, _ name: Name, for: Purpose, _: inout Sleepable) throws(Refusal) -> Found {
         throw .errno(.EOPNOTSUPP)
     }

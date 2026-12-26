@@ -44,6 +44,9 @@ public struct Transfer: BitwiseCopyable, Sendable {
     /// The program's memory ends before what the call asks for: the data that is lent is all
     /// that can be moved, and who has more for it, or wants more of it, throws `EFAULT`.
     public var isCut = false
+    /// A body sets it when the call is done although there is room left, as a terminal's
+    /// `read` is at the end of a line. No further part is asked for.
+    public var isDone = false
     public init(offset: UInt64, mode: OpenMode, sizeLimit: UInt64) {
         self.offset = offset
         self.mode = mode
@@ -57,6 +60,13 @@ public protocol FileBody: ~Copyable {
     static var kind: FileKind { get }
     /// Whether `read` and `write` begin at the file's offset and move it.
     var hasOffset: Bool { get }
+    /// Whether `lseek`, `pread` and `pwrite` are allowed. A device allows them, although its
+    /// `read` and `write` do not hold the offset.
+    var isSeekable: Bool { get }
+    /// Which device it is a file of, for the device's module to know it again. 0 for none.
+    var deviceNumber: UInt64 { get }
+    /// The vnode that it is on, if it is on one.
+    borrowing func vnodeUse() -> Use<Vnode>?
     borrowing func read(_ data: inout DataMover, _ transfer: inout Transfer, _ context: inout Sleepable) throws(Failure)
     borrowing func write(_ data: inout DataMover, _ transfer: inout Transfer, _ context: inout Sleepable) throws(Failure)
     /// `ioctl`. The data is the kernel's copy, of the size that the code states.
@@ -69,6 +79,9 @@ public protocol FileBody: ~Copyable {
 
 extension FileBody where Self: ~Copyable {
     public var hasOffset: Bool { false }
+    public var isSeekable: Bool { hasOffset }
+    public var deviceNumber: UInt64 { 0 }
+    public borrowing func vnodeUse() -> Use<Vnode>? { nil }
     public borrowing func read(_ data: inout DataMover, _ transfer: inout Transfer, _ context: inout Sleepable) throws(Failure) {
         throw .errno(.EOPNOTSUPP)
     }
@@ -91,6 +104,7 @@ struct FileFunctions: BitwiseCopyable {
     let status: Method<Use<File>, Void, Void, FileStatus, Failure>
     let truncate: Method<Use<File>, UInt64, Transfer, Void, Failure>
     let close: Method<Ref<File>, Void, Void, Void, Never>
+    let vnode: LookMethod<Use<File>, Void, Use<Vnode>?, Never>
 
     init<B: FileBody & ~Copyable>(_: B.Type) {
         read = Method { (file, data, transfer, context) throws(Failure) in
@@ -107,6 +121,7 @@ struct FileFunctions: BitwiseCopyable {
             try file[bodyAs: B.self].truncate(to: size, transfer, &context)
         }
         close = Method { file, _, _, context in file.takeBody().take(as: B.self).close(&context) }
+        vnode = LookMethod { file, _ in file[bodyAs: B.self].vnodeUse() }
     }
 }
 
@@ -117,6 +132,8 @@ public struct File: ~Copyable, Bodied {
     public let body: Body
     public let kind: FileKind
     public let hasOffset: Bool
+    public let isSeekable: Bool
+    public let deviceNumber: UInt64
     public let position = PositionGate()
     fileprivate let functions: FileFunctions
     private let modeWord: Atomic<UInt32>
@@ -125,6 +142,8 @@ public struct File: ~Copyable, Bodied {
     private init<B: FileBody & ~Copyable>(_ body: consuming B, _ mode: OpenMode) throws(Errno) {
         kind = B.kind
         hasOffset = body.hasOffset
+        isSeekable = body.isSeekable
+        deviceNumber = body.deviceNumber
         functions = FileFunctions(B.self)
         modeWord = Atomic(mode.rawValue)
         self.body = Body(try Erased(body))
@@ -168,6 +187,9 @@ extension Use where Object == File {
         if !object.mode.contains(.write) { throw .errno(.EBADF) }
         try object.functions.write(self, &data, &transfer, &context)
     }
+    /// Another use of the vnode, for `openat`, `fchdir` and their like. Nil for a file that is
+    /// on none.
+    public borrowing func vnodeUse() -> Use<Vnode>? { object.functions.vnode(self, ()) }
     public borrowing func control(
         _ code: ControlCode, _ data: inout MutableRawSpan, _ context: inout Sleepable
     ) throws(Failure) {

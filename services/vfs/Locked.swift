@@ -57,6 +57,11 @@ extension Held where Object == Vnode, Kind == UnknownContent {
         return try functions(dead: .ENOTDIR).lookup(self, &name, &nothing, &context)
     }
 
+    /// How the device behind it is opened.
+    public borrowing func device() throws(Refusal) -> DeviceOpener? {
+        try functions(dead: .ENXIO).device(self, ())
+    }
+
     public borrowing func status(_ context: inout Sleepable) throws(Refusal) -> FileStatus {
         var nothing: Void = (), more: Void = ()
         return try functions(dead: .EBADF).status(self, &nothing, &more, &context)

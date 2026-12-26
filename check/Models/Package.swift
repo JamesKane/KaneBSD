@@ -25,3 +25,7 @@ let package = Package(
 // The steps of signals, for the models in SignalModels.swift.
 package.dependencies += [.package(path: "../../services/process"), .package(path: "../../lib/signals")]
 package.targets[1].dependencies += [.product(name: "Processes", package: "process"), .product(name: "Signals", package: "signals")]
+
+// The console's ring and the terminal's steps, for TerminalModels.swift.
+package.dependencies += [.package(path: "../../services/terminal")]
+package.targets[1].dependencies += [.product(name: "TerminalDiscipline", package: "terminal")]

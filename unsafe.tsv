@@ -72,6 +72,7 @@ image/ArchTest+ARM64.swift	10
 image/ArchTest+RISCV64.swift	15
 image/ConsoleTest.swift	10
 image/CpuTest.swift	5
+image/DevicesTest.swift	1
 image/FaultTest.swift	10
 image/FoundationTest.swift	3
 image/KernelSpaceTest.swift	3

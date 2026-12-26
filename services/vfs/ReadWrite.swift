@@ -73,7 +73,7 @@ private func isForgiven(_ failure: Failure) -> Bool {
         progress.advance(data.moved)
     }
     if isWrite { try file.write(&data, &transfer, &context) } else { try file.read(&data, &transfer, &context) }
-    return data.remaining == 0 && !transfer.isCut && transfer.moved + data.moved < buffers.total
+    return data.remaining == 0 && !transfer.isCut && !transfer.isDone && transfer.moved + data.moved < buffers.total
 }
 
 private func moveParts(
@@ -156,7 +156,7 @@ private func move(
 /// Stock's checks of a positioned call, after the mode.
 private func checkPosition(_ file: borrowing Use<File>, _ position: Int64?) throws(Failure) {
     guard let position else { return }
-    if !file.object.hasOffset { throw .errno(.ESPIPE) }
+    if !file.object.isSeekable { throw .errno(.ESPIPE) }
     if position < 0 { throw .errno(.EINVAL) }
 }
 
@@ -251,7 +251,7 @@ extension Use where Object == File {
     public borrowing func seek(
         _ distance: Int64, _ whence: Whence, _ context: inout Sleepable
     ) throws(Failure) -> Int64 {
-        if !object.hasOffset { throw .errno(.ESPIPE) }
+        if !object.isSeekable { throw .errno(.ESPIPE) }
         return try withFileOffset(self, &context) { (offset, context) throws(Failure) -> Int64 in
             var from: Int64 = 0
             var new: Int64

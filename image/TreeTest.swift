@@ -184,8 +184,9 @@ private enum Played: ThreadBody {
     static func run(_ object: consuming Ref<Job>, _ context: inout Sleepable) {
         if object.object.isBomb {
             explodes(object.object, &context)
-            exit(object.object.process, 9, &context)
+            // Before its exit: after that it may be collected, and the count looked at.
             _ = object.object.counts.object.living.wrappingSubtract(1, ordering: .releasing)
+            exit(object.object.process, 9, &context)
         } else {
             lives(object.object, &context)
             exit(object.object.process, 0, &context)

@@ -64,8 +64,8 @@ Rules, beside those of the [architecture](../architecture.md):
 | **Ports and messages** | Nothing | See [Mach](#mach) |
 | **Threads** | Threads, lending of priorities | See [Threads](#threads) |
 | **Files** | The vnode layer | Lookup that ignores case, chosen for each mount; `getattrlist` and its sisters; clones; extended attributes under Darwin's names |
-| **Events** | `kqueue`, from M4 | `EVFILT_MACHPORT`, `EVFILT_WORKLOOP` and the calls `kevent64` and `kevent_qos` |
-| **Security** | `authorize`, with places for policies | Answers about code signatures (`csops`). Whether signatures are enforced is open. **A sandbox that a process puts on itself, by rules in Apple's language**: [browsers will not be safe without it](../research/darwin-app-survey.md#what-it-asks-of-the-kernel). arm64 programs are always signed, at least by the linker |
+| **Events** | `kqueue`, from M4 | `EVFILT_MACHPORT`, `EVFILT_WORKLOOP` and the calls `kevent64` and `kevent_qos`. **What FSEvents is built on**: changes anywhere below a folder, for one listener. Brave, Zed, LM Studio and Affinity Photo import it. `inotify` watches one folder at a time |
+| **Security** | `authorize`, with places for policies | Answers about code signatures (`csops`). Whether signatures are enforced is open. **A sandbox that a process puts on itself, by rules in Apple's language**: [browsers will not be safe without it](../research/darwin-app-survey.md#what-it-asks-of-the-kernel). Its rules name files by path, and `authorize` sees the file, so it must be able to ask for the path. arm64 programs are always signed, at least by the linker |
 | **Devices** | The machine graph | IOKit's registry as one more projection of it, as `devinfo` is. Clients for each driver only where an application needs one |
 
 ### Memory
@@ -95,7 +95,7 @@ Rules, beside those of the [architecture](../architecture.md):
 ### Threads
 
 - **Thread-local storage.** On x86-64 it is found through `gs`, which each thread has already. On arm64 it is found through `TPIDRRO_EL0`, which `arch/include/user.h` sets to zero. That becomes a word of each thread.
-- **`ulock` and `psynch`**: the waits below locks and condition variables. If `libpthread` is ours, they may be built on `umtx`'s queues, and need not be Darwin's calls. `__ulock_wait` and `__ulock_wake` are exported all the same, because [Brave](../research/darwin-app-survey.md#what-it-asks-of-the-kernel) calls them itself.
+- **`ulock` and `psynch`**: the waits below locks and condition variables. If `libpthread` is ours, they may be built on `umtx`'s queues, and need not be Darwin's calls. `__ulock_wait` and `__ulock_wake` are exported all the same, because [Brave](../research/darwin-app-survey.md#what-it-asks-of-the-kernel) calls them itself. Ghostty and LM Studio import `__ulock_wait2` too.
 - **Work queues.** libdispatch wants the kernel to add a thread when one of its own blocks, and to hold one back when enough run. `core/exec` must tell L5 when a program's thread blocks and wakes. libdispatch also has a way without this, by its own pool of threads. **Begin with that, and measure.**
 - **Quality of service** classes become priorities, and later a preference for a CPU class ([05](05-execution.md)).
 
@@ -154,8 +154,8 @@ B and C share their upper half, so choosing between them can wait. **To keep the
 |---|---|
 | **Now** | The rest of X0. [The first five games](../research/darwin-app-survey.md) need AppKit, and OpenGL before Metal. [Brave](../research/darwin-app-survey.md#brave) needs a sandbox, and Mach whole. 32-bit programs are still open |
 | **M2** | The three choices below |
-| **M3** | Lookup that ignores case, before the name cache is designed in `reclamation`: a cached "not there" for `Foo` must go when `foo` is created |
-| **M4** | One answer to cycles, for `sockets` and for ports. Room in `kqueue` for a source that is a port |
+| **M3** | Lookup that ignores case, before the name cache is designed in `reclamation`: a cached "not there" for `Foo` must go when `foo` is created. **A file's path, found from the file**, in the same cache: FreeBSD's own tools ask for it, and a sandbox's rules need it. What it answers for a file with several names, or none, is part of the design |
+| **M4** | One answer to cycles, for `sockets` and for ports. Room in `kqueue` for a source that is a port. `inotify` and changes below a whole folder, designed together: one place in the file layer reports a change, and both listen there |
 
 ### M2
 
@@ -194,7 +194,7 @@ X0 can be done at any time, and corrects all that follows.
 Proposed rules, for the owner to settle, with legal advice before anything is released:
 
 1. **XNU's source is not read by those who write the kernel.** It is under the APSL, whose terms cover files derived from it. The kernel's sources are the SDK's public headers for facts of the interface, CMU's Mach under its permissive terms, published books and papers, and what programs observe.
-   - **Some of the interfaces above are, as far as we know, not in the public SDK**: `ulock`, `psynch`, `EVFILT_WORKLOOP` and `kevent_qos`. `ulock` now has one: LLVM's libc++ declares it. Each of the others needs a source by name before it is built: published code under another licence, or a specification written behind a wall, as in `../chinese-wall`. Without one it is left out, and our own libraries do without it.
+   - **Some of the interfaces above are, as far as we know, not in the public SDK**: `ulock`, `psynch`, `EVFILT_WORKLOOP` and `kevent_qos`. `ulock` now has one for two of its calls: LLVM's libc++ declares `__ulock_wait` and `__ulock_wake`, and not `__ulock_wait2`, which still needs one. Each of the others needs a source by name before it is built: published code under another licence, or a specification written behind a wall, as in `../chinese-wall`. Without one it is left out, and our own libraries do without it.
 2. **APSL files stay in the userland's tree**, unmixed with BSD-licensed files, as CDDL ones do under the charter.
 3. **Nothing of Apple's is redistributed**: no library, framework, font, or header from the SDK. Declarations are written by us.
 4. **GPL implementations of the same thing are not read**, as everywhere. That is to be checked file by file for each project that looks useful.

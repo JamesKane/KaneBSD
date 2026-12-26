@@ -72,12 +72,14 @@ Each was started from a shell, left for 40 seconds, sampled and stopped. No pict
 
 Version 156.1.98.60, for arm64 only. It was chosen because it was installed, and stands for every browser built on Chromium, and for the many applications built on Electron.
 
-| | Symbols, arm64 |
+| | Symbols |
 |---|---|
 | Brave, without its updaters | 2,744 |
 | Of these, also in one of the games | 929 |
 | **New** | **1,815** |
 | Games and Brave together | 3,868 |
+
+Brave's own are of arm64. The games are the first five, with what they import on either ISA. Against the three games' arm64 imports alone, 660 are shared, 2,084 are new, and together there are 3,331.
 
 One browser asks for more than five games together. It takes from about 60 libraries: 357 symbols are AppKit's, and there are whole frameworks that no game touches, for printing, passkeys, Bluetooth, text recognition and more. Its framework links nearly all of them outright, and only two weakly. **So they must exist by name, with their classes, before it starts**, even where it never calls them.
 
@@ -90,7 +92,7 @@ One browser asks for more than five games together. It takes from about 60 libra
 | **A process for each site** and each service, started with `posix_spawn` and its Darwin attributes | X1 and X2 |
 | **JIT**, with `MAP_JIT` and `pthread_jit_write_protect_np`, which makes memory writable for one thread and executable for others | Apple's CPUs do this in hardware. Ours have no equal. *Proposed:* the memory is both, and the call does nothing. That is weaker, and must be said |
 | **Exception ports** for its crash reporter, a process of its own | X2 |
-| `__ulock_wait` and `__ulock_wake`, called directly | They cannot be left to our `libpthread` alone. LLVM's libc++ declares them, under a permissive licence, which is a source for them by name |
+| `__ulock_wait` and `__ulock_wake`, called directly | They cannot be left to our `libpthread` alone. LLVM's libc++ declares them, under a permissive licence, which is a source for them by name. It does not declare `__ulock_wait2`, which Ghostty and LM Studio import |
 | **The chained form of fixups** | dyld needs both forms. The games had only the older |
 | `kevent64`, guarded descriptors, `fileport`, `clonefile`, `csops`, task identity tokens | Small, one by one |
 | **Private calls of Apple's**: `CGSSetWindowAlpha`, `SLSGetDisplayLink`, `responsibility_…` and others | A published list of private calls that we do have. The rest fails by name |

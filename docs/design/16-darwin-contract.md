@@ -123,7 +123,7 @@ This is the larger half, and is a project of its own, in a tree of its own.
 | The C++ and Swift runtimes | LLVM's and Swift's, open source |
 | launchd, XPC, notifications, preferences | Ours, by observed behaviour. XPC's library is not published |
 | Foundation, CoreFoundation | Swift's open-source versions are a start. The Objective-C side is not in them |
-| CoreGraphics, CoreText, CoreAnimation, AppKit | Ours. AppKit, CoreGraphics and the text engine begin with [Otorongo's](17-desktop.md#one-appkit-built-twice), in Swift |
+| CoreGraphics, CoreText, CoreAnimation, AppKit | Ours. All but CoreAnimation begin in [Otorongo](17-desktop.md#one-appkit-built-twice): AppKit in Objective-C, CoreGraphics and the text engine in Swift |
 | OpenGL, Metal | Mesa for the first, with its compatibility profile. Metal needs its library, and a compiler both for its shaders' source and for the compiled `metallib` format, above Vulkan |
 | CoreAudio, GameController, IOKit's library | Ours, for what games need |
 

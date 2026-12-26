@@ -1,5 +1,7 @@
 # Can a Mac program subclass an AppKit written in Swift?
 
+**Not the way taken:** AppKit will be in [Objective-C](../objc-appkit/README.md), which needs none of these rules.
+
 *Test of 2026-12-25, for [the desktop](../../design/17-desktop.md#one-appkit-built-twice). Run on macOS 27.2.1 on Apple silicon with Swift 6.4.4, and before that with 6.4.0.*
 
 **Yes, if the framework keeps four rules.** Programs for macOS subclass AppKit's classes, and see them as Objective-C's. If ours are written in Swift, three things must still hold: the framework's own calls reach the program's overrides, `super` works, and the program's own fields do not overlap ours.

@@ -142,7 +142,7 @@ With Brave and the games, that is 7,967 symbols on arm64. Without Ghostty it wou
 - **SwiftUI is a world of its own.** 716 of Ghostty's symbols are SwiftUI's and 191 are of AppIntents, and it links both outright. *Proposed:* applications made with SwiftUI are not promised until the rest works.
 - **Electron is Chromium again.** LM Studio shares 2,379 of its symbols with Brave, its sandbox among them. What makes one run serves the other.
 - **Affinity is the test of AppKit.** It brings 507 nib files, and subclasses 45 of AppKit's classes, down to the cells in tables and combo boxes. It also links WebKit and StoreKit outright, and asks for iCloud. Those must exist by name and answer that they are not available.
-- **Together the nine subclass 57 classes of AppKit.** So an AppKit that can be called but not subclassed is not enough. [A test](swift-appkit-subclassing/README.md) shows what that asks of one written in Swift.
+- **Together the nine subclass 57 classes of AppKit.** So an AppKit that can be called but not subclassed is not enough. [A test](swift-appkit-subclassing/README.md) shows what that asks of one written in Swift, and [another](objc-appkit/README.md) that one in Objective-C needs no rules.
 - **Chromium also subclasses classes that Apple never documented**, `NSThemeFrame` and `NSNextStepFrame`, which draw a window's frame. Brave and LM Studio need them by name.
 - **All five import Metal outright, and none uses OpenGL's old fixed functions.** For applications Metal matters more than it does for the games.
 - **All five ask for macOS 13 or older.** Four use the chained fixups, and Affinity's own framework the older ones.

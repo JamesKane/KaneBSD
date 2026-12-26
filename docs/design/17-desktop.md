@@ -15,7 +15,7 @@ All on 2026-12-25:
 | **Mesa and libdrm stay** | Below OpenGL and Metal, and seen by no application |
 | **Aqua's behaviour, an original look** | Apple's guidelines of 2008 are the baseline for behaviour. No artwork, icon, font or product name of Apple's is used, nor Aqua's exact appearance |
 | **Modern features stay** | Search, tabs, tags, snapping, workspaces, high resolution, dark appearance |
-| **AppKit in Swift, from Otorongo** | One source for our own programs and for Mac programs. The shell and our applications are in Swift too |
+| **AppKit in Objective-C, in Otorongo** | One source for our own programs and for Mac programs, which subclass it freely. What uses it in the shell and our applications is in Objective-C too, and the rest stays in Swift |
 | **Otorongo stays one project, in a repository of its own** | It gets a second window system, ours, beside Wayland's. It is not forked, so a repair serves AbyssBSD and KaneBSD alike |
 | **cairo stays** | Below CoreGraphics, with the pixman it needs, and seen by no application |
 | **Spatial folders** | One folder is one window, which stays where it was put. Browsing is a different kind of window |
@@ -38,7 +38,7 @@ Accepted as a draft of the look. It fixes no size and no colour.
   settings · search                     CoreAnimation · Metal
          │                                     │
   ┌──────┴─────────────── the kits ────────────┴──────┐
-  │ AppKit · CoreGraphics · text · theme · services    │   one Swift source, built twice
+  │ AppKit · CoreGraphics · text · theme · services    │   one source, built twice
   └──────┬──────────────────────────────────────┬─────┘
    ELF, FreeBSD contract               Mach-O, Darwin contract
          │            window protocol           │
@@ -63,41 +63,48 @@ Accepted as a draft of the look. It fixes no size and no colour.
 
 ## One AppKit, built twice
 
-**Our own applications and Mac programs use the same AppKit, from one Swift source.** For FreeBSD it is built as plain Swift, with Apple's names. For Darwin it is built again with Swift's bridge to Objective-C, and its classes are then real Objective-C classes.
+**Our own applications and Mac programs use the same AppKit, from one source in Objective-C.** It is built twice, because the two contracts have different file formats and system libraries.
 
-**It exists in part.** `Otorongo` is a desktop with such an AppKit, in Swift on FreeBSD, by the same owner and under BSD-2-Clause. It has [a repository of its own](https://github.com/JamesKane/Otorongo), and AbyssBSD takes it from there as a submodule.
+**It begins in Otorongo**, a desktop with an AppKit in Swift on FreeBSD, which is written again there in Objective-C. Otorongo is by the same owner and under BSD-2-Clause. It has [a repository of its own](https://github.com/JamesKane/Otorongo), and AbyssBSD takes it from there as a submodule.
 
 | Part of Otorongo | Here |
 |---|---|
-| **The kits**: AppKit (177 public types), CoreGraphics, text, the theme's machinery, services by name | **Taken.** Only AppKit knows about Wayland, and only behind an interface, `WindowBackend`, which already has a second implementation for tests. Ours is a third |
+| **The kits**: AppKit (177 public types), CoreGraphics, text, the theme's machinery, services by name | **Taken**, and AppKit is [written again](#why-objective-c). Only AppKit knows about Wayland, and only behind an interface, `WindowBackend`, which already has a second implementation for tests. Ours is a third |
 | **Shell and applications**: menu bar, dock, Finder, login, settings, a text editor, a terminal | **Taken and changed.** 12 of the shell's 81 source files touch Wayland. Folder windows are new: Otorongo has only browsers |
 | **Services**: name registry, clipboard, notifications, which program opens what | **Taken**, without the clipboard's side to Wayland. They are shaped like Mach's ports on UNIX sockets, so launchd's side for Mac programs can lead to the same ones |
 | **Window server** | **Written anew**, because it is built on wlroots and Wayland. Its measurements, its hostile test clients and its list of lessons are kept |
 | D-Bus bridge, portals, XWayland, themes for GTK and Qt | Left out |
 | Its look: an exact Aqua of 2002 | Replaced by [ours](#look). It is data, and not code |
 
-### What subclassing asks
+### Why Objective-C
 
-Mac programs do not only call AppKit, they subclass it: 57 of its classes in the [nine programs looked at](../research/darwin-app-survey.md#five-more-applications), and 45 in Affinity Photo alone. AbyssBSD's design for macOS programs named this as the first thing to test. [The test](../research/swift-appkit-subclassing/README.md) says that it works, in Objective-C and in Swift, under four rules:
+**Decided by the owner on 2026-12-25**, in place of an AppKit in Swift: "If that works, we'd write it in Objective-C in the Otorongo project." [It works](../research/objc-appkit/README.md), on stock FreeBSD too.
 
-1. Every member that a program may override is `dynamic`, and so is an internal one that AppKit overrides itself.
-2. Every other member of such a class is `final` or private.
-3. No stored field has a type whose size another library decides, such as `URL`.
-4. No class member or initializer is reached through `type(of:)`.
+Mac programs do not only call AppKit, they subclass it: 57 of its classes in the [nine programs looked at](../research/darwin-app-survey.md#five-more-applications), and 45 in Affinity Photo alone. [In Swift](../research/swift-appkit-subclassing/README.md) that works only under four rules, and breaking one crashes the program. In Objective-C it is what the language does. There are no rules to keep, and a later release of the framework may have other fields.
 
-**Breaking one crashes the program.** Otorongo's AppKit keeps them on the branch `appkit-subclassing` of AbyssBSD, with a check in its build. **They are not yet in Otorongo's own repository** (looked at on 2026-12-25, commit `073f059`), and must come over before U0. That AppKit passes the same tests as before on Linux, and has not been run on FreeBSD. It has not been built for Darwin either. That build will also name the members whose types Objective-C cannot express.
+**What it costs:**
+
+- **Swift cannot call Objective-C on FreeBSD.** So whatever uses AppKit is in Objective-C too. In Otorongo that is AppKit (27,800 lines without its tests), 7,700 lines of the shell and 8,800 of the applications: about 44,000 to write again.
+- **What does not use AppKit stays in Swift:** the window server, the services, and the rest of the shell and the applications. CoreGraphics, text and the theme (8,600 lines) stay too, behind an interface in C.
+- **Programs in Swift on FreeBSD have no AppKit.**
+
+Otorongo's Swift AppKit and its tests remain the description of what the new one does. The branch `appkit-subclassing`, which carries the four rules, is no longer needed.
+
+**The runtime on FreeBSD is `libobjc2`** (MIT). FreeBSD's ports have it.
+
+**Foundation on FreeBSD is at first GNUstep's, linked dynamically**, so that AppKit need not wait for one of ours. The owner's rule: LGPL only if linked dynamically, and GPL never. Its libraries are LGPL, and its tools are GPL and are not used. It is built without `libbfd`, which would make it GPL. The rules are in Otorongo's ADR-0002.
 
 ### What it does not settle
 
-- **Foundation.** Mac programs need one whose strings and arrays are Objective-C's. Swift's open-source version has no such side, and AppKit's own strings cannot cross without it. It belongs to X3, and AppKit waits for it.
+- **Foundation for Mac programs.** It must be Mach-O and behave as Apple's does. Ours or GNUstep's, built for Darwin, is open. It belongs to X3, and AppKit for Darwin waits for it.
+- **The Objective-C runtime for Mac programs.** They are compiled for Apple's binary interface, and libobjc2 has another. It belongs to X2.
 - **What AppKit lacks:** automatic layout, bindings, nibs and CoreAnimation among other things. Affinity Photo has 507 nib files.
-- **The Darwin build on our own Objective-C runtime.** Otorongo's trial only linked, and ours ran on Apple's.
 
-*Alternative, rejected by the owner:* AppKit in Objective-C, which also compiles for FreeBSD. Subclassing would need no rules, and one Foundation would serve both. But Swift cannot call Objective-C on FreeBSD, so the shell and our applications would be in Objective-C too, and Otorongo's AppKit would be written again. It would still be built twice, because the two contracts have different file formats and system libraries.
+*Alternative, not taken:* AppKit in Swift under the four rules. Nothing would be written again, and Swift programs would keep it. But each rule is a crash for whoever forgets it.
 
-*Alternative:* a common engine below, with a Swift interface for us and separate Objective-C classes for Mac programs. That is far more work for AppKit. It remains the way out for a class that cannot be done under the rules.
+*Alternative, not taken:* a common engine below, with a Swift interface for us and separate Objective-C classes for Mac programs. That is two AppKits to keep alike.
 
-**Swift on FreeBSD is proven.** Otorongo runs there on both ISAs, and on AbyssBSD. One fault to know of: the ports' libdispatch spins on some timers, and AbyssBSD has a patch.
+**Swift on FreeBSD is proven**, for the parts that stay in it. Otorongo runs there on both ISAs, and on AbyssBSD. One fault to know of: the ports' libdispatch spins on some timers, and AbyssBSD has a patch.
 
 ## The window server
 
@@ -279,14 +286,14 @@ Track **U** of the [roadmap](../roadmap.md#track-u-the-desktop). U0 to U3 run on
 
 | # | Work | Needs | Exit test |
 |---|---|---|---|
-| U0 | ⚗ Two trials. OpenGL and Vulkan drawn by an unpatched Mesa into buffers that a second process shows. One of Otorongo's controls built for Darwin under the [four rules](#what-subclassing-asks), and subclassed by a program on a Mac | — | Both work, or this design changes |
-| U1 | Window server, protocol, input, a test client. Otorongo's AppKit on it, in place of Wayland | U0 | On a real display: no frame missed in an hour that was handed over in time. The protocol's tests pass, and Otorongo's text editor runs |
+| U0 | ⚗ Two trials. OpenGL and Vulkan drawn by an unpatched Mesa into buffers that a second process shows. One of Otorongo's controls written in Objective-C, on `libobjc2` and GNUstep's Foundation, drawing through the Swift CoreGraphics, and subclassed by a program | — | Both work on stock FreeBSD, or this design changes |
+| U1 | Window server, protocol, input, a test client. AppKit in Objective-C, as much of it as the text editor needs, on that server | U0 | On a real display: no frame missed in an hour that was handed over in time. The protocol's tests pass, and Otorongo's text editor runs |
 | U2 | Our theme. Menu bar and dock. Today's metrics, two appearances, high resolution | U1 | The text editor is pleasant to use for a day |
 | U3 | Folder windows and browser, settings, search | U2 | [The rules for folders](#files) hold as tests, also while a script changes the folder |
 | U4 | The same desktop on KaneBSD | U3, G2, H1, `inotify` | U1's and U3's tests pass there |
 | U5 | AppKit built for Darwin, on our runtime and Foundation | U2, X3 | Stage X4's |
 
-*Recommended:* do U0 soon. It is small, and the rest stands on it. The four rules can go into Otorongo at any time.
+*Recommended:* do U0 soon. It is small, and the rest stands on it.
 
 ## Verification
 
@@ -307,7 +314,8 @@ Track **U** of the [roadmap](../roadmap.md#track-u-the-desktop). U0 to U3 run on
 | Mesa, libdrm | As they are. MIT for the most part |
 | FreeType and HarfBuzz | For text, as Otorongo does. Both have permissive licences. fontconfig and libxkbcommon are replaced by our own |
 | Apple's guidelines, 1992 and 2008; Siracusa's articles | Read for behaviour. No text or picture is copied |
-| GNUstep | Not read: LGPL and GPL ([charter](../charter.md)) |
+| libobjc2, MIT | The Objective-C runtime on FreeBSD, linked |
+| GNUstep's Foundation, LGPL | Linked dynamically, on FreeBSD. Its sources are not read ([charter](../charter.md)) |
 
 ## What the kernel keeps promising
 
